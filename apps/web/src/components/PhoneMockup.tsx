@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { AnimatePresence, motion } from "framer-motion";
 import { appScreens } from "@/lib/data";
 import {
   ArrowDownLeft,
@@ -197,14 +196,14 @@ function SlideContent({ id }: { id: string }) {
           })}
         </div>
 
-        <div className="mt-2 rounded-2xl border border-[#DCE6E0] bg-white p-2.5">
+        <div className="mt-2 rounded-2xl border border-[#DCE6E0] bg-white p-2">
           <div className="flex items-center justify-between">
-            <p className="text-[10.5px] font-bold text-[#082E27]">Arus Kas Mingguan</p>
-            <span className="rounded-full bg-[#066D49]/10 px-1.5 py-0.5 text-[8.5px] font-semibold text-[#066D49]">
+            <p className="text-[10px] font-bold text-[#082E27]">Arus Kas Mingguan</p>
+            <span className="rounded-full bg-[#066D49]/10 px-1.5 py-0.5 text-[8px] font-semibold text-[#066D49]">
               Hemat 61%
             </span>
           </div>
-          <div className="mt-2 flex h-12 items-end gap-1.5">
+          <div className="mt-1.5 flex h-10 items-end gap-1.5">
             {BARS.map((height, i) => (
               <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-0.5">
                 <div className="flex h-full w-full items-end">
@@ -213,18 +212,18 @@ function SlideContent({ id }: { id: string }) {
                     style={{ height: `${height}%` }}
                   />
                 </div>
-                <span className="text-[8px] font-medium text-[#6C8278]">{DAYS[i]}</span>
+                <span className="text-[7.5px] font-medium text-[#6C8278]">{DAYS[i]}</span>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="mt-2 space-y-1.5">
+        <div className="mt-1.5 space-y-1">
           {[
             { name: "Gaji Bulanan", sub: "Bank BCA · Hari ini", amount: "+ Rp 8.500.000", pos: true },
             { name: "GoFood Makan Siang", sub: "GoPay · Kemarin", amount: "− Rp 48.000", pos: false },
           ].map((tx) => (
-            <div key={tx.name} className="flex items-center gap-2 rounded-xl border border-[#E3ECE7] bg-white px-2.5 py-1.5">
+            <div key={tx.name} className="flex items-center gap-2 rounded-xl border border-[#E3ECE7] bg-white px-2.5 py-1">
               <span
                 className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${
                   tx.pos ? "bg-[#066D49]/10 text-[#066D49]" : "bg-[#B1302F]/10 text-[#B1302F]"
@@ -530,23 +529,19 @@ function SlideContent({ id }: { id: string }) {
 export function PhoneMockup({ className = "" }: { className?: string }) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
-  const [direction, setDirection] = useState(1);
 
   useEffect(() => {
     if (!playing) return;
-    const timer = setInterval(() => {
-      setDirection(1);
+    const timer = setTimeout(() => {
       setIndex((prev) => (prev + 1) % SLIDES.length);
     }, 4500);
-    return () => clearInterval(timer);
-  }, [playing]);
+    return () => clearTimeout(timer);
+  }, [playing, index]);
 
   const current = SLIDES[index];
 
   function goTo(next: number) {
-    const normalized = (next + SLIDES.length) % SLIDES.length;
-    setDirection(normalized >= index ? 1 : -1);
-    setIndex(normalized);
+    setIndex((next + SLIDES.length) % SLIDES.length);
   }
 
   return (
@@ -563,19 +558,24 @@ export function PhoneMockup({ className = "" }: { className?: string }) {
             : "bg-[#F6FAF7] text-[#082E27]"
         }
       >
-        <div className="relative h-[472px] overflow-hidden">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={current.id}
-              initial={{ opacity: 0, x: direction * 24 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: direction * -24 }}
-              transition={{ duration: 0.28, ease: "easeOut" }}
-              className="h-full"
-            >
-              <SlideContent id={current.id} />
-            </motion.div>
-          </AnimatePresence>
+        <div className="relative h-[482px] overflow-hidden">
+          <div
+            className="flex h-full transition-transform duration-300 ease-out"
+            style={{ transform: `translateX(-${index * 100}%)` }}
+          >
+            {SLIDES.map((slide) => (
+              <div
+                key={slide.id}
+                className={`h-full w-full shrink-0 ${
+                  slide.darkScreen
+                    ? "bg-gradient-to-b from-[#06241B] via-[#072C21] to-[#051B14] text-white"
+                    : "bg-[#F6FAF7] text-[#082E27]"
+                }`}
+              >
+                <SlideContent id={slide.id} />
+              </div>
+            ))}
+          </div>
         </div>
       </SmartphoneFrame>
 
@@ -586,7 +586,7 @@ export function PhoneMockup({ className = "" }: { className?: string }) {
             type="button"
             onClick={() => goTo(index - 1)}
             aria-label="Slide sebelumnya"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-foreground transition-colors hover:bg-muted"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border text-foreground transition-colors hover:bg-muted"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -595,14 +595,14 @@ export function PhoneMockup({ className = "" }: { className?: string }) {
             <p className="text-[11px] font-bold uppercase tracking-wider text-brand">
               Slide {index + 1} / {SLIDES.length}
             </p>
-            <p className="truncate text-xs font-bold text-foreground sm:text-sm">{current.title}</p>
+            <p className="text-xs font-bold leading-snug text-foreground sm:text-sm">{current.title}</p>
           </div>
 
           <button
             type="button"
             onClick={() => setPlaying((p) => !p)}
             aria-label={playing ? "Jeda slide otomatis" : "Putar slide otomatis"}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-foreground transition-colors hover:bg-muted"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border text-foreground transition-colors hover:bg-muted"
           >
             {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
           </button>
@@ -611,7 +611,7 @@ export function PhoneMockup({ className = "" }: { className?: string }) {
             type="button"
             onClick={() => goTo(index + 1)}
             aria-label="Slide berikutnya"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-foreground transition-colors hover:bg-muted"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border text-foreground transition-colors hover:bg-muted"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
