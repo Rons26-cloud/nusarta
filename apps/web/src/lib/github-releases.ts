@@ -185,13 +185,13 @@ export function normalizeTestReleases(raw: unknown): GithubTestRelease[] {
 }
 
 const CURRENT_TEST_RELEASE: GithubTestRelease = {
-  tag: "test-v1.0.3",
-  version: "v1.0.3",
-  apkName: "NUSARTA-TEST-v1.0.3.apk",
-  title: "NUSARTA v1.0.3 Testing",
-  publishedAt: "2026-09-12T12:51:07Z",
-  apkUrl: "https://github.com/Rons26-cloud/nusarta/releases/download/test-v1.0.3/NUSARTA-TEST-v1.0.3.apk",
-  apkSize: 200085835,
+  tag: "test-v1.2.0",
+  version: "v1.2.0",
+  apkName: "NUSARTA-TEST-v1.2.0.apk",
+  title: "NUSARTA v1.2.0",
+  publishedAt: "2026-12-12T14:26:30Z",
+  apkUrl: "https://github.com/Rons26-cloud/nusarta/releases/download/test-v1.2.0/NUSARTA-TEST-v1.2.0.apk",
+  apkSize: 178666175,
 };
 
 export async function getGithubTestRelease(): Promise<GithubTestRelease | null> {
