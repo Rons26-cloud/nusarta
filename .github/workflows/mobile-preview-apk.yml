@@ -1,0 +1,58 @@
+name: Mobile Preview APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-preview-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-preview-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.2'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Enable Android licenses
+        run: |
+          flutter config --no-analytics
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+
+      - name: Prepare compile-time configuration
+        run: cp lib/core/config/app_config.example.dart lib/core/config/app_config.dart
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build preview debug APK
+        run: |
+          flutter build apk --debug \
+            --dart-define=SUPABASE_URL=https://ogdccbbwfktrvhnkorvt.supabase.co \
+            --dart-define=SUPABASE_ANON_KEY=sb_publishable_869sxohZEwcWNhQs6a0zRg_GUcjljNG
+
+      - name: Rename preview APK
+        run: cp build/app/outputs/flutter-apk/app-debug.apk NUSARTA-preview.apk
+
+      - name: Upload preview APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NUSARTA-preview-apk
+          path: apps/mobile/NUSARTA-preview.apk
+          retention-days: 14
+          if-no-files-found: error
