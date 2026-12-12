@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { isValidPinFormat, hashPin } from "../pin-lock";
 import {
+  parseBankNotificationText,
   parseCsvTransactions,
   parseFlexibleAmount,
   parseFlexibleDate,
@@ -110,5 +111,36 @@ describe("Smart categorizer & CSV parser (V2 Smart Finance)", () => {
     expect(parsed[0]).toMatchObject({ kind: "income", amount: 8500000, suggestedCategoryId: "cat-salary" });
     expect(parsed[1]).toMatchObject({ kind: "expense", amount: 48000, suggestedCategoryId: "cat-food" });
     expect(parsed[2]).toMatchObject({ kind: "expense", amount: 100000, suggestedCategoryId: "cat-transport" });
+  });
+
+  it("parses Indonesian bank/e-wallet notifications and ignores OTP codes", () => {
+    const incoming = parseBankNotificationText(
+      "BCA: Transfer masuk Rp 2.500.000 dari Gaji Bulanan. Saldo akhir Rp 11.200.000",
+      SAMPLE_CATEGORIES,
+    );
+    expect(incoming).toMatchObject({
+      institution: "BCA",
+      kind: "income",
+      amount: 2500000,
+      detectedBalance: 11200000,
+      suggestedCategoryId: "cat-salary",
+    });
+
+    const qris = parseBankNotificationText(
+      "GoPay: Pembayaran QRIS Rp 48.000 di GoFood Ayam Geprek berhasil.",
+      SAMPLE_CATEGORIES,
+    );
+    expect(qris).toMatchObject({
+      institution: "GoPay",
+      kind: "expense",
+      amount: 48000,
+      suggestedCategoryId: "cat-food",
+    });
+
+    const otp = parseBankNotificationText(
+      "Kode OTP transaksi Rp 500.000 adalah 123456. Jangan berikan kepada siapa pun.",
+      SAMPLE_CATEGORIES,
+    );
+    expect(otp).toBeNull();
   });
 });

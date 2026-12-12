@@ -132,6 +132,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                           onTransfer: () => context.push('/transfer'),
                           onBudget: () => context.push('/budgets'),
                           onGoal: () => context.push('/goals')),
+                      const SizedBox(height: 14),
+                      _AutoCaptureCard(
+                          onTap: () => context.push('/auto-capture')),
                       const SizedBox(height: 22),
                       _title(context, 'Ringkasan bulan ini',
                           DateFormat.yMMMM('id_ID').format(now)),
@@ -524,9 +527,17 @@ class _Balance extends StatelessWidget {
           return Container(
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-                color: AppColors.deepEmerald,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.gold.withAlpha(90))),
+                gradient: const LinearGradient(
+                  colors: [
+                    AppColors.deepEmerald,
+                    AppColors.primaryDark,
+                    AppColors.primary,
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: AppColors.gold.withAlpha(115))),
             child: CustomPaint(
               painter: _BalancePainter(),
               child: Padding(
@@ -690,6 +701,70 @@ class _Action extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ),
+        ),
+      );
+}
+
+class _AutoCaptureCard extends StatelessWidget {
+  const _AutoCaptureCard({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        margin: EdgeInsets.zero,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: AppColors.successContainer,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    Icons.notifications_active_outlined,
+                    color: AppColors.brandEmerald,
+                    size: 21,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Catat Otomatis Notifikasi Bank',
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'BCA, Mandiri, BRI, GoPay, OVO, DANA (Read-Only)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.brandEmerald,
+                ),
+              ],
             ),
           ),
         ),

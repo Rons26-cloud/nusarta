@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       release_version:
-        description: 'Version label to publish to Testing channel (e.g. v1.1.1)'
+        description: 'Version label to publish to Testing channel (e.g. v1.2.0)'
         required: false
-        default: 'v1.1.1'
+        default: 'v1.2.0'
       publish_release:
         description: 'Publish as GitHub Prerelease (visible live on /download)'
         required: false
@@ -100,7 +100,7 @@ jobs:
 
       - name: Package APK and SHA-256 checksum
         env:
-          RELEASE_VERSION: ${{ inputs.release_version || 'v1.1.1' }}
+          RELEASE_VERSION: ${{ inputs.release_version || 'v1.2.0' }}
         run: |
           APK_NAME="NUSARTA-TEST-${RELEASE_VERSION}.apk"
           cp "$BUILT_APK" "$APK_NAME"
@@ -130,12 +130,12 @@ jobs:
           prerelease: true
           make_latest: false
           body: |
-            ## NUSARTA ${{ inputs.release_version || 'v1.1.1' }} — Keamanan & Auto-Update
+            ## NUSARTA ${{ inputs.release_version || 'v1.2.0' }} — UI/UX Baru, Keamanan & Auto-Catat Notifikasi Bank
 
-            - Cek pembaruan otomatis di dalam aplikasi (in-app update notification).
-            - Pengerasan keamanan Android: `allowBackup=false`, `MainActivity` private, dan proteksi layar `FLAG_SECURE`.
-            - Terhubung langsung ke 1 backend Supabase resmi bersama Web-APK (daftar instan langsung masuk beranda).
-            - Mendukung pembaruan in-place (tanpa uninstall) saat dibangun dengan release keystore tetap.
+            - Perbaikan total tema Light & Dark Mode yang bersih & kontras tinggi di seluruh layar.
+            - Fitur baru **Catat Otomatis dari Notifikasi Bank & E-Wallet (Read-Only)** untuk BCA, Mandiri, BRI, BNI, BSI, SeaBank, Jago, CIMB, GoPay, OVO, DANA, ShopeePay, dan LinkAja — tanpa password/PIN bank.
+            - Cek pembaruan otomatis di dalam aplikasi + pengerasan keamanan (`allowBackup=false`, `FLAG_SECURE`, `MainActivity` private).
+            - 1 akun tersinkronisasi penuh dengan Web-APK di backend Supabase resmi.
           fail_on_unmatched_files: true
           files: |
             apps/mobile/${{ env.APK_NAME }}

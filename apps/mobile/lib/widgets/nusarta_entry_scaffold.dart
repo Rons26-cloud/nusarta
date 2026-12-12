@@ -39,8 +39,7 @@ class NusartaEntryScaffold extends StatelessWidget {
         resizeToAvoidBottomInset: true,
         body: SafeArea(
           child: ColoredBox(
-            color:
-                AppColors.isDark ? AppColors.surfaceElevated : AppColors.cream,
+            color: Theme.of(context).scaffoldBackgroundColor,
             child: LayoutBuilder(
               builder: (context, constraints) => SingleChildScrollView(
                 keyboardDismissBehavior:

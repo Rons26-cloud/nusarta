@@ -169,7 +169,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     alignment: WrapAlignment.center,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                  const Text('Belum punya akun? '),
+                  Text(
+                    'Belum punya akun? ',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
                   TextButton(
                       onPressed:
                           _loading ? null : () => context.push('/register'),

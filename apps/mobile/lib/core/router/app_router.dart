@@ -16,6 +16,7 @@ import '../../features/auth/otp_verification_page.dart';
 import '../../features/auth/register_page.dart';
 import '../../features/auth/reset_password_page.dart';
 import '../../features/budgets/budgets_page.dart';
+import '../../features/connections/auto_notif_capture_page.dart';
 import '../../features/connections/link_accounts_page.dart';
 import '../../features/dashboard/app_shell.dart';
 
@@ -208,6 +209,10 @@ final router = GoRouter(
     GoRoute(
       path: '/link-accounts',
       builder: (_, __) => const LinkAccountsPage(),
+    ),
+    GoRoute(
+      path: '/auto-capture',
+      builder: (_, __) => const AutoNotifCapturePage(),
     ),
     GoRoute(
       path: '/tutorial',

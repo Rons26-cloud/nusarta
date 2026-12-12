@@ -184,7 +184,10 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                   alignment: WrapAlignment.center,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const Text('Sudah punya akun? '),
+                    Text(
+                      'Sudah punya akun? ',
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
                     TextButton(
                       onPressed: _loading ? null : () => context.go('/login'),
                       child: const Text('Masuk Sekarang'),

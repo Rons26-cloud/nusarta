@@ -294,3 +294,101 @@ export function parseCsvTransactions(
 
   return rows;
 }
+
+export interface ParsedBankNotif {
+  institution: string;
+  kind: "income" | "expense";
+  amount: number;
+  title: string;
+  suggestedCategoryId: string | null;
+  suggestedCategoryName: string;
+  detectedBalance: number | null;
+}
+
+const BANK_KEYWORDS: Array<{ name: string; keys: string[] }> = [
+  { name: "BCA", keys: ["bca", "mybca", "m-bca", "flazz"] },
+  { name: "Mandiri", keys: ["mandiri", "livin"] },
+  { name: "BRI", keys: ["bri", "brimo"] },
+  { name: "BNI", keys: ["bni", "wondr"] },
+  { name: "BSI", keys: ["bsi", "byond"] },
+  { name: "SeaBank", keys: ["seabank"] },
+  { name: "Bank Jago", keys: ["jago"] },
+  { name: "CIMB Niaga", keys: ["cimb", "octo"] },
+  { name: "GoPay", keys: ["gopay", "gojek"] },
+  { name: "OVO", keys: ["ovo"] },
+  { name: "DANA", keys: ["dana"] },
+  { name: "ShopeePay", keys: ["shopeepay", "shopee"] },
+  { name: "LinkAja", keys: ["linkaja"] },
+];
+
+const INCOME_NOTIF_HINTS = [
+  "transfer masuk",
+  "dana masuk",
+  "uang masuk",
+  "diterima",
+  "menerima",
+  "kredit",
+  "cashback",
+  "gaji",
+  "top up masuk",
+  "masuk sebesar",
+];
+
+export function parseBankNotificationText(
+  rawText: string,
+  categories: Category[],
+): ParsedBankNotif | null {
+  const clean = rawText.trim();
+  if (!clean) return null;
+  if (/\b(otp|kode verifikasi|verification code|jangan berikan)\b/i.test(clean)) {
+    return null;
+  }
+
+  const balanceMatch = clean.match(
+    /(?:saldo(?:\s+akhir|\s+anda)?|sisa\s+saldo)\s*[:\-]?\s*(?:rp\.?|idr)\s*([0-9][0-9.,]*)/i,
+  );
+  const detectedBalance = balanceMatch ? Math.abs(parseFlexibleAmount(balanceMatch[1])) : null;
+
+  const balanceStart = balanceMatch?.index ?? -1;
+  const balanceEnd = balanceMatch ? balanceStart + balanceMatch[0].length : -1;
+
+  let txAmount: number | null = null;
+  const moneyRegex = /(?:rp\.?|idr)\s*([0-9][0-9.,]*)/gi;
+  let match: RegExpExecArray | null;
+  while ((match = moneyRegex.exec(clean)) !== null) {
+    const start = match.index;
+    const end = start + match[0].length;
+    if (balanceStart >= 0 && start >= balanceStart && end <= balanceEnd) {
+      continue;
+    }
+    const val = Math.abs(parseFlexibleAmount(match[1]));
+    if (val > 0) {
+      txAmount = val;
+      break;
+    }
+  }
+  if (!txAmount) return null;
+
+  const lower = clean.toLowerCase();
+  const kind: "income" | "expense" = INCOME_NOTIF_HINTS.some((k) => lower.includes(k))
+    ? "income"
+    : "expense";
+
+  const institution =
+    BANK_KEYWORDS.find((b) => b.keys.some((k) => lower.includes(k)))?.name ?? "Bank / E-Wallet";
+
+  const suggested = suggestCategory(clean, kind, categories);
+  const compact = clean.replace(/\s+/g, " ");
+  const title = compact.length <= 56 ? compact : `${compact.slice(0, 53)}...`;
+
+  return {
+    institution,
+    kind,
+    amount: txAmount,
+    title,
+    suggestedCategoryId: suggested?.id ?? null,
+    suggestedCategoryName:
+      suggested?.name ?? (kind === "income" ? "Pemasukan Lainnya" : "Pengeluaran Lainnya"),
+    detectedBalance,
+  };
+}

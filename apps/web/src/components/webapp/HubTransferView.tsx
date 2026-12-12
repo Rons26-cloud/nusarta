@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import {
   ArrowLeftRight,
+  BellRing,
   Building2,
   CheckCircle2,
   Info,
@@ -10,17 +11,20 @@ import {
   Loader2,
   Plus,
   ShieldCheck,
+  Sparkles,
   Star,
   Trash2,
   Users,
 } from "lucide-react";
 import {
+  createTransaction,
   createTransferRecipient,
   deleteTransferRecipient,
   formatDateTimeId,
   formatIdr,
   toggleFavoriteRecipient,
 } from "@/lib/finance-api";
+import { parseBankNotificationText } from "@/lib/smart-categorizer";
 import { getSupabaseClient } from "@/lib/supabase";
 import { useWorkspace } from "./WorkspaceContext";
 
@@ -36,6 +40,21 @@ export function HubTransferView() {
   const [isFavorite, setIsFavorite] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Bank / E-Wallet notification auto-capture state
+  const [notifText, setNotifText] = useState("");
+  const [notifAccountId, setNotifAccountId] = useState("");
+  const [notifSaving, setNotifSaving] = useState(false);
+  const [notifMsg, setNotifMsg] = useState<string | null>(null);
+
+  const activeAccounts = useMemo(
+    () => data.accounts.filter((a) => !a.is_archived),
+    [data.accounts],
+  );
+  const parsedNotif = useMemo(
+    () => parseBankNotificationText(notifText, data.categories),
+    [notifText, data.categories],
+  );
 
   const institutionMap = useMemo(
     () => new Map(data.institutions.map((i) => [i.id, i])),
@@ -101,11 +120,191 @@ export function HubTransferView() {
     await refresh();
   }
 
+  async function handleSaveParsedNotif() {
+    if (!parsedNotif || !user) return;
+    const client = getSupabaseClient();
+    if (!client) return;
+    const chosenAcc =
+      notifAccountId ||
+      activeAccounts.find((a) =>
+        a.name.toLowerCase().includes(parsedNotif.institution.toLowerCase()),
+      )?.id ||
+      activeAccounts[0]?.id;
+    if (!chosenAcc) {
+      setNotifMsg("Buat minimal 1 akun terlebih dahulu di menu Akun.");
+      return;
+    }
+    setNotifSaving(true);
+    setNotifMsg(null);
+    try {
+      await createTransaction(client, user.id, {
+        accountId: chosenAcc,
+        categoryId: parsedNotif.suggestedCategoryId,
+        kind: parsedNotif.kind,
+        amount: parsedNotif.amount,
+        title: parsedNotif.title,
+        note: `Auto-Catat Notifikasi (${parsedNotif.institution})`,
+      });
+      await refresh();
+      setNotifText("");
+      setNotifMsg(
+        `${parsedNotif.kind === "income" ? "Pemasukan" : "Pengeluaran"} ${formatIdr(parsedNotif.amount)} berhasil dicatat & saldo otomatis diperbarui!`,
+      );
+    } catch (err) {
+      setNotifMsg(err instanceof Error ? err.message : "Gagal menyimpan transaksi.");
+    } finally {
+      setNotifSaving(false);
+    }
+  }
+
   const inputClass =
     "w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-brand";
 
   return (
     <div className="space-y-6">
+      {/* Bank / E-Wallet Notification Auto-Capture (Read-Only) */}
+      <section className="rounded-3xl border border-nusa-gold/30 bg-gradient-to-br from-nusa-deepest via-nusa-dark to-[#063426] p-5 text-white shadow-md sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-nusa-gold/20 text-nusa-goldlight">
+              <BellRing className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="font-display text-base font-bold text-white sm:text-lg">
+                Catat Otomatis dari Notifikasi Bank &amp; E-Wallet (Read-Only)
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-[#CFE0D7]">
+                Tempel notifikasi transfer masuk, pembayaran QRIS, atau pengeluaran dari BCA,
+                Mandiri, BRI, BNI, SeaBank, GoPay, OVO, DANA — NUSARTA otomatis membaca nominal,
+                kategori, dan memperbarui saldo akunmu tanpa password bank. Di APK Android, ini
+                berjalan otomatis lewat Izin Notifikasi.
+              </p>
+            </div>
+          </div>
+          <span className="rounded-full border border-nusa-gold/40 bg-nusa-gold/15 px-3 py-1 text-[11px] font-semibold text-nusa-goldlight">
+            100% Read-Only · Tanpa PIN Bank
+          </span>
+        </div>
+
+        <div className="mt-4 grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
+          <div className="space-y-2.5">
+            <textarea
+              rows={2}
+              value={notifText}
+              onChange={(e) => {
+                setNotifText(e.target.value);
+                setNotifMsg(null);
+              }}
+              placeholder="Tempel teks notifikasi bank/e-wallet di sini (contoh: BCA: Transfer masuk Rp 2.500.000 dari Gaji...)"
+              className="w-full rounded-xl border border-white/15 bg-black/25 px-3.5 py-2.5 text-xs text-white placeholder:text-[#8AA598] outline-none focus:border-nusa-gold sm:text-sm"
+            />
+            <div className="flex flex-wrap gap-1.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() =>
+                  setNotifText(
+                    "BCA: Transfer masuk Rp 2.500.000 dari Gaji Bulanan. Saldo akhir Rp 11.200.000",
+                  )
+                }
+                className="rounded-full border border-white/15 bg-white/10 px-3 py-1 font-medium text-white hover:bg-white/20"
+              >
+                Contoh Masuk BCA
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setNotifText(
+                    "GoPay: Pembayaran QRIS Rp 48.000 di GoFood Ayam Geprek berhasil.",
+                  )
+                }
+                className="rounded-full border border-white/15 bg-white/10 px-3 py-1 font-medium text-white hover:bg-white/20"
+              >
+                Contoh QRIS GoPay
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setNotifText(
+                    "Livin' Mandiri: Berhasil transfer Rp 350.000 ke Tagihan Listrik PLN.",
+                  )
+                }
+                className="rounded-full border border-white/15 bg-white/10 px-3 py-1 font-medium text-white hover:bg-white/20"
+              >
+                Contoh Transfer Mandiri
+              </button>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-white/15 bg-black/25 p-3.5 text-xs">
+            {parsedNotif ? (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                      parsedNotif.kind === "income"
+                        ? "bg-emerald-500/20 text-[#7ADFA8]"
+                        : "bg-red-500/20 text-[#FF9B94]"
+                    }`}
+                  >
+                    {parsedNotif.kind === "income" ? "Pemasukan" : "Pengeluaran"} ·{" "}
+                    {parsedNotif.institution}
+                  </span>
+                  <span className="font-display text-base font-bold text-white">
+                    {formatIdr(parsedNotif.amount)}
+                  </span>
+                </div>
+                <p className="flex items-center gap-1 text-[11px] text-nusa-goldlight">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Kategori otomatis: {parsedNotif.suggestedCategoryName}
+                </p>
+                {parsedNotif.detectedBalance !== null && (
+                  <p className="text-[11px] text-[#CFE0D7]">
+                    Info saldo di notif: {formatIdr(parsedNotif.detectedBalance)}
+                  </p>
+                )}
+                {activeAccounts.length > 0 && (
+                  <select
+                    value={notifAccountId || activeAccounts[0].id}
+                    onChange={(e) => setNotifAccountId(e.target.value)}
+                    aria-label="Pilih akun tujuan"
+                    className="w-full rounded-lg border border-white/15 bg-[#06241B] px-2.5 py-1.5 text-xs text-white outline-none focus:border-nusa-gold"
+                  >
+                    {activeAccounts.map((acc) => (
+                      <option key={acc.id} value={acc.id}>
+                        Simpan ke: {acc.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <button
+                  type="button"
+                  disabled={notifSaving}
+                  onClick={() => void handleSaveParsedNotif()}
+                  className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-nusa-gold px-3 py-2 text-xs font-semibold text-nusa-deepest hover:bg-nusa-goldlight disabled:opacity-50"
+                >
+                  {notifSaving ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  )}
+                  {notifSaving ? "Menyimpan..." : "Catat & Perbarui Saldo"}
+                </button>
+              </div>
+            ) : (
+              <p className="py-4 text-center text-[#9EB8AC]">
+                Tempel teks notifikasi transaksi di kiri atau klik salah satu contoh untuk melihat
+                hasil baca otomatis. (Notifikasi OTP otomatis diabaikan.)
+              </p>
+            )}
+          </div>
+        </div>
+        {notifMsg && (
+          <p className="mt-3 rounded-xl bg-emerald-500/20 px-3.5 py-2 text-xs font-medium text-[#7ADFA8]">
+            {notifMsg}
+          </p>
+        )}
+      </section>
+
       {/* Sub-navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-card p-4 shadow-sm">
         <div className="flex flex-wrap gap-1.5 rounded-2xl bg-muted p-1">
