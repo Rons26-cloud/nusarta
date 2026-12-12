@@ -30,7 +30,7 @@ import { getSupabaseClient } from "@/lib/supabase";
 import { useWorkspace } from "./WorkspaceContext";
 
 export function SecurityCenterView() {
-  const { user, data, lockNow, refresh } = useWorkspace();
+  const { user, data, lockNow, refresh, refreshPinStatus } = useWorkspace();
   const [pinSet, setPinSet] = useState(() => isPinConfigured());
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
@@ -61,6 +61,7 @@ export function SecurityCenterView() {
     try {
       await setupPin(newPin);
       setPinSet(true);
+      refreshPinStatus();
       setNewPin("");
       setConfirmPin("");
       setPinMessage("PIN 6 digit berhasil disimpan (PBKDF2-SHA256 + salt).");
@@ -74,6 +75,7 @@ export function SecurityCenterView() {
     clearPinAndSecurity();
     setPinSet(false);
     setBioActive(false);
+    refreshPinStatus();
     setPinMessage("PIN lokal telah dinonaktifkan.");
   }
 

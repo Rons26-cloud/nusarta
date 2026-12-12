@@ -149,6 +149,7 @@ class _PinUnlockPageState extends ConsumerState<PinUnlockPage> {
 
   Future<void> _startPinResetFlow() async {
     final user = ref.read(currentUserProvider);
+    final ownerEmail = user?.email?.trim().toLowerCase() ?? '';
     final textController = TextEditingController(text: user?.email ?? '');
     final target = await showDialog<String>(
       context: context,
@@ -196,6 +197,14 @@ class _PinUnlockPageState extends ConsumerState<PinUnlockPage> {
       }
       return;
     }
+    if (ownerEmail.isNotEmpty && target.toLowerCase() != ownerEmail) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Email harus sesuai akun yang sedang masuk.'),
+        ));
+      }
+      return;
+    }
     setState(() => _loading = true);
     try {
       await ref
@@ -228,6 +237,8 @@ class _PinUnlockPageState extends ConsumerState<PinUnlockPage> {
     // biometric references so a brand new PIN is required right away.
     await ref.read(lockControllerProvider).logout();
     if (!mounted) return;
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) navigator.pop();
     context.go('/pin-setup');
   }
 

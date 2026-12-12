@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   ArrowDownLeft,
   ArrowLeftRight,
@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   Landmark,
+  Lock,
   Plus,
   Star,
   Target,
@@ -24,7 +25,10 @@ export function DashboardView() {
     setActiveTab,
     openAddTransaction,
     openAddAccount,
+    pinConfigured,
+    openPinSetup,
   } = useWorkspace();
+  const [pinBannerDismissed, setPinBannerDismissed] = useState(false);
 
   const activeAccounts = useMemo(
     () => data.accounts.filter((a) => !a.is_archived),
@@ -98,6 +102,41 @@ export function DashboardView() {
 
   return (
     <div className="space-y-6">
+      {!pinConfigured && !pinBannerDismissed && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-nusa-gold/35 bg-nusa-gold/10 px-4 py-3.5 text-sm">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-nusa-gold/20 text-nusa-gold">
+              <Lock className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="font-display text-sm font-bold text-foreground">
+                Amankan NUSARTA dengan PIN 6 Digit
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Kunci saldo dan transaksimu saat tidak aktif. Jika lupa PIN nanti, reset tetap mudah
+                lewat kata sandi atau kode OTP email.
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={openPinSetup}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-nusa-gold px-3.5 py-2 text-xs font-semibold text-nusa-deepest hover:bg-nusa-goldlight"
+            >
+              Buat PIN Sekarang
+            </button>
+            <button
+              type="button"
+              onClick={() => setPinBannerDismissed(true)}
+              className="inline-flex min-h-9 items-center rounded-xl px-2.5 py-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              Nanti Saja
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Hero balance card + quick actions */}
       <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
         <div className="relative overflow-hidden rounded-3xl border border-nusa-gold/25 bg-gradient-to-br from-nusa-deepest via-nusa-dark to-[#063426] p-6 text-white shadow-lg sm:p-7">

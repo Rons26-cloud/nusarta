@@ -6,6 +6,7 @@ const PIN_LOCK_UNTIL_KEY = `${KEY_PREFIX}pin_lock_until`;
 const AUTO_LOCK_MIN_KEY = `${KEY_PREFIX}auto_lock_minutes`;
 const LAST_ACTIVE_KEY = `${KEY_PREFIX}last_active`;
 const BIO_CRED_KEY = `${KEY_PREFIX}bio_cred_id`;
+const PIN_OWNER_KEY = `${KEY_PREFIX}pin_owner`;
 const DEVICE_ID_KEY = "nusarta.device_id";
 
 const MAX_ATTEMPTS = 5;
@@ -104,6 +105,17 @@ export function clearPinAndSecurity(): void {
   store.removeItem(PIN_FAILS_KEY);
   store.removeItem(PIN_LOCK_UNTIL_KEY);
   store.removeItem(BIO_CRED_KEY);
+  store.removeItem(PIN_OWNER_KEY);
+}
+
+export function bindPinOwner(userId: string): void {
+  const store = safeStorage();
+  if (!store || !userId) return;
+  const existing = store.getItem(PIN_OWNER_KEY);
+  if (existing && existing !== userId) {
+    clearPinAndSecurity();
+  }
+  store.setItem(PIN_OWNER_KEY, userId);
 }
 
 export function getLockoutRemainingSeconds(): number {

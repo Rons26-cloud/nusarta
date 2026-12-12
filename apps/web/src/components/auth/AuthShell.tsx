@@ -26,6 +26,54 @@ export function isEmailNotConfirmedError(err: AuthErrorLike | string): boolean {
   return code === "email_not_confirmed" || msg.includes("email not confirmed");
 }
 
+export function isUserNotFoundError(err: AuthErrorLike | string): boolean {
+  const msg = (typeof err === "string" ? err : err.message ?? "").toLowerCase();
+  const code = (typeof err === "string" ? "" : err.code ?? "").toLowerCase();
+  return code === "user_not_found" || msg.includes("user not found");
+}
+
+export interface RecoveryUrlState {
+  code: string | null;
+  tokenHash: string | null;
+  type: string | null;
+  errorCode: string | null;
+  errorDescription: string | null;
+  hasRecoveryToken: boolean;
+}
+
+export function parseRecoveryUrlState(search: string, hash: string): RecoveryUrlState {
+  const queryParams = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  const hashClean = hash.startsWith("#") ? hash.slice(1) : hash;
+  const hashParams = new URLSearchParams(hashClean);
+
+  const code = queryParams.get("code");
+  const tokenHash = queryParams.get("token_hash") || hashParams.get("token_hash");
+  const type = queryParams.get("type") || hashParams.get("type");
+  const errorCode =
+    queryParams.get("error_code") ||
+    hashParams.get("error_code") ||
+    queryParams.get("error") ||
+    hashParams.get("error");
+  const errorDescription =
+    queryParams.get("error_description") || hashParams.get("error_description");
+  const hasRecoveryToken = Boolean(
+    code ||
+      tokenHash ||
+      hashParams.get("access_token") ||
+      type === "recovery" ||
+      queryParams.get("verified") === "1",
+  );
+
+  return {
+    code,
+    tokenHash,
+    type,
+    errorCode,
+    errorDescription,
+    hasRecoveryToken,
+  };
+}
+
 export function translateAuthError(err: AuthErrorLike | string): string {
   const message = typeof err === "string" ? err : err.message ?? "";
   const code = (typeof err === "string" ? "" : err.code ?? "").toLowerCase();
@@ -54,8 +102,22 @@ export function translateAuthError(err: AuthErrorLike | string): string {
   if (code === "weak_password" || lower.includes("password should be at least")) {
     return "Kata sandi minimal 6 karakter.";
   }
+  if (
+    code === "same_password" ||
+    lower.includes("different from the old password") ||
+    lower.includes("same password")
+  ) {
+    return "Gunakan kata sandi baru yang berbeda dari kata sandi sebelumnya.";
+  }
+  if (
+    code === "session_missing" ||
+    lower.includes("auth session missing") ||
+    lower.includes("session missing")
+  ) {
+    return "Sesi pemulihan tidak ditemukan atau sudah kedaluwarsa. Silakan minta kode/tautan baru.";
+  }
   if (code === "otp_expired" || lower.includes("expired") || lower.includes("token has expired")) {
-    return "Kode verifikasi sudah kedaluwarsa. Klik Kirim Ulang untuk meminta kode baru.";
+    return "Kode atau tautan verifikasi sudah kedaluwarsa. Minta kode/tautan baru untuk melanjutkan.";
   }
   if (lower.includes("invalid otp") || lower.includes("token is invalid") || code === "otp_disabled") {
     return "Kode verifikasi tidak cocok. Periksa kembali 6 digit kode dari email kamu.";

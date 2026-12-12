@@ -28,6 +28,20 @@ export default function LoginPage() {
   const configured = isSupabaseConfigured();
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const hash = window.location.hash;
+      if (params.get("type") === "recovery" || hash.includes("type=recovery")) {
+        router.replace(`/reset-password${window.location.search}${hash}`);
+        return;
+      }
+      if (params.get("reset") === "success") {
+        setInfoMessage(
+          "Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi barumu.",
+        );
+        window.history.replaceState({}, document.title, "/login");
+      }
+    }
     const supabase = getSupabaseClient();
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => {

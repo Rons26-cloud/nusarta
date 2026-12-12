@@ -19,6 +19,7 @@ import {
 } from "@/lib/finance-api";
 import type { WorkspaceData } from "@/lib/finance-types";
 import {
+  bindPinOwner,
   clearPinAndSecurity,
   isPinConfigured,
   shouldAutoLock,
@@ -45,6 +46,11 @@ interface WorkspaceContextValue {
   error: string | null;
   configured: boolean;
   locked: boolean;
+  pinConfigured: boolean;
+  pinSetupModalOpen: boolean;
+  openPinSetup: () => void;
+  closePinSetup: () => void;
+  refreshPinStatus: () => void;
   lockNow: () => void;
   unlock: () => void;
   hideBalance: boolean;
@@ -91,6 +97,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
+  const [pinConfigured, setPinConfigured] = useState(false);
+  const [pinSetupModalOpen, setPinSetupModalOpen] = useState(false);
   const [hideBalance, setHideBalanceState] = useState(false);
   const [activeTab, setActiveTab] = useState<AppTab>("dashboard");
   const [txModalOpen, setTxModalOpen] = useState(false);
@@ -107,6 +115,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     } catch {
       /* ignore */
     }
+    setPinConfigured(isPinConfigured());
     if (shouldAutoLock()) {
       setLocked(true);
     }
@@ -184,6 +193,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       const currentUser = sessionData.session?.user ?? null;
       setUser(currentUser);
       if (currentUser) {
+        bindPinOwner(currentUser.id);
+        const hasPin = isPinConfigured();
+        setPinConfigured(hasPin);
+        setLocked(hasPin && shouldAutoLock());
         void loadForUser(currentUser, true);
       } else {
         setLoading(false);
@@ -191,11 +204,19 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       }
     });
 
-    const { data: sub } = client.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = client.auth.onAuthStateChange((event, session) => {
       if (!mounted) return;
+      if (event === "PASSWORD_RECOVERY") {
+        router.replace("/reset-password");
+        return;
+      }
       const nextUser = session?.user ?? null;
       setUser(nextUser);
       if (nextUser) {
+        bindPinOwner(nextUser.id);
+        const hasPin = isPinConfigured();
+        setPinConfigured(hasPin);
+        if (!hasPin) setLocked(false);
         void loadForUser(nextUser, false);
       } else {
         setData(EMPTY_DATA);
@@ -217,11 +238,25 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     clearPinAndSecurity();
+    setPinConfigured(false);
+    setPinSetupModalOpen(false);
     setLocked(false);
     const client = getSupabaseClient();
     if (client) await client.auth.signOut();
     router.replace("/login");
   }, [router]);
+
+  const refreshPinStatus = useCallback(() => {
+    setPinConfigured(isPinConfigured());
+  }, []);
+
+  const openPinSetup = useCallback(() => {
+    setPinSetupModalOpen(true);
+  }, []);
+
+  const closePinSetup = useCallback(() => {
+    setPinSetupModalOpen(false);
+  }, []);
 
   const lockNow = useCallback(() => {
     if (isPinConfigured()) {
@@ -231,6 +266,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const unlock = useCallback(() => {
     touchActivity();
+    setPinConfigured(isPinConfigured());
     setLocked(false);
   }, []);
 
@@ -256,6 +292,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         error,
         configured,
         locked,
+        pinConfigured,
+        pinSetupModalOpen,
+        openPinSetup,
+        closePinSetup,
+        refreshPinStatus,
         lockNow,
         unlock,
         hideBalance,

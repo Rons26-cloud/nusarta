@@ -26,7 +26,6 @@ import {
   Wallet,
 } from "lucide-react";
 import { getSupabaseUrl } from "@/lib/supabase";
-import { isPinConfigured } from "@/lib/pin-lock";
 import { type AppTab, useWorkspace } from "./WorkspaceContext";
 import { DashboardView } from "./DashboardView";
 import { AccountsView } from "./AccountsView";
@@ -77,6 +76,10 @@ export function AppShell() {
     error,
     configured,
     locked,
+    pinConfigured,
+    pinSetupModalOpen,
+    closePinSetup,
+    refreshPinStatus,
     lockNow,
     unlock,
     activeTab,
@@ -91,7 +94,6 @@ export function AppShell() {
   useEffect(() => setMounted(true), []);
 
   const unreadCount = data.notifications.filter((n) => !n.is_read).length;
-  const pinConfigured = mounted && isPinConfigured();
 
   if (!configured) {
     return (
@@ -408,7 +410,23 @@ export function AppShell() {
       <AddTransactionModal />
       <AddAccountModal />
       {locked && (
-        <PinLockOverlay onUnlocked={unlock} onSignOut={() => void signOut()} />
+        <PinLockOverlay
+          userEmail={user.email}
+          onUnlocked={unlock}
+          onSignOut={() => void signOut()}
+        />
+      )}
+      {!locked && pinSetupModalOpen && (
+        <PinLockOverlay
+          initialMode="setup"
+          userEmail={user.email}
+          allowSignOut={false}
+          onUnlocked={() => {
+            refreshPinStatus();
+            closePinSetup();
+          }}
+          onCancel={closePinSetup}
+        />
       )}
     </div>
   );
