@@ -6,39 +6,51 @@ import Image from "next/image";
 import { useTheme } from "next-themes";
 import {
   AlertTriangle,
+  ArrowLeftRight,
   BarChart3,
   Bell,
+  FileSpreadsheet,
   Home,
   Landmark,
   Loader2,
+  Lock,
   LogOut,
   Moon,
   PieChart,
   Plus,
   RefreshCw,
   Settings,
+  ShieldCheck,
   Sun,
   Target,
   Wallet,
 } from "lucide-react";
 import { getSupabaseUrl } from "@/lib/supabase";
+import { isPinConfigured } from "@/lib/pin-lock";
 import { type AppTab, useWorkspace } from "./WorkspaceContext";
 import { DashboardView } from "./DashboardView";
 import { AccountsView } from "./AccountsView";
 import { TransactionsView } from "./TransactionsView";
+import { SmartImportView } from "./SmartImportView";
+import { HubTransferView } from "./HubTransferView";
 import { BudgetsView, GoalsView } from "./BudgetsGoalsView";
 import { ReportsView } from "./ReportsView";
+import { SecurityCenterView } from "./SecurityCenterView";
 import { SettingsView } from "./SettingsView";
 import { AddTransactionModal } from "./AddTransactionModal";
 import { AddAccountModal } from "./AddAccountModal";
+import { PinLockOverlay } from "./PinLockOverlay";
 
 const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: typeof Home }> = [
   { id: "dashboard", label: "Beranda", icon: Home },
   { id: "accounts", label: "Akun", icon: Landmark },
   { id: "transactions", label: "Transaksi", icon: Wallet },
+  { id: "import", label: "Impor CSV", icon: FileSpreadsheet },
+  { id: "hub", label: "Transfer & Hub", icon: ArrowLeftRight },
   { id: "budgets", label: "Budget", icon: PieChart },
   { id: "goals", label: "Tujuan", icon: Target },
   { id: "reports", label: "Laporan", icon: BarChart3 },
+  { id: "security", label: "Keamanan", icon: ShieldCheck },
   { id: "settings", label: "Pengaturan", icon: Settings },
 ];
 
@@ -46,9 +58,12 @@ const TAB_TITLES: Record<AppTab, string> = {
   dashboard: "Ringkasan Keuangan",
   accounts: "Akun Keuangan",
   transactions: "Catatan Transaksi",
+  import: "Smart Impor CSV & Kategori Otomatis",
+  hub: "Transfer, Penerima & Koneksi Bank",
   budgets: "Budget & Batas Pengeluaran",
   goals: "Tujuan Keuangan",
   reports: "Laporan & Analitik",
+  security: "Keamanan, PIN, Biometrik & Perangkat",
   settings: "Pengaturan & Profil",
 };
 
@@ -60,6 +75,9 @@ export function AppShell() {
     refreshing,
     error,
     configured,
+    locked,
+    lockNow,
+    unlock,
     activeTab,
     setActiveTab,
     refresh,
@@ -72,6 +90,7 @@ export function AppShell() {
   useEffect(() => setMounted(true), []);
 
   const unreadCount = data.notifications.filter((n) => !n.is_read).length;
+  const pinConfigured = mounted && isPinConfigured();
 
   if (!configured) {
     return (
@@ -169,7 +188,7 @@ export function AppShell() {
           </Link>
         </div>
 
-        <nav aria-label="Menu aplikasi" className="flex-1 space-y-1 p-4">
+        <nav aria-label="Menu aplikasi" className="flex-1 space-y-1 overflow-y-auto p-4">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -180,7 +199,7 @@ export function AppShell() {
                 onClick={() => setActiveTab(item.id)}
                 className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
                   active
-                    ? "bg-nusa-gold text-nusa-deepest font-semibold"
+                    ? "bg-nusa-gold font-semibold text-nusa-deepest"
                     : "text-[#CFE0D7] hover:bg-white/10 hover:text-white"
                 }`}
               >
@@ -218,6 +237,18 @@ export function AppShell() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            {pinConfigured && (
+              <button
+                type="button"
+                onClick={lockNow}
+                aria-label="Kunci aplikasi sekarang"
+                title="Kunci dengan PIN"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <Lock className="h-4 w-4" />
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => void refresh()}
@@ -276,7 +307,7 @@ export function AppShell() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   active
                     ? "bg-nusa-gold text-nusa-deepest"
                     : "bg-muted text-muted-foreground hover:text-foreground"
@@ -301,9 +332,12 @@ export function AppShell() {
           {activeTab === "dashboard" && <DashboardView />}
           {activeTab === "accounts" && <AccountsView />}
           {activeTab === "transactions" && <TransactionsView />}
+          {activeTab === "import" && <SmartImportView />}
+          {activeTab === "hub" && <HubTransferView />}
           {activeTab === "budgets" && <BudgetsView />}
           {activeTab === "goals" && <GoalsView />}
           {activeTab === "reports" && <ReportsView />}
+          {activeTab === "security" && <SecurityCenterView />}
           {activeTab === "settings" && <SettingsView />}
         </main>
       </div>
@@ -348,7 +382,7 @@ export function AppShell() {
         {(
           [
             { id: "transactions", label: "Transaksi", icon: Wallet },
-            { id: "reports", label: "Laporan", icon: BarChart3 },
+            { id: "security", label: "Keamanan", icon: ShieldCheck },
           ] as const
         ).map((item) => {
           const Icon = item.icon;
@@ -371,6 +405,9 @@ export function AppShell() {
 
       <AddTransactionModal />
       <AddAccountModal />
+      {locked && (
+        <PinLockOverlay onUnlocked={unlock} onSignOut={() => void signOut()} />
+      )}
     </div>
   );
 }

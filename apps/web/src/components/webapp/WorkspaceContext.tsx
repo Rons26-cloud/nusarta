@@ -12,16 +12,29 @@ import {
 import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
-import { ensureUserBootstrap, fetchWorkspaceData } from "@/lib/finance-api";
+import {
+  ensureUserBootstrap,
+  fetchWorkspaceData,
+  registerCurrentWebDevice,
+} from "@/lib/finance-api";
 import type { WorkspaceData } from "@/lib/finance-types";
+import {
+  clearPinAndSecurity,
+  isPinConfigured,
+  shouldAutoLock,
+  touchActivity,
+} from "@/lib/pin-lock";
 
 export type AppTab =
   | "dashboard"
   | "accounts"
   | "transactions"
+  | "import"
+  | "hub"
   | "budgets"
   | "goals"
   | "reports"
+  | "security"
   | "settings";
 
 interface WorkspaceContextValue {
@@ -31,6 +44,9 @@ interface WorkspaceContextValue {
   refreshing: boolean;
   error: string | null;
   configured: boolean;
+  locked: boolean;
+  lockNow: () => void;
+  unlock: () => void;
   hideBalance: boolean;
   setHideBalance: (hidden: boolean) => void;
   activeTab: AppTab;
@@ -55,6 +71,13 @@ const EMPTY_DATA: WorkspaceData = {
   goals: [],
   institutions: [],
   notifications: [],
+  devices: [],
+  connections: [],
+  recipients: [],
+  futureTransfers: [],
+  featureFlags: [],
+  securityEvents: [],
+  auditEvents: [],
 };
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
@@ -67,6 +90,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [locked, setLocked] = useState(false);
   const [hideBalance, setHideBalanceState] = useState(false);
   const [activeTab, setActiveTab] = useState<AppTab>("dashboard");
   const [txModalOpen, setTxModalOpen] = useState(false);
@@ -81,16 +105,46 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       const saved = window.localStorage.getItem("nusarta.hideBalance");
       if (saved === "1") setHideBalanceState(true);
     } catch {
-      /* ignore storage errors */
+      /* ignore */
+    }
+    if (shouldAutoLock()) {
+      setLocked(true);
     }
   }, []);
+
+  // Auto-lock inactivity check
+  useEffect(() => {
+    if (!user) return;
+    const onActivity = () => {
+      if (!locked) touchActivity();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible" && shouldAutoLock()) {
+        setLocked(true);
+      }
+    };
+    const interval = setInterval(() => {
+      if (!locked && shouldAutoLock()) {
+        setLocked(true);
+      }
+    }, 30_000);
+    window.addEventListener("pointerdown", onActivity, { passive: true });
+    window.addEventListener("keydown", onActivity, { passive: true });
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("pointerdown", onActivity);
+      window.removeEventListener("keydown", onActivity);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [user, locked]);
 
   const setHideBalance = useCallback((hidden: boolean) => {
     setHideBalanceState(hidden);
     try {
       window.localStorage.setItem("nusarta.hideBalance", hidden ? "1" : "0");
     } catch {
-      /* ignore storage errors */
+      /* ignore */
     }
   }, []);
 
@@ -104,6 +158,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     try {
       if (bootstrappedUid.current !== currentUser.id) {
         await ensureUserBootstrap(client, currentUser);
+        await registerCurrentWebDevice(client, currentUser.id);
         bootstrappedUid.current = currentUser.id;
       }
       const next = await fetchWorkspaceData(client, currentUser.id);
@@ -161,10 +216,23 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [loadForUser, user]);
 
   const signOut = useCallback(async () => {
+    clearPinAndSecurity();
+    setLocked(false);
     const client = getSupabaseClient();
     if (client) await client.auth.signOut();
     router.replace("/login");
   }, [router]);
+
+  const lockNow = useCallback(() => {
+    if (isPinConfigured()) {
+      setLocked(true);
+    }
+  }, []);
+
+  const unlock = useCallback(() => {
+    touchActivity();
+    setLocked(false);
+  }, []);
 
   const openAddTransaction = useCallback(
     (defaultKind: "expense" | "income" | "transfer" = "expense") => {
@@ -187,6 +255,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         refreshing,
         error,
         configured,
+        locked,
+        lockNow,
+        unlock,
         hideBalance,
         setHideBalance,
         activeTab,

@@ -2,20 +2,32 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import {
   DEFAULT_CATEGORIES_SEED,
   type Account,
+  type AccountConnection,
   type AccountType,
   type AppNotification,
+  type AuditEvent,
   type Budget,
   type BudgetPeriod,
   type Category,
+  type DeviceRecord,
+  type FeatureFlagRow,
   type FinancialGoal,
+  type FutureTransfer,
   type GoalPeriod,
   type Institution,
   type Profile,
+  type SecurityEvent,
   type Transaction,
   type TransactionKind,
   type TransactionTransfer,
+  type TransferRecipient,
   type WorkspaceData,
 } from "./finance-types";
+import {
+  getBrowserDeviceLabel,
+  getOrCreateWebDeviceId,
+  isBiometricEnabled,
+} from "./pin-lock";
 
 function toNumber(value: unknown): number {
   if (typeof value === "number") return Number.isFinite(value) ? value : 0;
@@ -124,6 +136,29 @@ export async function ensureUserBootstrap(
   }
 }
 
+export async function registerCurrentWebDevice(
+  client: SupabaseClient,
+  userId: string,
+): Promise<void> {
+  try {
+    const deviceIdentifier = getOrCreateWebDeviceId();
+    await client.from("devices").upsert(
+      {
+        user_id: userId,
+        device_identifier: deviceIdentifier,
+        platform: "web",
+        app_version: "web-1.5",
+        device_name: getBrowserDeviceLabel(),
+        biometric_enabled: isBiometricEnabled(),
+        last_seen_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,device_identifier" },
+    );
+  } catch {
+    /* best-effort device registration */
+  }
+}
+
 export async function fetchWorkspaceData(
   client: SupabaseClient,
   userId: string,
@@ -138,6 +173,13 @@ export async function fetchWorkspaceData(
     goalsRes,
     institutionsRes,
     notificationsRes,
+    devicesRes,
+    connectionsRes,
+    recipientsRes,
+    futureTransfersRes,
+    featureFlagsRes,
+    securityEventsRes,
+    auditEventsRes,
   ] = await Promise.all([
     client.from("profiles").select("*").eq("id", userId).maybeSingle(),
     client
@@ -181,6 +223,41 @@ export async function fetchWorkspaceData(
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(50),
+    client
+      .from("devices")
+      .select("*")
+      .eq("user_id", userId)
+      .order("last_seen_at", { ascending: false }),
+    client
+      .from("account_connections")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false }),
+    client
+      .from("transfer_recipients")
+      .select("*")
+      .eq("user_id", userId)
+      .order("is_favorite", { ascending: false })
+      .order("created_at", { ascending: false }),
+    client
+      .from("future_transfers")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(50),
+    client.from("feature_flags").select("*").order("id", { ascending: true }),
+    client
+      .from("security_events")
+      .select("id, user_id, event_category, event_type, severity, created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(30),
+    client
+      .from("audit_events")
+      .select("id, user_id, event_type, event_category, created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(30),
   ]);
 
   const firstFatal =
@@ -285,6 +362,10 @@ export async function fetchWorkspaceData(
     logo_url: (row.logo_url as string | null) ?? null,
     country: (row.country as string) || "ID",
     is_active: Boolean(row.is_active),
+    provider_support:
+      row.provider_support && typeof row.provider_support === "object"
+        ? (row.provider_support as Institution["provider_support"])
+        : undefined,
   }));
 
   const notifications: AppNotification[] = (notificationsRes.data ?? []).map((row) => ({
@@ -297,6 +378,82 @@ export async function fetchWorkspaceData(
     created_at: row.created_at as string,
   }));
 
+  const devices: DeviceRecord[] = (devicesRes.data ?? []).map((row) => ({
+    id: row.id as string,
+    user_id: row.user_id as string,
+    device_identifier: row.device_identifier as string,
+    platform: (row.platform as DeviceRecord["platform"]) || "web",
+    app_version: (row.app_version as string | null) ?? null,
+    device_name: (row.device_name as string | null) ?? null,
+    trusted: Boolean(row.trusted),
+    biometric_enabled: Boolean(row.biometric_enabled),
+    last_seen_at: row.last_seen_at as string,
+    revoked_at: (row.revoked_at as string | null) ?? null,
+    created_at: row.created_at as string,
+  }));
+
+  const connections: AccountConnection[] = (connectionsRes.data ?? []).map((row) => ({
+    id: row.id as string,
+    user_id: row.user_id as string,
+    institution_id: row.institution_id as string,
+    financial_account_id: (row.financial_account_id as string | null) ?? null,
+    provider: (row.provider as string | null) ?? null,
+    status: (row.status as string) || "manual",
+    last_synced_at: (row.last_synced_at as string | null) ?? null,
+    created_at: row.created_at as string,
+  }));
+
+  const recipients: TransferRecipient[] = (recipientsRes.data ?? []).map((row) => ({
+    id: row.id as string,
+    user_id: row.user_id as string,
+    institution_id: row.institution_id as string,
+    recipient_type: (row.recipient_type as TransferRecipient["recipient_type"]) || "bank",
+    display_name: row.display_name as string,
+    account_reference_masked: (row.account_reference_masked as string | null) ?? null,
+    is_favorite: Boolean(row.is_favorite),
+    created_at: row.created_at as string,
+  }));
+
+  const futureTransfers: FutureTransfer[] = (futureTransfersRes.data ?? []).map((row) => ({
+    id: row.id as string,
+    user_id: row.user_id as string,
+    source_financial_account_id: row.source_financial_account_id as string,
+    destination_type: (row.destination_type as FutureTransfer["destination_type"]) || "bank",
+    destination_institution_id: (row.destination_institution_id as string | null) ?? null,
+    destination_account_reference: (row.destination_account_reference as string | null) ?? null,
+    recipient_name: (row.recipient_name as string | null) ?? null,
+    amount: toNumber(row.amount),
+    fee_amount: toNumber(row.fee_amount),
+    total_amount: toNumber(row.total_amount),
+    currency: (row.currency as string) || "IDR",
+    provider: (row.provider as string | null) ?? null,
+    status: (row.status as string) || "draft",
+    created_at: row.created_at as string,
+  }));
+
+  const featureFlags: FeatureFlagRow[] = (featureFlagsRes.data ?? []).map((row) => ({
+    id: row.id as string,
+    enabled: Boolean(row.enabled),
+    description: (row.description as string | null) ?? null,
+  }));
+
+  const securityEvents: SecurityEvent[] = (securityEventsRes.data ?? []).map((row) => ({
+    id: Number(row.id),
+    user_id: (row.user_id as string | null) ?? null,
+    event_category: row.event_category as string,
+    event_type: row.event_type as string,
+    severity: Number(row.severity ?? 0),
+    created_at: row.created_at as string,
+  }));
+
+  const auditEvents: AuditEvent[] = (auditEventsRes.data ?? []).map((row) => ({
+    id: Number(row.id),
+    user_id: (row.user_id as string | null) ?? null,
+    event_type: row.event_type as string,
+    event_category: (row.event_category as string | null) ?? null,
+    created_at: row.created_at as string,
+  }));
+
   return {
     profile: (profileRes.data as Profile | null) ?? null,
     accounts,
@@ -306,6 +463,13 @@ export async function fetchWorkspaceData(
     goals,
     institutions,
     notifications,
+    devices,
+    connections,
+    recipients,
+    futureTransfers,
+    featureFlags,
+    securityEvents,
+    auditEvents,
   };
 }
 
@@ -564,6 +728,90 @@ export async function markAllNotificationsRead(
     .update({ is_read: true })
     .eq("user_id", userId)
     .eq("is_read", false);
+  if (error) throw new Error(error.message);
+}
+
+export async function importTransactionsBatch(
+  client: SupabaseClient,
+  userId: string,
+  accountId: string,
+  rows: Array<{
+    kind: "income" | "expense";
+    amount: number;
+    title: string;
+    note?: string;
+    categoryId: string | null;
+    occurredAt: string;
+  }>,
+): Promise<number> {
+  if (rows.length === 0) return 0;
+  const payload = rows.map((row) => ({
+    user_id: userId,
+    account_id: accountId,
+    category_id: row.categoryId || null,
+    kind: row.kind,
+    source: "imported" as const,
+    amount: row.amount,
+    title: row.title.trim() || null,
+    note: row.note?.trim() || null,
+    occurred_at: row.occurredAt,
+  }));
+  const { error } = await client.from("transactions").insert(payload);
+  if (error) throw new Error(error.message);
+  return payload.length;
+}
+
+export async function createTransferRecipient(
+  client: SupabaseClient,
+  userId: string,
+  input: {
+    institutionId: string;
+    recipientType: "bank" | "ewallet";
+    displayName: string;
+    accountDigits: string;
+    isFavorite?: boolean;
+  },
+): Promise<void> {
+  const digits = input.accountDigits.replace(/\D/g, "");
+  const masked =
+    digits.length >= 4
+      ? `${"•".repeat(Math.max(4, digits.length - 4))} ${digits.slice(-4)}`
+      : digits || null;
+  const { error } = await client.from("transfer_recipients").insert({
+    user_id: userId,
+    institution_id: input.institutionId,
+    recipient_type: input.recipientType,
+    display_name: input.displayName.trim(),
+    account_reference_masked: masked,
+    is_favorite: Boolean(input.isFavorite),
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function toggleFavoriteRecipient(
+  client: SupabaseClient,
+  userId: string,
+  recipientId: string,
+  isFavorite: boolean,
+): Promise<void> {
+  const { error } = await client
+    .from("transfer_recipients")
+    .update({ is_favorite: isFavorite })
+    .eq("id", recipientId)
+    .eq("user_id", userId);
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteTransferRecipient(
+  client: SupabaseClient,
+  userId: string,
+  recipientId: string,
+): Promise<void> {
+  const { error } = await client
+    .from("transfer_recipients")
+    .delete()
+    .eq("id", recipientId)
+    .eq("user_id", userId);
   if (error) throw new Error(error.message);
 }
 

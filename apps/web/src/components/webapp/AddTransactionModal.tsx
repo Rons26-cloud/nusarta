@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Loader2, Plus, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Loader2, Plus, Sparkles, X } from "lucide-react";
 import { createInternalTransfer, createTransaction, formatIdr } from "@/lib/finance-api";
+import { suggestCategory } from "@/lib/smart-categorizer";
 import { getSupabaseClient } from "@/lib/supabase";
 import { useWorkspace } from "./WorkspaceContext";
 
@@ -42,6 +43,13 @@ export function AddTransactionModal() {
       setToAccountId(activeAccounts[1].id);
     }
   }, [txModalOpen, txModalDefaultKind, activeAccounts, accountId, toAccountId]);
+
+  const smartSuggestion = useMemo(() => {
+    if (kind === "transfer") return null;
+    const text = `${title} ${note}`.trim();
+    if (!text) return null;
+    return suggestCategory(text, kind, data.categories);
+  }, [title, note, kind, data.categories]);
 
   if (!txModalOpen) return null;
 
@@ -337,9 +345,19 @@ export function AddTransactionModal() {
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Contoh: Makan siang / Gaji bulanan"
+                    placeholder="Contoh: GoFood makan siang / Gaji bulanan"
                     className={inputClass}
                   />
+                  {smartSuggestion && smartSuggestion.id !== categoryId && (
+                    <button
+                      type="button"
+                      onClick={() => setCategoryId(smartSuggestion.id)}
+                      className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-brand/30 bg-nusa-primary/10 px-2.5 py-1 text-[11px] font-semibold text-brand hover:bg-nusa-primary/15"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      Saran otomatis: {smartSuggestion.name} (Gunakan)
+                    </button>
+                  )}
                 </div>
               </>
             )}

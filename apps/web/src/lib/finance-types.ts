@@ -20,6 +20,14 @@ export interface Institution {
   logo_url: string | null;
   country: string;
   is_active: boolean;
+  provider_support?: {
+    provider?: string | null;
+    integration_available?: boolean;
+    integration_status?: string;
+    link_supported?: boolean;
+    sync_supported?: boolean;
+    transfer_supported?: boolean;
+  };
 }
 
 export interface Account {
@@ -113,6 +121,82 @@ export interface AppNotification {
   created_at: string;
 }
 
+export interface DeviceRecord {
+  id: string;
+  user_id: string;
+  device_identifier: string;
+  platform: "android" | "ios" | "web" | "other";
+  app_version: string | null;
+  device_name: string | null;
+  trusted: boolean;
+  biometric_enabled: boolean;
+  last_seen_at: string;
+  revoked_at: string | null;
+  created_at: string;
+}
+
+export interface AccountConnection {
+  id: string;
+  user_id: string;
+  institution_id: string;
+  financial_account_id: string | null;
+  provider: string | null;
+  status: string;
+  last_synced_at: string | null;
+  created_at: string;
+}
+
+export interface TransferRecipient {
+  id: string;
+  user_id: string;
+  institution_id: string;
+  recipient_type: "bank" | "ewallet" | "internal_future";
+  display_name: string;
+  account_reference_masked: string | null;
+  is_favorite: boolean;
+  created_at: string;
+}
+
+export interface FutureTransfer {
+  id: string;
+  user_id: string;
+  source_financial_account_id: string;
+  destination_type: "bank" | "ewallet" | "internal_future";
+  destination_institution_id: string | null;
+  destination_account_reference: string | null;
+  recipient_name: string | null;
+  amount: number;
+  fee_amount: number;
+  total_amount: number;
+  currency: string;
+  provider: string | null;
+  status: string;
+  created_at: string;
+}
+
+export interface FeatureFlagRow {
+  id: string;
+  enabled: boolean;
+  description: string | null;
+}
+
+export interface SecurityEvent {
+  id: number;
+  user_id: string | null;
+  event_category: string;
+  event_type: string;
+  severity: number;
+  created_at: string;
+}
+
+export interface AuditEvent {
+  id: number;
+  user_id: string | null;
+  event_type: string;
+  event_category: string | null;
+  created_at: string;
+}
+
 export interface WorkspaceData {
   profile: Profile | null;
   accounts: Account[];
@@ -122,6 +206,13 @@ export interface WorkspaceData {
   goals: FinancialGoal[];
   institutions: Institution[];
   notifications: AppNotification[];
+  devices: DeviceRecord[];
+  connections: AccountConnection[];
+  recipients: TransferRecipient[];
+  futureTransfers: FutureTransfer[];
+  featureFlags: FeatureFlagRow[];
+  securityEvents: SecurityEvent[];
+  auditEvents: AuditEvent[];
 }
 
 export const DEFAULT_CATEGORIES_SEED: Array<{
