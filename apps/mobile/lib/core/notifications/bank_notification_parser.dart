@@ -19,16 +19,51 @@ class ParsedBankNotification {
   final String suggestedCategory;
   final String rawText;
   final double? detectedBalance;
+
+  bool get isEwallet {
+    final lower = institution.toLowerCase();
+    return lower.contains('gopay') ||
+        lower.contains('ovo') ||
+        lower.contains('dana') ||
+        lower.contains('shopee') ||
+        lower.contains('linkaja') ||
+        lower.contains('flip');
+  }
+
+  String get dedupeKey =>
+      '${institution.toLowerCase()}|${isIncome ? 'in' : 'out'}|'
+      '${amount.toStringAsFixed(0)}|${title.toLowerCase()}';
 }
 
 class BankNotificationBridge {
   BankNotificationBridge._();
   static const _channel = MethodChannel('com.nusarta.app/bank_notifications');
+  static void Function(ParsedBankNotification)? _liveListener;
+
+  static Future<bool> isNativeSupported() async {
+    try {
+      final res = await _channel.invokeMethod<bool>('isNativeSupported');
+      return res ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
 
   static Future<bool> isAccessGranted() async {
     try {
       final res = await _channel.invokeMethod<bool>(
         'isNotificationAccessGranted',
+      );
+      return res ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> requestNotificationPermission() async {
+    try {
+      final res = await _channel.invokeMethod<bool>(
+        'requestDeviceNotificationPermission',
       );
       return res ?? false;
     } catch (_) {
@@ -42,6 +77,23 @@ class BankNotificationBridge {
     } catch (_) {}
   }
 
+  static void setLiveListener(
+    void Function(ParsedBankNotification)? onNotification,
+  ) {
+    _liveListener = onNotification;
+    if (onNotification == null) {
+      _channel.setMethodCallHandler(null);
+      return;
+    }
+    _channel.setMethodCallHandler((call) async {
+      if (call.method != 'onBankNotification') return;
+      final raw = call.arguments;
+      if (raw is! String || raw.isEmpty) return;
+      final parsed = _parseBridgeItemJson(raw);
+      if (parsed != null) _liveListener?.call(parsed);
+    });
+  }
+
   static Future<List<ParsedBankNotification>> popPending() async {
     try {
       final raw = await _channel.invokeMethod<String>(
@@ -52,12 +104,7 @@ class BankNotificationBridge {
       if (list is! List) return const [];
       final out = <ParsedBankNotification>[];
       for (final item in list) {
-        if (item is! Map) continue;
-        final text = '${item['title'] ?? ''} ${item['text'] ?? ''}'.trim();
-        final parsed = BankNotificationParser.parse(
-          text,
-          hintInstitution: item['institution'] as String?,
-        );
+        final parsed = _parseBridgeMap(item);
         if (parsed != null) out.add(parsed);
       }
       return out;
@@ -65,13 +112,30 @@ class BankNotificationBridge {
       return const [];
     }
   }
+
+  static ParsedBankNotification? _parseBridgeItemJson(String raw) {
+    try {
+      return _parseBridgeMap(jsonDecode(raw));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static ParsedBankNotification? _parseBridgeMap(Object? item) {
+    if (item is! Map) return null;
+    final text = '${item['title'] ?? ''} ${item['text'] ?? ''}'.trim();
+    return BankNotificationParser.parse(
+      text,
+      hintInstitution: item['institution'] as String?,
+    );
+  }
 }
 
 class BankNotificationParser {
   BankNotificationParser._();
 
   static final _otpPattern = RegExp(
-    r'\b(otp|kode verifikasi|verification code|jangan berikan)\b',
+    r'\b(otp|kode verifikasi|verification code|jangan berikan|kode keamanan|kata sandi|password)\b',
     caseSensitive: false,
   );
 
@@ -87,6 +151,7 @@ class BankNotificationParser {
 
   static const _institutions = <String, List<String>>{
     'BCA': ['bca', 'mybca', 'm-bca', 'flazz'],
+    'blu by BCA': ['blu'],
     'Mandiri': ['mandiri', 'livin'],
     'BRI': ['bri', 'brimo'],
     'BNI': ['bni', 'wondr'],
@@ -94,11 +159,20 @@ class BankNotificationParser {
     'SeaBank': ['seabank'],
     'Bank Jago': ['jago'],
     'CIMB Niaga': ['cimb', 'octo'],
+    'Jenius': ['jenius', 'btpn'],
+    'OCBC': ['ocbc'],
+    'BTN': ['btn'],
+    'Permata': ['permata'],
+    'Danamon': ['danamon'],
+    'Allo Bank': ['allo bank', 'allobank'],
+    'LINE Bank': ['line bank'],
+    'Bank Mega': ['bank mega', 'm-smile'],
     'GoPay': ['gopay', 'gojek'],
     'OVO': ['ovo'],
     'DANA': ['dana'],
     'ShopeePay': ['shopeepay', 'shopee'],
     'LinkAja': ['linkaja'],
+    'Flip': ['flip'],
   };
 
   static const _incomeHints = [
@@ -112,6 +186,7 @@ class BankNotificationParser {
     'gaji',
     'top up masuk',
     'masuk sebesar',
+    'berhasil diterima',
   ];
 
   static const _expenseHints = [

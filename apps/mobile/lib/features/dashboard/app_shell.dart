@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/data/supabase_client.dart';
+import '../../core/notifications/bank_notification_auto_sync.dart';
+import '../../core/notifications/bank_notification_parser.dart';
 import '../../core/security/secure_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/updates/update_models.dart';
@@ -31,7 +34,8 @@ class _ShellScaffold extends ConsumerStatefulWidget {
   ConsumerState<_ShellScaffold> createState() => _ShellScaffoldState();
 }
 
-class _ShellScaffoldState extends ConsumerState<_ShellScaffold> {
+class _ShellScaffoldState extends ConsumerState<_ShellScaffold>
+    with WidgetsBindingObserver {
   int _index = 0;
   final _visited = <int>{0};
 
@@ -46,10 +50,135 @@ class _ShellScaffoldState extends ConsumerState<_ShellScaffold> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       DeviceRepository.ensureRegistered();
       _checkForAppUpdate();
+      _initBankNotificationAutoCapture();
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    BankNotificationBridge.setLiveListener(null);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _syncPendingBankNotifications();
+    }
+  }
+
+  Future<void> _initBankNotificationAutoCapture() async {
+    if (!SupabaseConfig.isInitialized || !mounted) return;
+    final supported = await BankNotificationBridge.isNativeSupported();
+    if (!supported || !mounted) return;
+
+    BankNotificationBridge.setLiveListener((parsed) {
+      _handleLiveBankNotification(parsed);
+    });
+
+    final granted = await BankNotificationBridge.isAccessGranted();
+    if (!mounted) return;
+    if (granted) {
+      await _syncPendingBankNotifications();
+      return;
+    }
+
+    final alreadyPrompted = await AppSecureStore.notifPermissionPrompted;
+    if (alreadyPrompted || !mounted) return;
+    await _showNotificationPermissionDialog();
+  }
+
+  Future<void> _handleLiveBankNotification(
+    ParsedBankNotification parsed,
+  ) async {
+    if (!mounted) return;
+    final recorded = await BankNotificationAutoSync.drainAndAutoRecord(
+      ref,
+      incoming: [parsed],
+    );
+    if (!mounted || recorded.isEmpty) return;
+    _announceAutoRecorded(recorded);
+  }
+
+  Future<void> _syncPendingBankNotifications() async {
+    if (!SupabaseConfig.isInitialized || !mounted) return;
+    final granted = await BankNotificationBridge.isAccessGranted();
+    if (!granted || !mounted) return;
+    final recorded = await BankNotificationAutoSync.drainAndAutoRecord(ref);
+    if (!mounted || recorded.isEmpty) return;
+    _announceAutoRecorded(recorded);
+  }
+
+  void _announceAutoRecorded(List<AutoRecordedNotifEntry> recorded) {
+    final fmt = NumberFormat.currency(
+      locale: 'id_ID',
+      symbol: 'Rp ',
+      decimalDigits: 0,
+    );
+    final msg = recorded.length == 1
+        ? 'Otomatis tercatat: '
+            '${recorded.first.isIncome ? "Pemasukan" : "Pengeluaran"} '
+            '${fmt.format(recorded.first.amount)} '
+            '(${recorded.first.institution})'
+        : '${recorded.length} transaksi dari notifikasi bank/e-wallet '
+            'otomatis dicatat & saldo diperbarui.';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(msg)),
+    );
+  }
+
+  Future<void> _showNotificationPermissionDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(
+              Icons.notifications_active_outlined,
+              color: AppColors.primary,
+            ),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Izinkan Catat Otomatis Bank?',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ),
+        content: const Text(
+          'Berikan izin Akses Notifikasi Perangkat agar NUSARTA otomatis '
+          'menginput transfer masuk, pengeluaran, dan QRIS dari bank atau '
+          'e-wallet (BCA, Mandiri, BRI, BNI, SeaBank, Jago, GoPay, OVO, '
+          'DANA, ShopeePay, dll.) langsung ke transaksimu.\n\n'
+          '100% Read-Only & Aman: tanpa password/PIN bank, serta otomatis '
+          'mengabaikan kode OTP dan chat pribadi.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              AppSecureStore.setNotifPermissionPrompted(true);
+              Navigator.pop(ctx);
+            },
+            child: const Text('Nanti Saja'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              await AppSecureStore.setNotifPermissionPrompted(true);
+              if (ctx.mounted) Navigator.pop(ctx);
+              await BankNotificationBridge.requestNotificationPermission();
+              await BankNotificationBridge.openAccessSettings();
+            },
+            child: const Text('Izinkan Sekarang'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _checkForAppUpdate() async {

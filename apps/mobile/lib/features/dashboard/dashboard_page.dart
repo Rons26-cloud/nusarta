@@ -749,7 +749,8 @@ class _AutoCaptureCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'BCA, Mandiri, BRI, GoPay, OVO, DANA (Read-Only)',
+                        'Aktifkan izin notifikasi agar transfer & QRIS '
+                        'otomatis terinput',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

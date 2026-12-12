@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/data/supabase_client.dart';
+import '../../core/notifications/bank_notification_auto_sync.dart';
 import '../../core/notifications/bank_notification_parser.dart';
+import '../../core/security/secure_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/account.dart';
 import '../../data/models/transaction.dart';
@@ -18,56 +20,123 @@ class AutoNotifCapturePage extends ConsumerStatefulWidget {
       _AutoNotifCapturePageState();
 }
 
-class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage> {
+class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage>
+    with WidgetsBindingObserver {
   final _input = TextEditingController();
   bool _accessGranted = false;
+  bool _autoInputEnabled = true;
   bool _syncing = false;
   bool _saving = false;
   String? _selectedAccountId;
   ParsedBankNotification? _preview;
   List<ParsedBankNotification> _captured = const [];
+  List<AutoRecordedNotifEntry> _recentLog = const [];
 
   static const _supportedNames = [
-    'BCA',
+    'BCA / myBCA',
+    'blu',
     'Mandiri',
     'BRI',
-    'BNI',
+    'BNI / wondr',
     'BSI',
     'SeaBank',
     'Bank Jago',
     'CIMB',
+    'Jenius',
     'GoPay',
     'OVO',
     'DANA',
     'ShopeePay',
     'LinkAja',
+    'Flip',
   ];
 
   @override
   void initState() {
     super.initState();
-    _refreshStatus();
+    WidgetsBinding.instance.addObserver(this);
+    _loadState();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _input.dispose();
     super.dispose();
   }
 
-  Future<void> _refreshStatus() async {
-    final granted = await BankNotificationBridge.isAccessGranted();
-    if (mounted) setState(() => _accessGranted = granted);
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshStatus(autoSyncIfGranted: true);
+    }
   }
 
-  Future<void> _openSettings() async {
+  Future<void> _loadState() async {
+    final autoOn = await AppSecureStore.notifAutoInputEnabled;
+    final defaultAcc = await AppSecureStore.notifDefaultAccountId;
+    final log = await BankNotificationAutoSync.loadRecentLog();
+    if (mounted) {
+      setState(() {
+        _autoInputEnabled = autoOn;
+        _selectedAccountId = defaultAcc;
+        _recentLog = log;
+      });
+    }
+    await _refreshStatus(autoSyncIfGranted: true);
+  }
+
+  Future<void> _refreshStatus({bool autoSyncIfGranted = false}) async {
+    final granted = await BankNotificationBridge.isAccessGranted();
+    if (!mounted) return;
+    setState(() => _accessGranted = granted);
+    if (granted && autoSyncIfGranted && _autoInputEnabled) {
+      final recorded = await BankNotificationAutoSync.drainAndAutoRecord(ref);
+      if (recorded.isNotEmpty && mounted) {
+        final log = await BankNotificationAutoSync.loadRecentLog();
+        if (mounted) setState(() => _recentLog = log);
+      }
+    }
+  }
+
+  Future<void> _requestDevicePermissions() async {
+    await BankNotificationBridge.requestNotificationPermission();
     await BankNotificationBridge.openAccessSettings();
     await Future<void>.delayed(const Duration(milliseconds: 500));
-    await _refreshStatus();
+    await _refreshStatus(autoSyncIfGranted: true);
+  }
+
+  Future<void> _toggleAutoInput(bool value) async {
+    await AppSecureStore.setNotifAutoInputEnabled(value);
+    if (mounted) setState(() => _autoInputEnabled = value);
+    if (value && _accessGranted) {
+      await _syncCaptured();
+    }
   }
 
   Future<void> _syncCaptured() async {
     setState(() => _syncing = true);
+    if (_autoInputEnabled) {
+      final recorded = await BankNotificationAutoSync.drainAndAutoRecord(ref);
+      final log = await BankNotificationAutoSync.loadRecentLog();
+      if (!mounted) return;
+      setState(() {
+        _syncing = false;
+        _recentLog = log;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            recorded.isEmpty
+                ? 'Belum ada notifikasi bank/e-wallet baru.'
+                : '${recorded.length} transaksi otomatis dicatat & '
+                    'saldo diperbarui.',
+          ),
+        ),
+      );
+      return;
+    }
+
     final items = await BankNotificationBridge.popPending();
     if (!mounted) return;
     setState(() {
@@ -120,14 +189,12 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage> {
       );
       return;
     }
-    final accountId = _selectedAccountId ??
-        active
-            .firstWhere(
-              (a) =>
-                  a.name.toLowerCase().contains(item.institution.toLowerCase()),
-              orElse: () => active.first,
-            )
-            .id;
+    final matched = BankNotificationAutoSync.matchBestAccount(
+      item,
+      active,
+      preferredAccountId: _selectedAccountId,
+    );
+    final accountId = matched?.id ?? active.first.id;
 
     final cats = ref.read(allCategoriesProvider).valueOrNull ?? const [];
     String? catId;
@@ -151,7 +218,7 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage> {
           source: TransactionSource.imported,
           amount: item.amount,
           title: item.title,
-          note: 'Auto-Catat Notifikasi (${item.institution})',
+          note: 'Otomatis dari Notifikasi (${item.institution})',
           occurredAt: DateTime.now(),
         ),
       );
@@ -190,6 +257,9 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage> {
         (ref.watch(accountsProvider).valueOrNull ?? const <Account>[])
             .where((a) => !a.isArchived)
             .toList();
+    final selectedAccValue = accounts.any((a) => a.id == _selectedAccountId)
+        ? _selectedAccountId
+        : (accounts.isNotEmpty ? accounts.first.id : null);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Catat Otomatis Notifikasi')),
@@ -212,8 +282,10 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage> {
               children: [
                 Row(
                   children: [
-                    const Icon(
-                      Icons.notifications_active_outlined,
+                    Icon(
+                      _accessGranted
+                          ? Icons.verified_user_rounded
+                          : Icons.notifications_active_outlined,
                       color: AppColors.goldLight,
                       size: 24,
                     ),
@@ -221,8 +293,8 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage> {
                     Expanded(
                       child: Text(
                         _accessGranted
-                            ? 'Akses Notifikasi Bank Aktif'
-                            : 'Hubungkan Notifikasi Bank (Read-Only)',
+                            ? 'Izin Notifikasi Perangkat Aktif'
+                            : 'Izinkan Akses Notifikasi Perangkat',
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 16,
@@ -233,11 +305,15 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Baca notifikasi transfer masuk, pembayaran QRIS, dan '
-                  'pengeluaran bank/e-wallet untuk mencatat transaksi & '
-                  'memperbarui saldo otomatis. Tanpa password atau PIN bank.',
-                  style: TextStyle(
+                Text(
+                  _accessGranted
+                      ? 'NUSARTA sedang memantau notifikasi resmi dari bank & '
+                          'e-wallet secara Read-Only. Transfer masuk, keluar, '
+                          'dan QRIS akan otomatis terinput ke transaksimu.'
+                      : 'Aktifkan izin notifikasi perangkat agar setiap '
+                          'transfer masuk, pengeluaran, dan QRIS dari bank/'
+                          'e-wallet otomatis terinput tanpa password/PIN bank.',
+                  style: const TextStyle(
                     color: Colors.white70,
                     fontSize: 12.5,
                     height: 1.45,
@@ -252,12 +328,12 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage> {
                           backgroundColor: AppColors.gold,
                           foregroundColor: AppColors.deepEmerald,
                         ),
-                        onPressed: _openSettings,
-                        icon: const Icon(Icons.settings_outlined, size: 18),
+                        onPressed: _requestDevicePermissions,
+                        icon: const Icon(Icons.security_rounded, size: 18),
                         label: Text(
                           _accessGranted
-                              ? 'Kelola Izin'
-                              : 'Aktifkan Izin Notifikasi',
+                              ? 'Kelola Izin Perangkat'
+                              : 'Minta Izin Perangkat',
                         ),
                       ),
                     ),
@@ -285,7 +361,30 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage> {
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
+          Card(
+            margin: EdgeInsets.zero,
+            child: SwitchListTile(
+              value: _autoInputEnabled,
+              onChanged: _toggleAutoInput,
+              secondary: Icon(
+                Icons.bolt_rounded,
+                color: _autoInputEnabled
+                    ? AppColors.brandEmerald
+                    : AppColors.textSecondary,
+              ),
+              title: const Text(
+                'Auto-Input Langsung ke Transaksi',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+              ),
+              subtitle: const Text(
+                'Jika aktif, notifikasi bank/e-wallet otomatis langsung '
+                'dicatat & saldo diperbarui tanpa perlu konfirmasi manual.',
+                style: TextStyle(fontSize: 12),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 6,
             runSpacing: 6,
@@ -297,6 +396,54 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage> {
                 ),
             ],
           ),
+          if (_recentLog.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text(
+              'Riwayat Tercatat Otomatis (${_recentLog.length})',
+              style: Theme.of(context)
+                  .textTheme
+                  .titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            for (final entry in _recentLog.take(6))
+              Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: entry.isIncome
+                        ? AppColors.successContainer
+                        : AppColors.errorContainer,
+                    child: Icon(
+                      entry.isIncome
+                          ? Icons.arrow_downward_rounded
+                          : Icons.arrow_upward_rounded,
+                      color:
+                          entry.isIncome ? AppColors.income : AppColors.expense,
+                    ),
+                  ),
+                  title: Text(
+                    '${entry.institution} · ${_formatRp(entry.amount)}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
+                  ),
+                  subtitle: Text(
+                    '${entry.accountName} · ${entry.category}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: Text(
+                    DateFormat('HH:mm').format(entry.recordedAt.toLocal()),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
+          ],
           const SizedBox(height: 16),
           Card(
             margin: EdgeInsets.zero,
@@ -359,9 +506,9 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage> {
                   if (accounts.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
-                      initialValue: _selectedAccountId ?? accounts.first.id,
+                      initialValue: selectedAccValue,
                       decoration: const InputDecoration(
-                        labelText: 'Simpan ke Akun NUSARTA',
+                        labelText: 'Akun Default Jika Nama Bank Tidak Cocok',
                       ),
                       items: [
                         for (final acc in accounts)
@@ -370,7 +517,10 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage> {
                             child: Text(acc.displayName ?? acc.name),
                           ),
                       ],
-                      onChanged: (v) => setState(() => _selectedAccountId = v),
+                      onChanged: (v) {
+                        setState(() => _selectedAccountId = v);
+                        AppSecureStore.setNotifDefaultAccountId(v);
+                      },
                     ),
                   ],
                   if (_preview != null) ...[

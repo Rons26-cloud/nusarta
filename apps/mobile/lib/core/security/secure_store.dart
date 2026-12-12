@@ -81,6 +81,34 @@ class AppSecureStore {
   static Future<void> setThemeMode(String value) =>
       SecureStore.write(SecureKeys.themeMode, value);
 
+  static Future<bool> get notifAutoInputEnabled async =>
+      (await SecureStore.read(SecureKeys.notifAutoInputEnabled)) != 'false';
+
+  static Future<void> setNotifAutoInputEnabled(bool value) =>
+      SecureStore.write(SecureKeys.notifAutoInputEnabled, value.toString());
+
+  static Future<bool> get notifPermissionPrompted async =>
+      (await SecureStore.read(SecureKeys.notifPermissionPrompted)) == 'true';
+
+  static Future<void> setNotifPermissionPrompted(bool value) =>
+      SecureStore.write(SecureKeys.notifPermissionPrompted, value.toString());
+
+  static Future<String?> get notifDefaultAccountId async =>
+      SecureStore.read(SecureKeys.notifDefaultAccountId);
+
+  static Future<void> setNotifDefaultAccountId(String? accountId) {
+    if (accountId == null || accountId.isEmpty) {
+      return SecureStore.delete(SecureKeys.notifDefaultAccountId);
+    }
+    return SecureStore.write(SecureKeys.notifDefaultAccountId, accountId);
+  }
+
+  static Future<String?> get notifRecentAutoLogJson async =>
+      SecureStore.read(SecureKeys.notifRecentAutoLog);
+
+  static Future<void> setNotifRecentAutoLogJson(String json) =>
+      SecureStore.write(SecureKeys.notifRecentAutoLog, json);
+
   static String _generateDeviceId() {
     final random = Random.secure();
     final bytes = List<int>.generate(16, (_) => random.nextInt(256));

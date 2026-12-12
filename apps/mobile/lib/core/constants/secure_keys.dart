@@ -18,4 +18,8 @@ class SecureKeys {
   static const String updateCheckedAt = 'nusarta.update_checked_at';
   static const String updateDismissedVersion =
       'nusarta.update_dismissed_version';
+  static const String notifAutoInputEnabled = 'nusarta.notif_auto_input';
+  static const String notifPermissionPrompted = 'nusarta.notif_prompted';
+  static const String notifDefaultAccountId = 'nusarta.notif_default_account';
+  static const String notifRecentAutoLog = 'nusarta.notif_recent_log';
 }

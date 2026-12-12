@@ -1,10 +1,14 @@
 package com.nusarta.app
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.WindowManager
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -12,7 +16,10 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     companion object {
         private const val NOTIF_CHANNEL = "com.nusarta.app/bank_notifications"
+        private const val REQ_POST_NOTIFICATIONS = 4012
     }
+
+    private var notifChannel: MethodChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,27 +36,63 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, NOTIF_CHANNEL)
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "isNotificationAccessGranted" -> {
-                        val enabled = Settings.Secure.getString(
-                            contentResolver,
-                            "enabled_notification_listeners",
-                        ).orEmpty()
-                        result.success(enabled.contains(packageName))
-                    }
-                    "openNotificationAccessSettings" -> {
-                        val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        startActivity(intent)
+        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, NOTIF_CHANNEL)
+        notifChannel = channel
+        channel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "isNativeSupported" -> result.success(true)
+                "isNotificationAccessGranted" -> {
+                    val enabled = Settings.Secure.getString(
+                        contentResolver,
+                        "enabled_notification_listeners",
+                    ).orEmpty()
+                    result.success(enabled.contains(packageName))
+                }
+                "requestDeviceNotificationPermission" -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        val granted = ContextCompat.checkSelfPermission(
+                            this,
+                            Manifest.permission.POST_NOTIFICATIONS,
+                        ) == PackageManager.PERMISSION_GRANTED
+                        if (!granted) {
+                            ActivityCompat.requestPermissions(
+                                this,
+                                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                                REQ_POST_NOTIFICATIONS,
+                            )
+                        }
+                        result.success(granted)
+                    } else {
                         result.success(true)
                     }
-                    "popPendingNotifications" -> {
-                        result.success(NusartaNotificationListener.popQueueJson(applicationContext))
-                    }
-                    else -> result.notImplemented()
+                }
+                "openNotificationAccessSettings" -> {
+                    val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(intent)
+                    result.success(true)
+                }
+                "popPendingNotifications" -> {
+                    result.success(NusartaNotificationListener.popQueueJson(applicationContext))
+                }
+                else -> result.notImplemented()
+            }
+        }
+        NusartaNotificationListener.onNewNotification = { itemJson ->
+            runOnUiThread {
+                try {
+                    notifChannel?.invokeMethod("onBankNotification", itemJson)
+                } catch (_: Exception) {
+                    // Queue remains persisted in SharedPreferences for next resume.
                 }
             }
+        }
+    }
+
+    override fun onDestroy() {
+        NusartaNotificationListener.onNewNotification = null
+        notifChannel?.setMethodCallHandler(null)
+        notifChannel = null
+        super.onDestroy()
     }
 }
