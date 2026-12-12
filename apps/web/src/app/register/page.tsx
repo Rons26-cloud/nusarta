@@ -273,7 +273,7 @@ export default function RegisterPage() {
               minLength={2}
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="Contoh: Roni Pratama"
+              placeholder="Contoh: Rony Saputra"
               className={inputClass}
             />
           </div>

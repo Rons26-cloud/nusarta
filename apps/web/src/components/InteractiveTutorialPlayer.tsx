@@ -236,11 +236,11 @@ function TutorialPhoneScene({
           <div className="mt-4 space-y-2.5">
             <div className="rounded-xl border border-white/15 bg-black/25 px-3.5 py-2.5">
               <p className="text-[8.5px] text-[#9EB8AC]">Nama Tampilan</p>
-              <p className="mt-0.5 text-xs font-semibold text-white">Roni Pratama</p>
+              <p className="mt-0.5 text-xs font-semibold text-white">Rony Saputra</p>
             </div>
             <div className="rounded-xl border border-white/15 bg-black/25 px-3.5 py-2.5">
               <p className="text-[8.5px] text-[#9EB8AC]">Email</p>
-              <p className="mt-0.5 text-xs font-semibold text-white">roni@email.com</p>
+              <p className="mt-0.5 text-xs font-semibold text-white">rony.saputra@email.com</p>
             </div>
             <div className="rounded-xl border border-white/15 bg-black/25 px-3.5 py-2.5">
               <p className="text-[8.5px] text-[#9EB8AC]">Kata Sandi (min. 6 karakter)</p>
