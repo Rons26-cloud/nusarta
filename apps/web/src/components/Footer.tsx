@@ -30,6 +30,20 @@ export function Footer() {
               <span aria-hidden="true" className="text-xl font-bold tracking-tight text-foreground">NUS<span className="text-accent-foreground">A</span>RT<span className="text-accent-foreground">A</span></span>
             </Link>
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">Keuanganmu, Dalam Kendalimu.</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link
+                href="/register"
+                className="inline-flex min-h-10 items-center rounded-xl bg-nusa-gold px-4 py-2 text-xs font-semibold text-nusa-deepest transition-colors hover:bg-nusa-goldlight"
+              >
+                Daftar Gratis
+              </Link>
+              <Link
+                href="/login"
+                className="inline-flex min-h-10 items-center rounded-xl border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-nusa-primary/10"
+              >
+                Masuk
+              </Link>
+            </div>
             {socialLinks.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-2">
                 {socialLinks.map((link) => (
