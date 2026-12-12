@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/data/supabase_client.dart';
+import '../../core/security/secure_store.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/updates/update_models.dart';
 import '../../data/repositories/device_repository.dart';
 import '../../features/accounts/accounts_page.dart';
 import '../../features/dashboard/dashboard_page.dart';
 import '../../features/profile/profile_page.dart';
 import '../../features/reports/reports_page.dart';
 import '../../features/transactions/transactions_page.dart';
+import '../../providers/update_provider.dart';
 
 class AppShell extends StatelessWidget {
   const AppShell({super.key});
@@ -18,14 +24,14 @@ class AppShell extends StatelessWidget {
   }
 }
 
-class _ShellScaffold extends StatefulWidget {
+class _ShellScaffold extends ConsumerStatefulWidget {
   const _ShellScaffold();
 
   @override
-  State<_ShellScaffold> createState() => _ShellScaffoldState();
+  ConsumerState<_ShellScaffold> createState() => _ShellScaffoldState();
 }
 
-class _ShellScaffoldState extends State<_ShellScaffold> {
+class _ShellScaffoldState extends ConsumerState<_ShellScaffold> {
   int _index = 0;
   final _visited = <int>{0};
 
@@ -42,7 +48,50 @@ class _ShellScaffoldState extends State<_ShellScaffold> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       DeviceRepository.ensureRegistered();
+      _checkForAppUpdate();
     });
+  }
+
+  Future<void> _checkForAppUpdate() async {
+    if (!SupabaseConfig.isInitialized || !mounted) return;
+    final state = await ref.read(updateControllerProvider).check();
+    if (!mounted) return;
+    final release = state.release;
+    if (state.status != UpdateStatus.updateAvailable || release == null) {
+      return;
+    }
+    final dismissed = await AppSecureStore.dismissedUpdateVersion;
+    if (dismissed == release.version || !mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Pembaruan Tersedia'),
+        content: Text(
+          'NUSARTA v${release.version} sudah tersedia.\n\n'
+          'Ketuk Perbarui Sekarang untuk mengunduh dan memperbarui '
+          'aplikasi langsung tanpa menghapus akun atau data keuanganmu.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              AppSecureStore.dismissUpdateVersion(release.version);
+              Navigator.pop(ctx);
+            },
+            child: const Text('Nanti'),
+          ),
+          FilledButton(
+            onPressed: () {
+              launchUrl(
+                Uri.parse(release.apkDownloadUrl),
+                mode: LaunchMode.externalApplication,
+              );
+              Navigator.pop(ctx);
+            },
+            child: const Text('Perbarui Sekarang'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _onDestinationSelected(int index) {

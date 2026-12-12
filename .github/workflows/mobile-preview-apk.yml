@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       release_version:
-        description: 'Version label to publish to Testing channel (e.g. v1.1.0)'
+        description: 'Version label to publish to Testing channel (e.g. v1.1.1)'
         required: false
-        default: 'v1.1.0'
+        default: 'v1.1.1'
       publish_release:
         description: 'Publish as GitHub Prerelease (visible live on /download)'
         required: false
@@ -53,18 +53,57 @@ jobs:
       - name: Verify mobile tests
         run: flutter test
 
+      - name: Configure persistent release keystore (if secrets are set)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          umask 077
+          python3 - <<'PY'
+          import base64, os
+          from pathlib import Path
+          names = ['ANDROID_KEYSTORE_BASE64', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD']
+          if all(os.environ.get(name) for name in names):
+              keystore = base64.b64decode(''.join(os.environ[names[0]].split()), validate=True)
+              def prop(value):
+                  return ''.join({'\\': '\\\\', '\n': '\\n', '\r': '\\r', '\t': '\\t'}.get(c, '\\' + c if c in ' :=#!' else c) for c in value)
+              Path('android/nusarta-release.jks').write_bytes(keystore)
+              values = {
+                  'storePassword': os.environ['ANDROID_KEYSTORE_PASSWORD'],
+                  'keyPassword': os.environ['ANDROID_KEY_PASSWORD'],
+                  'keyAlias': os.environ['ANDROID_KEY_ALIAS'],
+                  'storeFile': '../nusarta-release.jks',
+              }
+              Path('android/key.properties').write_text(''.join(k + '=' + prop(v) + '\n' for k, v in values.items()), encoding='utf-8')
+              with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as f:
+                  f.write('USE_RELEASE_SIGNING=true\n')
+          else:
+              with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as f:
+                  f.write('USE_RELEASE_SIGNING=false\n')
+          PY
+
       - name: Build functional Android APK
         run: |
-          flutter build apk --debug \
-            --dart-define=SUPABASE_URL=https://ogdccbbwfktrvhnkorvt.supabase.co \
-            --dart-define=SUPABASE_ANON_KEY=sb_publishable_869sxohZEwcWNhQs6a0zRg_GUcjljNG
+          if [ "$USE_RELEASE_SIGNING" = "true" ]; then
+            flutter build apk --release \
+              --dart-define=SUPABASE_URL=https://ogdccbbwfktrvhnkorvt.supabase.co \
+              --dart-define=SUPABASE_ANON_KEY=sb_publishable_869sxohZEwcWNhQs6a0zRg_GUcjljNG
+            echo "BUILT_APK=build/app/outputs/flutter-apk/app-release.apk" >> "$GITHUB_ENV"
+          else
+            flutter build apk --debug \
+              --dart-define=SUPABASE_URL=https://ogdccbbwfktrvhnkorvt.supabase.co \
+              --dart-define=SUPABASE_ANON_KEY=sb_publishable_869sxohZEwcWNhQs6a0zRg_GUcjljNG
+            echo "BUILT_APK=build/app/outputs/flutter-apk/app-debug.apk" >> "$GITHUB_ENV"
+          fi
 
       - name: Package APK and SHA-256 checksum
         env:
-          RELEASE_VERSION: ${{ inputs.release_version || 'v1.1.0' }}
+          RELEASE_VERSION: ${{ inputs.release_version || 'v1.1.1' }}
         run: |
           APK_NAME="NUSARTA-TEST-${RELEASE_VERSION}.apk"
-          cp build/app/outputs/flutter-apk/app-debug.apk "$APK_NAME"
+          cp "$BUILT_APK" "$APK_NAME"
           sha256sum "$APK_NAME" > SHA256SUMS.txt
           sha256sum --check SHA256SUMS.txt
           echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
@@ -91,13 +130,17 @@ jobs:
           prerelease: true
           make_latest: false
           body: |
-            ## NUSARTA ${{ inputs.release_version || 'v1.1.0' }} — Android APK Fungsional
+            ## NUSARTA ${{ inputs.release_version || 'v1.1.1' }} — Keamanan & Auto-Update
 
-            - Terhubung langsung ke 1 server Supabase resmi bersama NUSARTA Web-APK.
-            - Tampilan beranda, navigasi pil modern, dan panduan cara pakai interaktif terbaru.
-            - Alur Daftar, Login, PIN 6 Digit, Biometrik, Lupa PIN, dan Reset Kata Sandi terverifikasi.
-            - Sinkronisasi cloud real-time untuk Akun, Transaksi, Budget, Tujuan, dan Laporan.
+            - Cek pembaruan otomatis di dalam aplikasi (in-app update notification).
+            - Pengerasan keamanan Android: `allowBackup=false`, `MainActivity` private, dan proteksi layar `FLAG_SECURE`.
+            - Terhubung langsung ke 1 backend Supabase resmi bersama Web-APK (daftar instan langsung masuk beranda).
+            - Mendukung pembaruan in-place (tanpa uninstall) saat dibangun dengan release keystore tetap.
           fail_on_unmatched_files: true
           files: |
             apps/mobile/${{ env.APK_NAME }}
             apps/mobile/SHA256SUMS.txt
+
+      - name: Cleanup temporary signing files
+        if: always()
+        run: rm -f android/key.properties android/nusarta-release.jks

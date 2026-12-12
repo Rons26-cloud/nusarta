@@ -23,10 +23,32 @@ export function PwaInstallButton({ compact = false }: { compact?: boolean }) {
       setInstalled(true);
     }
 
+    let removeVisibility: (() => void) | undefined;
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
-        /* ignore registration errors in unsupported environments */
-      });
+      navigator.serviceWorker
+        .register("/sw.js")
+        .then((reg) => {
+          void reg.update();
+          reg.addEventListener("updatefound", () => {
+            const next = reg.installing;
+            if (!next) return;
+            next.addEventListener("statechange", () => {
+              if (next.state === "installed" && navigator.serviceWorker.controller) {
+                next.postMessage({ type: "SKIP_WAITING" });
+              }
+            });
+          });
+          const onVisible = () => {
+            if (document.visibilityState === "visible") {
+              void reg.update();
+            }
+          };
+          document.addEventListener("visibilitychange", onVisible);
+          removeVisibility = () => document.removeEventListener("visibilitychange", onVisible);
+        })
+        .catch(() => {
+          /* ignore registration errors in unsupported environments */
+        });
     }
 
     const onBeforeInstall = (e: Event) => {
@@ -41,6 +63,7 @@ export function PwaInstallButton({ compact = false }: { compact?: boolean }) {
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
+      removeVisibility?.();
       window.removeEventListener("beforeinstallprompt", onBeforeInstall);
       window.removeEventListener("appinstalled", onInstalled);
     };

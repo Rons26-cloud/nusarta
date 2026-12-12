@@ -39,9 +39,12 @@ Future<TestReleaseInfo?> latestTestRelease() async {
       if (!RegExp(r'^\d+\.\d+\.\d+$').hasMatch(version)) continue;
       final assets = item['assets'];
       if (assets is! List) continue;
-      final apkName = 'NUSARTA-TEST-$version.apk';
+      final apkNameV = 'NUSARTA-TEST-v$version.apk';
+      final apkNamePlain = 'NUSARTA-TEST-$version.apk';
       for (final asset in assets) {
-        if (asset is! Map || asset['name'] != apkName) continue;
+        if (asset is! Map) continue;
+        final name = asset['name'];
+        if (name != apkNameV && name != apkNamePlain) continue;
         if (!GithubReleaseSource.isHttpsGithub(asset['browser_download_url'])) {
           continue;
         }
