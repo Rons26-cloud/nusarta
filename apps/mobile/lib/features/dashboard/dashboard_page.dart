@@ -92,7 +92,15 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.zero,
               children: [
-                const _Hero(),
+                _Hero(
+                  unreadCount: (ref.watch(notificationsProvider).valueOrNull ??
+                          const [])
+                      .where((n) => !n.isRead)
+                      .length,
+                  onSearch: () => context.push('/search'),
+                  onGuide: () => context.push('/tutorial'),
+                  onNotifications: () => context.push('/notifications'),
+                ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 32),
                   child: Column(
@@ -357,7 +365,17 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
 }
 
 class _Hero extends StatelessWidget {
-  const _Hero();
+  const _Hero({
+    required this.unreadCount,
+    required this.onSearch,
+    required this.onGuide,
+    required this.onNotifications,
+  });
+
+  final int unreadCount;
+  final VoidCallback onSearch;
+  final VoidCallback onGuide;
+  final VoidCallback onNotifications;
 
   @override
   Widget build(BuildContext context) => ClipPath(
@@ -365,25 +383,114 @@ class _Hero extends StatelessWidget {
         child: Container(
           width: double.infinity,
           padding: EdgeInsets.fromLTRB(
-              20, MediaQuery.paddingOf(context).top + 10, 20, 27),
+            20,
+            MediaQuery.paddingOf(context).top + 12,
+            16,
+            28,
+          ),
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-                colors: [AppColors.deepEmerald, AppColors.primaryDark],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight),
+              colors: [AppColors.deepEmerald, AppColors.primaryDark],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Image.asset('assets/brand/logo.png',
-                  height: 44, alignment: Alignment.centerLeft),
-              const SizedBox(height: 3),
-              const Text('Keuanganmu, Dalam Kendalimu.',
-                  style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Image.asset(
+                      'assets/brand/logo.png',
+                      height: 40,
+                      alignment: Alignment.centerLeft,
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Keuanganmu, Dalam Kendalimu.',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              _HeaderIconButton(
+                icon: Icons.search_rounded,
+                tooltip: 'Cari transaksi',
+                onTap: onSearch,
+              ),
+              const SizedBox(width: 6),
+              _HeaderIconButton(
+                icon: Icons.menu_book_outlined,
+                tooltip: 'Panduan penggunaan',
+                onTap: onGuide,
+              ),
+              const SizedBox(width: 6),
+              _HeaderIconButton(
+                icon: Icons.notifications_none_rounded,
+                tooltip: 'Notifikasi',
+                showBadge: unreadCount > 0,
+                onTap: onNotifications,
+              ),
             ],
+          ),
+        ),
+      );
+}
+
+class _HeaderIconButton extends StatelessWidget {
+  const _HeaderIconButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.showBadge = false,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  final bool showBadge;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tooltip,
+        child: Material(
+          color: Colors.white.withAlpha(20),
+          shape: const CircleBorder(),
+          child: InkWell(
+            onTap: onTap,
+            customBorder: const CircleBorder(),
+            child: SizedBox(
+              width: 38,
+              height: 38,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Icon(icon, color: Colors.white, size: 20),
+                  if (showBadge)
+                    Positioned(
+                      right: 8,
+                      top: 8,
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: AppColors.goldLight,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       );
@@ -504,48 +611,89 @@ class _Metric extends StatelessWidget {
 }
 
 class _Actions extends StatelessWidget {
-  const _Actions(
-      {required this.onAdd,
-      required this.onTransfer,
-      required this.onBudget,
-      required this.onGoal});
-  final VoidCallback onAdd, onTransfer, onBudget, onGoal;
+  const _Actions({
+    required this.onAdd,
+    required this.onTransfer,
+    required this.onBudget,
+    required this.onGoal,
+  });
+
+  final VoidCallback onAdd;
+  final VoidCallback onTransfer;
+  final VoidCallback onBudget;
+  final VoidCallback onGoal;
+
   @override
-  Widget build(BuildContext context) => Row(children: [
-        _Action(Icons.add_circle_outline, 'Tambah', onAdd),
-        _Action(Icons.swap_horiz_rounded, 'Transfer', onTransfer),
-        _Action(Icons.donut_small_outlined, 'Budget', onBudget),
-        _Action(Icons.flag_outlined, 'Tujuan', onGoal),
-      ]);
+  Widget build(BuildContext context) => Row(
+        children: [
+          _Action(Icons.add_rounded, 'Tambah', onAdd, highlight: true),
+          _Action(Icons.swap_horiz_rounded, 'Transfer', onTransfer),
+          _Action(Icons.donut_small_outlined, 'Budget', onBudget),
+          _Action(Icons.flag_outlined, 'Tujuan', onGoal),
+        ],
+      );
 }
 
 class _Action extends StatelessWidget {
-  const _Action(this.icon, this.label, this.onTap);
+  const _Action(this.icon, this.label, this.onTap, {this.highlight = false});
+
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final bool highlight;
+
   @override
   Widget build(BuildContext context) => Expanded(
-      child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 3),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(14),
-              child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 11),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.primary.withAlpha(24)),
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: highlight
+                          ? AppColors.gold.withAlpha(38)
+                          : AppColors.successContainer,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      icon,
+                      color: highlight
+                          ? AppColors.brandGold
+                          : AppColors.brandEmerald,
+                      size: 21,
+                    ),
                   ),
-                  child: Column(children: [
-                    Icon(icon, color: AppColors.brandEmerald, size: 21),
-                    const SizedBox(height: 5),
-                    Text(label,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w600)),
-                  ])))));
+                  const SizedBox(height: 7),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 class _HeroClipper extends CustomClipper<Path> {

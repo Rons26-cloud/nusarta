@@ -82,35 +82,44 @@ class _ShellScaffoldState extends State<_ShellScaffold> {
                   : const SizedBox.shrink(),
           ],
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: _onDestinationSelected,
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          indicatorColor: Colors.transparent,
-          overlayColor: WidgetStateProperty.all(Colors.transparent),
-          animationDuration: const Duration(milliseconds: 160),
-          destinations: const [
-            NavigationDestination(
+        bottomNavigationBar: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: AppColors.border)),
+          ),
+          child: NavigationBar(
+            selectedIndex: _index,
+            onDestinationSelected: _onDestinationSelected,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            overlayColor: WidgetStateProperty.all(Colors.transparent),
+            animationDuration: const Duration(milliseconds: 180),
+            destinations: const [
+              NavigationDestination(
                 icon: Icon(Icons.home_outlined),
                 selectedIcon: Icon(Icons.home_rounded),
-                label: 'Beranda'),
-            NavigationDestination(
-                icon: Icon(Icons.swap_vert),
-                selectedIcon: Icon(Icons.swap_vert),
-                label: 'Transaksi'),
-            NavigationDestination(
+                label: 'Beranda',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.swap_vert_rounded),
+                selectedIcon: Icon(Icons.swap_vert_rounded),
+                label: 'Transaksi',
+              ),
+              NavigationDestination(
                 icon: Icon(Icons.account_balance_wallet_outlined),
-                selectedIcon: Icon(Icons.account_balance_wallet),
-                label: 'Akun'),
-            NavigationDestination(
-                icon: Icon(Icons.pie_chart_outline),
-                selectedIcon: Icon(Icons.pie_chart),
-                label: 'Laporan'),
-            NavigationDestination(
-                icon: Icon(Icons.person_outline),
-                selectedIcon: Icon(Icons.person),
-                label: 'Lainnya'),
-          ],
+                selectedIcon: Icon(Icons.account_balance_wallet_rounded),
+                label: 'Akun',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.pie_chart_outline_rounded),
+                selectedIcon: Icon(Icons.pie_chart_rounded),
+                label: 'Laporan',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.person_outline_rounded),
+                selectedIcon: Icon(Icons.person_rounded),
+                label: 'Lainnya',
+              ),
+            ],
+          ),
         ),
       ),
     );
