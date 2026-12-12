@@ -170,9 +170,13 @@ export function normalizeTestReleases(raw: unknown): GithubTestRelease[] {
         typeof item.published_at !== "string" || !Number.isFinite(Date.parse(item.published_at)) ||
         !Array.isArray(item.assets)) continue;
     const version = item.tag_name.slice(5);
-    const apkName = "NUSARTA-TEST-" + version + ".apk";
-    const apk = item.assets.find((asset) => record(asset) && assetUrl(asset, item.tag_name as string, apkName));
+    const preferredName = "NUSARTA.apk";
+    const legacyName = "NUSARTA-TEST-" + version + ".apk";
+    const preferredApk = item.assets.find((asset) => record(asset) && assetUrl(asset, item.tag_name as string, preferredName));
+    const legacyApk = preferredApk ? null : item.assets.find((asset) => record(asset) && assetUrl(asset, item.tag_name as string, legacyName));
+    const apk = preferredApk ?? legacyApk;
     if (!record(apk)) continue;
+    const apkName = preferredApk ? preferredName : legacyName;
     releases.push({
       tag: item.tag_name, version, apkName,
       title: typeof item.name === "string" ? item.name : "NUSARTA " + version,
@@ -187,10 +191,10 @@ export function normalizeTestReleases(raw: unknown): GithubTestRelease[] {
 const CURRENT_TEST_RELEASE: GithubTestRelease = {
   tag: "test-v1.2.0",
   version: "v1.2.0",
-  apkName: "NUSARTA-TEST-v1.2.0.apk",
+  apkName: "NUSARTA.apk",
   title: "NUSARTA v1.2.0",
   publishedAt: "2026-12-12T14:26:30Z",
-  apkUrl: "https://github.com/Rons26-cloud/nusarta/releases/download/test-v1.2.0/NUSARTA-TEST-v1.2.0.apk",
+  apkUrl: "https://github.com/Rons26-cloud/nusarta/releases/download/test-v1.2.0/NUSARTA.apk",
   apkSize: 178666175,
 };
 

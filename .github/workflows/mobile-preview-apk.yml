@@ -102,7 +102,7 @@ jobs:
         env:
           RELEASE_VERSION: ${{ inputs.release_version || 'v1.2.0' }}
         run: |
-          APK_NAME="NUSARTA-TEST-${RELEASE_VERSION}.apk"
+          APK_NAME="NUSARTA.apk"
           cp "$BUILT_APK" "$APK_NAME"
           sha256sum "$APK_NAME" > SHA256SUMS.txt
           sha256sum --check SHA256SUMS.txt

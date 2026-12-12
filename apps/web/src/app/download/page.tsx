@@ -38,7 +38,7 @@ export default async function DownloadPage() {
   const [latestRelease, ...previousReleases] = releases;
   const androidRelease = latestRelease ?? testRelease;
   const downloadUrl = androidRelease?.apkUrl;
-  const androidFileName = testRelease && !latestRelease ? testRelease.apkName : "NUSARTA.apk";
+  const androidFileName = "NUSARTA.apk";
   const playsstore = playStoreUrl();
   const downloadAvailable = Boolean(downloadUrl);
   const displayedVersion = androidRelease ? `Versi ${androidRelease.version}` : "Download belum tersedia";
