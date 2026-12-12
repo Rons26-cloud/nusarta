@@ -51,7 +51,16 @@ class _LinkAccountsPageState extends ConsumerState<LinkAccountsPage> {
 
     return Scaffold(
       backgroundColor: AppColors.backgroundOff,
-      appBar: AppBar(title: const Text('Hubungkan Akun')),
+      appBar: AppBar(
+        title: const Text('Hubungkan Akun'),
+        actions: [
+          TextButton.icon(
+            onPressed: () => context.push('/auto-capture'),
+            icon: const Icon(Icons.notifications_active_outlined, size: 18),
+            label: const Text('Notif Bank'),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -100,12 +109,6 @@ class _LinkAccountsPageState extends ConsumerState<LinkAccountsPage> {
             ),
           ),
           const SizedBox(height: 10),
-          FilledButton.icon(
-            onPressed: () => context.push('/auto-capture'),
-            icon: const Icon(Icons.notifications_active_outlined, size: 18),
-            label: const Text('Catat Otomatis dari Notifikasi Bank (Read-Only)'),
-          ),
-          const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () => context.push('/tutorial/link-account'),
             icon: const Icon(Icons.menu_book_outlined, size: 18),

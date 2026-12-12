@@ -146,9 +146,8 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage> {
           userId: uid,
           accountId: accountId,
           categoryId: catId,
-          kind: item.isIncome
-              ? TransactionKind.income
-              : TransactionKind.expense,
+          kind:
+              item.isIncome ? TransactionKind.income : TransactionKind.expense,
           source: TransactionSource.imported,
           amount: item.amount,
           title: item.title,
@@ -388,8 +387,9 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${_preview!.isIncome ? "PEMASUKAN" : "PENGELUARAN"}'
-                            ' · ${_preview!.institution}',
+                            _preview!.isIncome
+                                ? 'PEMASUKAN · ${_preview!.institution}'
+                                : 'PENGELUARAN · ${_preview!.institution}',
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 11.5,

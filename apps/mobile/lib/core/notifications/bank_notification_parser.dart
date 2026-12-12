@@ -159,9 +159,8 @@ class BankNotificationParser {
     final isIncome = _detectIncome(lower);
     final institution = _detectInstitution(lower, hintInstitution);
     final category = _suggestCategory(lower, isIncome);
-    final label = isIncome
-        ? 'Pemasukan dari $institution'
-        : 'Transaksi $institution';
+    final label =
+        isIncome ? 'Pemasukan dari $institution' : 'Transaksi $institution';
 
     return ParsedBankNotification(
       institution: institution,

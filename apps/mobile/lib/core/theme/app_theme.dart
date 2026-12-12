@@ -165,9 +165,8 @@ ThemeData buildDarkTheme() {
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
           size: 23,
-          color: states.contains(WidgetState.selected)
-              ? _darkEmerald
-              : _darkSub,
+          color:
+              states.contains(WidgetState.selected) ? _darkEmerald : _darkSub,
         ),
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
@@ -176,9 +175,8 @@ ThemeData buildDarkTheme() {
           fontWeight: states.contains(WidgetState.selected)
               ? FontWeight.w700
               : FontWeight.w500,
-          color: states.contains(WidgetState.selected)
-              ? _darkEmerald
-              : _darkSub,
+          color:
+              states.contains(WidgetState.selected) ? _darkEmerald : _darkSub,
         ),
       ),
     ),
