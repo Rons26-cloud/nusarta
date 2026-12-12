@@ -89,6 +89,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               NusartaTextField(
                 controller: _name,
                 label: 'Nama Lengkap',
+                hintText: 'Contoh: Rony Saputra',
                 icon: Icons.person_outline,
                 textInputAction: TextInputAction.next,
                 validator: (v) => (v == null || v.trim().isEmpty)

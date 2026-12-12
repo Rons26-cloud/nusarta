@@ -63,6 +63,7 @@ class NusartaTextField extends StatelessWidget {
       {super.key,
       required this.controller,
       required this.label,
+      this.hintText,
       this.icon,
       this.obscureText = false,
       this.suffixIcon,
@@ -72,6 +73,7 @@ class NusartaTextField extends StatelessWidget {
       this.onFieldSubmitted});
   final TextEditingController controller;
   final String label;
+  final String? hintText;
   final IconData? icon;
   final bool obscureText;
   final Widget? suffixIcon;
@@ -89,6 +91,7 @@ class NusartaTextField extends StatelessWidget {
       onFieldSubmitted: onFieldSubmitted,
       decoration: InputDecoration(
           labelText: label,
+          hintText: hintText,
           prefixIcon: icon == null ? null : Icon(icon),
           suffixIcon: suffixIcon));
 }
