@@ -94,114 +94,114 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       }
     });
     return NusartaEntryScaffold(
-        artworkAsset: 'assets/brand/login_defoult.png',
-        title: 'Selamat Datang Kembali',
-        subtitle: 'Masuk untuk melanjutkan mengelola keuanganmu.',
-        footerFraction: .17,
-        onBack: () => context.go('/welcome'),
-        child: Form(
-          key: _formKey,
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            NusartaTextField(
-                controller: _email,
-                label: 'Email',
-                icon: Icons.mail_outline,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                validator: (v) => v != null && isValidEmail(v)
-                    ? null
-                    : 'Masukkan email valid'),
-            const SizedBox(height: 14),
-            NusartaTextField(
-                controller: _password,
-                label: 'Kata Sandi',
-                icon: Icons.lock_outline,
-                obscureText: _obscure,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => _submit(),
-                suffixIcon: IconButton(
-                    icon: Icon(
-                        _obscure ? Icons.visibility_off : Icons.visibility),
-                    onPressed: () => setState(() => _obscure = !_obscure)),
-                validator: (v) =>
-                    v != null && v.length >= 6 ? null : 'Minimal 6 karakter'),
-            Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                    onPressed: _loading ? null : _forgotPassword,
-                    child: const Text('Lupa kata sandi?'))),
-            if (_error != null)
-              Container(
-                  margin: const EdgeInsets.only(bottom: 14),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                      color: AppColors.expense.withValues(alpha: .08),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                          color: AppColors.expense.withValues(alpha: .25))),
-                  child: Row(children: [
-                    Icon(Icons.error_outline,
-                        color: AppColors.expense, size: 20),
-                    const SizedBox(width: 8),
-                    Expanded(
-                        child: Text(_error!,
-                            style: TextStyle(color: AppColors.expense)))
-                  ])),
-            NusartaPrimaryButton(
-                label: 'Masuk',
-                onPressed: _loading ? null : _submit,
-                loading: _loading),
-            const SizedBox(height: 14),
-            OutlinedButton(
-              onPressed: _loading ? null : _signInWithGoogle,
-              style: OutlinedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: const Color(0xFF1F1F1F),
-                side: const BorderSide(color: Color(0xFF747775)),
-                minimumSize: const Size.fromHeight(48),
+      artworkAsset: 'assets/brand/login_defoult.png',
+      title: 'Selamat Datang Kembali',
+      subtitle: 'Masuk untuk melanjutkan mengelola keuanganmu.',
+      footerFraction: .17,
+      onBack: () => context.go('/welcome'),
+      child: Form(
+        key: _formKey,
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          NusartaTextField(
+              controller: _email,
+              label: 'Email',
+              icon: Icons.mail_outline,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              validator: (v) => v != null && isValidEmail(v)
+                  ? null
+                  : 'Masukkan email valid'),
+          const SizedBox(height: 14),
+          NusartaTextField(
+              controller: _password,
+              label: 'Kata Sandi',
+              icon: Icons.lock_outline,
+              obscureText: _obscure,
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) => _submit(),
+              suffixIcon: IconButton(
+                icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
+                onPressed: () => setState(() => _obscure = !_obscure),
               ),
-              child: SizedBox(
-                width: double.infinity,
-                height: 24,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Image.asset(
-                        'assets/brand/google_g.png',
-                        key: const Key('google-sign-in-logo'),
-                        width: 22,
-                        height: 22,
-                        fit: BoxFit.contain,
-                      ),
+              validator: (v) =>
+                  v != null && v.length >= 6 ? null : 'Minimal 6 karakter'),
+          Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                  onPressed: _loading ? null : _forgotPassword,
+                  child: const Text('Lupa kata sandi?'))),
+          if (_error != null)
+            Container(
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                    color: AppColors.expense.withValues(alpha: .08),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                        color: AppColors.expense.withValues(alpha: .25))),
+                child: Row(children: [
+                  Icon(Icons.error_outline,
+                      color: AppColors.expense, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: Text(_error!,
+                          style: TextStyle(color: AppColors.expense)))
+                ])),
+          NusartaPrimaryButton(
+              label: 'Masuk',
+              onPressed: _loading ? null : _submit,
+              loading: _loading),
+          const SizedBox(height: 14),
+          OutlinedButton(
+            onPressed: _loading ? null : _signInWithGoogle,
+            style: OutlinedButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF1F1F1F),
+              side: const BorderSide(color: Color(0xFF747775)),
+              minimumSize: const Size.fromHeight(48),
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              height: 24,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Image.asset(
+                      'assets/brand/google_g.png',
+                      key: const Key('google-sign-in-logo'),
+                      width: 22,
+                      height: 22,
+                      fit: BoxFit.contain,
                     ),
-                    const Align(
-                      alignment: Alignment.center,
-                      child: Text('Masuk dengan Google'),
-                    ),
-                  ],
-                ),
+                  ),
+                  const Align(
+                    alignment: Alignment.center,
+                    child: Text('Masuk dengan Google'),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 14),
-            Center(
-                child: Wrap(
-                    alignment: WrapAlignment.center,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                  Text(
-                    'Belum punya akun? ',
-                    style: TextStyle(color: AppColors.textSecondary),
-                  ),
-                  TextButton(
-                      onPressed:
-                          _loading ? null : () => context.push('/register'),
-                      child: const Text('Daftar'))
-                ])),
-          ]),
-        ),
-      );
+          ),
+          const SizedBox(height: 14),
+          Center(
+              child: Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                Text(
+                  'Belum punya akun? ',
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
+                TextButton(
+                    onPressed:
+                        _loading ? null : () => context.push('/register'),
+                    child: const Text('Daftar'))
+              ])),
+        ]),
+      ),
+    );
   }
 }
