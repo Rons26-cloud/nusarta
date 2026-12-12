@@ -1,18 +1,54 @@
 {
-  "name": "NUSARTA",
+  "id": "/app",
+  "name": "NUSARTA — Personal Finance",
   "short_name": "NUSARTA",
+  "description": "Kelola keuangan pribadi dengan pencatatan manual, budget, tujuan keuangan, laporan, dan sinkronisasi cloud lintas perangkat.",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#031D16",
+  "theme_color": "#031D16",
+  "lang": "id",
+  "categories": ["finance", "productivity"],
   "icons": [
     {
       "src": "/android-chrome-192x192.png?v=official-n",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     },
     {
       "src": "/android-chrome-512x512.png?v=official-n",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Buka Dashboard",
+      "short_name": "Dashboard",
+      "url": "/app",
+      "icons": [
+        {
+          "src": "/android-chrome-192x192.png?v=official-n",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Masuk Akun",
+      "short_name": "Masuk",
+      "url": "/login",
+      "icons": [
+        {
+          "src": "/android-chrome-192x192.png?v=official-n",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

@@ -3,8 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Loader2, LogIn } from "lucide-react";
-import { AuthShell, translateAuthError } from "@/components/auth/AuthShell";
+import { CheckCircle2, Eye, EyeOff, KeyRound, Loader2, LogIn, RefreshCw } from "lucide-react";
+import {
+  AuthShell,
+  isEmailNotConfirmedError,
+  normalizeEmail,
+  translateAuthError,
+} from "@/components/auth/AuthShell";
+import { ensureUserBootstrap } from "@/lib/finance-api";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 
 export default function LoginPage() {
@@ -14,6 +20,11 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const configured = isSupabaseConfigured();
 
   useEffect(() => {
@@ -27,27 +38,107 @@ export default function LoginPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setInfoMessage(null);
+    setNeedsVerification(false);
+
     const supabase = getSupabaseClient();
     if (!supabase) {
       setError("Koneksi Supabase belum dikonfigurasi.");
       return;
     }
 
+    const cleanEmail = normalizeEmail(email);
+    if (!cleanEmail || password.length < 6) {
+      setError("Masukkan email yang valid dan kata sandi minimal 6 karakter.");
+      return;
+    }
+
     setLoading(true);
     try {
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
         password,
       });
       if (signInError) {
-        setError(translateAuthError(signInError.message));
+        setError(translateAuthError(signInError));
+        if (isEmailNotConfirmedError(signInError)) {
+          setNeedsVerification(true);
+        }
         return;
+      }
+      if (!data.session || !data.user) {
+        setError("Sesi login belum tersedia. Silakan coba lagi.");
+        return;
+      }
+      await ensureUserBootstrap(supabase, data.user);
+      router.replace("/app");
+    } catch {
+      setError("Tidak dapat terhubung ke server. Periksa koneksi internet kamu.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleResendVerification() {
+    setError(null);
+    setInfoMessage(null);
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    setResending(true);
+    try {
+      const { error: resendErr } = await supabase.auth.resend({
+        type: "signup",
+        email: normalizeEmail(email),
+      });
+      if (resendErr) {
+        setError(translateAuthError(resendErr));
+        return;
+      }
+      setInfoMessage("Email & kode verifikasi baru telah dikirim. Cek kotak masuk atau spam.");
+    } catch {
+      setError("Gagal mengirim ulang verifikasi. Coba lagi sebentar.");
+    } finally {
+      setResending(false);
+    }
+  }
+
+  async function handleVerifyOtp(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    const token = otpCode.replace(/\D/g, "");
+    if (token.length !== 6) {
+      setError("Masukkan tepat 6 digit kode verifikasi.");
+      return;
+    }
+    setVerifyingOtp(true);
+    try {
+      const cleanEmail = normalizeEmail(email);
+      let res = await supabase.auth.verifyOtp({
+        email: cleanEmail,
+        token,
+        type: "signup",
+      });
+      if (res.error) {
+        res = await supabase.auth.verifyOtp({
+          email: cleanEmail,
+          token,
+          type: "email",
+        });
+      }
+      if (res.error) {
+        setError(translateAuthError(res.error));
+        return;
+      }
+      if (res.data.user) {
+        await ensureUserBootstrap(supabase, res.data.user);
       }
       router.replace("/app");
     } catch {
-      setError("Gagal terhubung ke server. Periksa koneksi internetmu.");
+      setError("Verifikasi kode gagal. Periksa koneksi internet kamu.");
     } finally {
-      setLoading(false);
+      setVerifyingOtp(false);
     }
   }
 
@@ -57,7 +148,7 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="Masuk ke NUSARTA"
-      subtitle="Gunakan akun yang sama dengan aplikasi Android NUSARTA — seluruh catatanmu tersinkronisasi otomatis."
+      subtitle="Gunakan akun yang sama di Web-APK maupun aplikasi Android — seluruh data keuanganmu otomatis tersinkronisasi."
       footer={
         <>
           Belum punya akun?{" "}
@@ -102,6 +193,7 @@ export default function LoginPage() {
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               required
+              minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Masukkan kata sandi"
@@ -127,6 +219,13 @@ export default function LoginPage() {
           </p>
         )}
 
+        {infoMessage && (
+          <p className="flex items-start gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3.5 py-2.5 text-xs text-emerald-100">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#7ADFA8]" />
+            <span>{infoMessage}</span>
+          </p>
+        )}
+
         <button
           type="submit"
           disabled={loading || !configured}
@@ -140,6 +239,49 @@ export default function LoginPage() {
           {loading ? "Memproses..." : "Masuk"}
         </button>
       </form>
+
+      {needsVerification && (
+        <form
+          onSubmit={handleVerifyOtp}
+          className="mt-5 space-y-3 rounded-2xl border border-nusa-gold/35 bg-black/25 p-4"
+        >
+          <p className="text-xs font-semibold text-nusa-goldlight">
+            Verifikasi Email dengan Kode OTP 6 Digit
+          </p>
+          <input
+            type="text"
+            inputMode="numeric"
+            maxLength={6}
+            value={otpCode}
+            onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            placeholder="Masukkan 6 digit kode OTP"
+            className={`${inputClass} text-center font-display text-base font-bold tracking-[0.35em]`}
+          />
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={verifyingOtp || otpCode.length !== 6}
+              className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-nusa-gold px-4 py-2 text-xs font-semibold text-nusa-deepest hover:bg-nusa-goldlight disabled:opacity-50"
+            >
+              {verifyingOtp ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <KeyRound className="h-3.5 w-3.5" />
+              )}
+              Verifikasi &amp; Masuk
+            </button>
+            <button
+              type="button"
+              disabled={resending}
+              onClick={() => void handleResendVerification()}
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-white/20 px-3 py-2 text-xs font-medium text-white hover:bg-white/10 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${resending ? "animate-spin" : ""}`} />
+              Kirim Ulang
+            </button>
+          </div>
+        </form>
+      )}
     </AuthShell>
   );
 }

@@ -6,24 +6,72 @@ import Image from "next/image";
 import { AlertTriangle, ArrowLeft, ShieldCheck } from "lucide-react";
 import { getSupabaseUrl, isSupabaseConfigured } from "@/lib/supabase";
 
-export function translateAuthError(message: string): string {
+export interface AuthErrorLike {
+  message?: string;
+  code?: string;
+  status?: number;
+}
+
+export function normalizeEmail(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+export function isDuplicateSignupResult(user: { identities?: unknown[] | null } | null | undefined): boolean {
+  return Boolean(user && Array.isArray(user.identities) && user.identities.length === 0);
+}
+
+export function isEmailNotConfirmedError(err: AuthErrorLike | string): boolean {
+  const msg = (typeof err === "string" ? err : err.message ?? "").toLowerCase();
+  const code = (typeof err === "string" ? "" : err.code ?? "").toLowerCase();
+  return code === "email_not_confirmed" || msg.includes("email not confirmed");
+}
+
+export function translateAuthError(err: AuthErrorLike | string): string {
+  const message = typeof err === "string" ? err : err.message ?? "";
+  const code = (typeof err === "string" ? "" : err.code ?? "").toLowerCase();
+  const status = typeof err === "string" ? undefined : err.status;
   const lower = message.toLowerCase();
-  if (lower.includes("invalid login credentials")) {
-    return "Email atau kata sandi tidak cocok.";
+
+  if (status === 401 && !lower.includes("invalid login")) {
+    return "Konfigurasi layanan akun tidak cocok. Muat ulang halaman atau hubungi dukungan.";
   }
-  if (lower.includes("email not confirmed")) {
-    return "Email belum diverifikasi. Cek kotak masuk atau folder spam kamu.";
+  if (code === "invalid_credentials" || lower.includes("invalid login credentials")) {
+    return "Email atau kata sandi salah.";
   }
-  if (lower.includes("already registered") || lower.includes("already exists")) {
+  if (code === "email_not_confirmed" || lower.includes("email not confirmed")) {
+    return "Email belum diverifikasi. Masukkan kode OTP 6 digit atau buka tautan di email kamu.";
+  }
+  if (
+    code === "user_already_exists" ||
+    lower.includes("already registered") ||
+    lower.includes("already exists")
+  ) {
     return "Email ini sudah terdaftar. Silakan masuk dengan akunmu.";
   }
-  if (lower.includes("password should be at least")) {
-    return "Kata sandi minimal 8 karakter.";
+  if (code === "email_address_invalid" || lower.includes("invalid email")) {
+    return "Alamat email tidak valid. Periksa kembali penulisan email kamu.";
   }
-  if (lower.includes("rate limit") || lower.includes("too many requests")) {
+  if (code === "weak_password" || lower.includes("password should be at least")) {
+    return "Kata sandi minimal 6 karakter.";
+  }
+  if (code === "otp_expired" || lower.includes("expired") || lower.includes("token has expired")) {
+    return "Kode verifikasi sudah kedaluwarsa. Klik Kirim Ulang untuk meminta kode baru.";
+  }
+  if (lower.includes("invalid otp") || lower.includes("token is invalid") || code === "otp_disabled") {
+    return "Kode verifikasi tidak cocok. Periksa kembali 6 digit kode dari email kamu.";
+  }
+  if (
+    code === "over_email_send_rate_limit" ||
+    status === 429 ||
+    lower.includes("rate limit") ||
+    lower.includes("too many requests")
+  ) {
     return "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.";
   }
-  return message;
+  if (lower.includes("failed to fetch") || lower.includes("network")) {
+    return "Tidak dapat terhubung ke server. Periksa koneksi internet kamu.";
+  }
+  return message || "Autentikasi belum berhasil. Silakan coba lagi.";
 }
 
 export function AuthShell({
@@ -59,7 +107,7 @@ export function AuthShell({
           Kembali ke Beranda
         </Link>
         <Link href="/download" className="text-sm font-medium text-nusa-goldlight hover:underline">
-          Download Android
+          Download Android / Web-APK
         </Link>
       </div>
 
@@ -81,7 +129,7 @@ export function AuthShell({
                 NUS<span className="text-nusa-goldlight">A</span>RT
                 <span className="text-nusa-goldlight">A</span>
               </p>
-              <p className="text-xs text-[#9EB8AC]">Keuanganmu, Dalam Kendalimu.</p>
+              <p className="text-xs text-[#9EB8AC]">1 Akun · Web-APK &amp; Android</p>
             </div>
           </div>
 
@@ -123,7 +171,7 @@ export function AuthShell({
       </main>
 
       <footer className="relative text-center text-xs text-[#8AA598]">
-        © {new Date().getFullYear()} NUSARTA · Bukan bank dan tidak menyimpan dana pengguna.
+        © {new Date().getFullYear()} NUSARTA · 1 Server &amp; 1 Akun Lintas Perangkat.
       </footer>
     </div>
   );

@@ -40,6 +40,7 @@ import { SettingsView } from "./SettingsView";
 import { AddTransactionModal } from "./AddTransactionModal";
 import { AddAccountModal } from "./AddAccountModal";
 import { PinLockOverlay } from "./PinLockOverlay";
+import { PwaInstallButton } from "@/components/PwaInstallButton";
 
 const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: typeof Home }> = [
   { id: "dashboard", label: "Beranda", icon: Home },
@@ -210,11 +211,12 @@ export function AppShell() {
           })}
         </nav>
 
-        <div className="border-t border-white/10 p-4">
-          <div className="mb-3 rounded-2xl bg-white/5 px-3.5 py-2.5">
+        <div className="space-y-2.5 border-t border-white/10 p-4">
+          <div className="rounded-2xl bg-white/5 px-3.5 py-2.5">
             <p className="truncate text-xs font-semibold text-white">{displayName}</p>
             <p className="truncate text-[11px] text-[#9EB8AC]">{user.email}</p>
           </div>
+          <PwaInstallButton compact />
           <button
             type="button"
             onClick={() => void signOut()}

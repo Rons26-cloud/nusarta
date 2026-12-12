@@ -19,8 +19,8 @@ export default function ResetPasswordPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (password.length < 8) {
-      setError("Kata sandi baru minimal 8 karakter.");
+    if (password.length < 6) {
+      setError("Kata sandi baru minimal 6 karakter.");
       return;
     }
     if (password !== confirmPassword) {
@@ -77,10 +77,10 @@ export default function ResetPasswordPage() {
               id="new-password"
               type="password"
               required
-              minLength={8}
+              minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimal 8 karakter"
+              placeholder="Minimal 6 karakter"
               className={inputClass}
             />
           </div>

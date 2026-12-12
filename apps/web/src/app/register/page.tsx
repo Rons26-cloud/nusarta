@@ -1,10 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Eye, EyeOff, Loader2, UserPlus } from "lucide-react";
-import { AuthShell, translateAuthError } from "@/components/auth/AuthShell";
+import { CheckCircle2, Eye, EyeOff, KeyRound, Loader2, RefreshCw, UserPlus } from "lucide-react";
+import {
+  AuthShell,
+  isDuplicateSignupResult,
+  normalizeEmail,
+  translateAuthError,
+} from "@/components/auth/AuthShell";
+import { ensureUserBootstrap } from "@/lib/finance-api";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 
 export default function RegisterPage() {
@@ -17,14 +23,39 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmationSent, setConfirmationSent] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  const [resendInfo, setResendInfo] = useState<string | null>(null);
   const configured = isSupabaseConfigured();
+
+  useEffect(() => {
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) router.replace("/app");
+    });
+  }, [router]);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setInterval(() => {
+      setCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
 
-    if (password.length < 8) {
-      setError("Kata sandi minimal 8 karakter.");
+    if (displayName.trim().length < 2) {
+      setError("Masukkan nama tampilan minimal 2 karakter.");
+      return;
+    }
+    if (password.length < 6) {
+      setError("Kata sandi minimal 6 karakter.");
       return;
     }
     if (password !== confirmPassword) {
@@ -40,9 +71,10 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
+      const cleanEmail = normalizeEmail(email);
       const origin = typeof window !== "undefined" ? window.location.origin : "";
       const { data, error: signUpError } = await supabase.auth.signUp({
-        email: email.trim(),
+        email: cleanEmail,
         password,
         options: {
           data: { display_name: displayName.trim() },
@@ -50,18 +82,89 @@ export default function RegisterPage() {
         },
       });
       if (signUpError) {
-        setError(translateAuthError(signUpError.message));
+        setError(translateAuthError(signUpError));
         return;
       }
-      if (data.session) {
+      if (isDuplicateSignupResult(data.user)) {
+        setError("Email ini sudah terdaftar. Silakan masuk dengan akunmu.");
+        return;
+      }
+      if (data.session && data.user) {
+        await ensureUserBootstrap(supabase, data.user);
         router.replace("/app");
       } else {
         setConfirmationSent(true);
+        setCooldown(60);
       }
     } catch {
       setError("Gagal mendaftar. Periksa koneksi internetmu lalu coba lagi.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleVerifyOtp(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    const token = otpCode.replace(/\D/g, "");
+    if (token.length !== 6) {
+      setError("Masukkan tepat 6 digit kode OTP dari email kamu.");
+      return;
+    }
+    setVerifyingOtp(true);
+    try {
+      const cleanEmail = normalizeEmail(email);
+      let res = await supabase.auth.verifyOtp({
+        email: cleanEmail,
+        token,
+        type: "signup",
+      });
+      if (res.error) {
+        res = await supabase.auth.verifyOtp({
+          email: cleanEmail,
+          token,
+          type: "email",
+        });
+      }
+      if (res.error) {
+        setError(translateAuthError(res.error));
+        return;
+      }
+      if (res.data.user) {
+        await ensureUserBootstrap(supabase, res.data.user);
+      }
+      router.replace("/app");
+    } catch {
+      setError("Verifikasi belum berhasil. Periksa koneksi internet kamu.");
+    } finally {
+      setVerifyingOtp(false);
+    }
+  }
+
+  async function handleResend() {
+    if (cooldown > 0 || resending) return;
+    setError(null);
+    setResendInfo(null);
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    setResending(true);
+    try {
+      const { error: resendErr } = await supabase.auth.resend({
+        type: "signup",
+        email: normalizeEmail(email),
+      });
+      if (resendErr) {
+        setError(translateAuthError(resendErr));
+        return;
+      }
+      setCooldown(60);
+      setResendInfo("Kode & tautan verifikasi baru sudah dikirim.");
+    } catch {
+      setError("Gagal mengirim ulang verifikasi.");
+    } finally {
+      setResending(false);
     }
   }
 
@@ -71,7 +174,7 @@ export default function RegisterPage() {
   return (
     <AuthShell
       title="Buat Akun NUSARTA"
-      subtitle="Mulai kelola keuangan pribadimu secara teratur dan sinkron di web maupun Android."
+      subtitle="Daftar sekali — akun yang sama langsung bisa dipakai login di Web-APK maupun aplikasi Android."
       footer={
         <>
           Sudah punya akun?{" "}
@@ -82,19 +185,66 @@ export default function RegisterPage() {
       }
     >
       {confirmationSent ? (
-        <div className="space-y-4 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-5 text-center">
-          <CheckCircle2 className="mx-auto h-10 w-10 text-[#7ADFA8]" />
-          <h2 className="font-display text-lg font-bold text-white">Cek Email Kamu</h2>
-          <p className="text-sm leading-relaxed text-[#CFE0D7]">
-            Kami telah mengirim tautan verifikasi ke <strong className="text-white">{email}</strong>.
-            Buka email tersebut untuk mengaktifkan akun NUSARTA-mu.
-          </p>
-          <Link
-            href="/login"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-nusa-gold px-4 py-2.5 text-sm font-semibold text-nusa-deepest hover:bg-nusa-goldlight"
-          >
-            Lanjut ke Halaman Masuk
-          </Link>
+        <div className="space-y-4 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-5">
+          <div className="text-center">
+            <CheckCircle2 className="mx-auto h-10 w-10 text-[#7ADFA8]" />
+            <h2 className="mt-2 font-display text-lg font-bold text-white">Verifikasi Email Kamu</h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#CFE0D7]">
+              Kami telah mengirim verifikasi ke{" "}
+              <strong className="text-white">{normalizeEmail(email)}</strong>. Klik tautan di email
+              atau masukkan kode OTP 6 digit di bawah ini.
+            </p>
+          </div>
+
+          <form onSubmit={handleVerifyOtp} className="space-y-3">
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              value={otpCode}
+              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              placeholder="000000"
+              aria-label="Kode OTP 6 digit"
+              className={`${inputClass} text-center font-display text-xl font-bold tracking-[0.4em]`}
+            />
+            {error && (
+              <p role="alert" className="rounded-xl bg-red-500/20 px-3 py-2 text-xs text-red-100">
+                {error}
+              </p>
+            )}
+            {resendInfo && (
+              <p className="rounded-xl bg-emerald-500/20 px-3 py-2 text-xs text-emerald-100">
+                {resendInfo}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={verifyingOtp || otpCode.length !== 6}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-nusa-gold px-4 py-2.5 text-sm font-semibold text-nusa-deepest hover:bg-nusa-goldlight disabled:opacity-50"
+            >
+              {verifyingOtp ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <KeyRound className="h-4 w-4" />
+              )}
+              {verifyingOtp ? "Memverifikasi..." : "Verifikasi & Masuk"}
+            </button>
+          </form>
+
+          <div className="flex items-center justify-between gap-2 pt-1 text-xs">
+            <button
+              type="button"
+              disabled={cooldown > 0 || resending}
+              onClick={() => void handleResend()}
+              className="inline-flex items-center gap-1.5 font-medium text-nusa-goldlight hover:underline disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${resending ? "animate-spin" : ""}`} />
+              {cooldown > 0 ? `Kirim ulang (${cooldown}d)` : "Kirim ulang kode"}
+            </button>
+            <Link href="/login" className="text-[#CFE0D7] hover:text-white hover:underline">
+              Ke halaman masuk
+            </Link>
+          </div>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -132,7 +282,7 @@ export default function RegisterPage() {
 
           <div>
             <label htmlFor="reg-password" className="mb-1.5 block text-xs font-medium text-[#CFE0D7]">
-              Kata Sandi (min. 8 karakter)
+              Kata Sandi (min. 6 karakter)
             </label>
             <div className="relative">
               <input
@@ -140,10 +290,10 @@ export default function RegisterPage() {
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
                 required
-                minLength={8}
+                minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Buat kata sandi kuat"
+                placeholder="Buat kata sandi (min. 6 karakter)"
                 className={`${inputClass} pr-11`}
               />
               <button
@@ -166,6 +316,7 @@ export default function RegisterPage() {
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
               required
+              minLength={6}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Ulangi kata sandi"

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { currentRelease } from "@nusarta/config";
 import { PageHero } from "@/components/PageHero";
+import { PwaInstallButton } from "@/components/PwaInstallButton";
 import { Reveal } from "@/components/Reveal";
 import { CTASection } from "@/components/CTASection";
 import { releaseChannels } from "@/lib/data";
@@ -182,6 +183,32 @@ export default async function DownloadPage() {
                     Download APK Pengujian
                   </button>
                 )}
+              </section>
+
+              <section
+                aria-labelledby="web-apk-heading"
+                className="rounded-2xl border border-brand/30 bg-card p-5 shadow-sm sm:p-8"
+              >
+                <p className="text-xs font-semibold uppercase tracking-widest text-brand">
+                  Alternatif Ringan · 1 Akun &amp; 1 Backend
+                </p>
+                <h2 id="web-apk-heading" className="mt-2 font-display text-2xl font-bold text-foreground">
+                  NUSARTA Web-APK (PWA)
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                  Pasang NUSARTA langsung dari browser ke layar utama Android, iPhone, maupun
+                  laptop tanpa unduh file APK besar. Akun dan seluruh data keuanganmu tersinkronisasi
+                  real-time dengan aplikasi Android melalui 1 backend Supabase yang sama.
+                </p>
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <PwaInstallButton />
+                  <Link
+                    href="/app"
+                    className="inline-flex min-h-12 items-center justify-center rounded-xl border border-border px-5 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+                  >
+                    Buka Web App Sekarang
+                  </Link>
+                </div>
               </section>
 
               <section aria-labelledby="install-heading" className="rounded-2xl border border-border bg-card p-5 sm:p-8">
