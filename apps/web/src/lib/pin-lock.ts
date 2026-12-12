@@ -63,7 +63,7 @@ export async function hashPin(pin: string, saltB64: string): Promise<string> {
   const bits = await crypto.subtle.deriveBits(
     {
       name: "PBKDF2",
-      salt: saltBytes.buffer as ArrayBuffer,
+      salt: saltBytes as BufferSource,
       iterations: PBKDF2_ITERATIONS,
       hash: "SHA-256",
     },

@@ -63,6 +63,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final prior = txs == null
         ? null
         : _previousCache.get(txs, DateTime(now.year, now.month - 1), start);
+    final notifications =
+        ref.watch(notificationsProvider).valueOrNull ?? const [];
+    final unreadCount = notifications.where((n) => !n.isRead).length;
 
     return Scaffold(
       backgroundColor: AppColors.backgroundOff,
@@ -93,10 +96,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               padding: EdgeInsets.zero,
               children: [
                 _Hero(
-                  unreadCount: (ref.watch(notificationsProvider).valueOrNull ??
-                          const [])
-                      .where((n) => !n.isRead)
-                      .length,
+                  unreadCount: unreadCount,
                   onSearch: () => context.push('/search'),
                   onGuide: () => context.push('/tutorial'),
                   onNotifications: () => context.push('/notifications'),

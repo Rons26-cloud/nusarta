@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { isValidPinFormat, hashPin } from "../pin-lock";
 import {
