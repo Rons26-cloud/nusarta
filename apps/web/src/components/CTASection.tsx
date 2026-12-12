@@ -17,10 +17,18 @@ export function CTASection({ directDownload = false, release }: { directDownload
           <p className="mt-4 max-w-md text-sm leading-7 text-muted-foreground sm:text-base">
             Catat pemasukan, pantau pengeluaran, dan rencanakan keuanganmu dalam satu aplikasi.
           </p>
-          <DownloadLink href={downloadUrl ?? "/download"} download={downloadUrl ? currentRelease.apkFileName : undefined} className="mt-7 inline-flex min-h-12 w-full max-w-xs items-center justify-center gap-2 rounded-full bg-nusa-gold px-6 py-3 text-sm font-semibold text-nusa-deepest transition-colors hover:bg-nusa-goldlight sm:w-auto sm:text-base">
-            <Download aria-hidden="true" className="h-5 w-5" />
-            Download NUSARTA
-          </DownloadLink>
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <Link
+              href="/app"
+              className="inline-flex min-h-12 w-full max-w-xs items-center justify-center gap-2 rounded-full bg-nusa-gold px-6 py-3 text-sm font-semibold text-nusa-deepest transition-colors hover:bg-nusa-goldlight sm:w-auto sm:text-base"
+            >
+              Mulai di Web App
+            </Link>
+            <DownloadLink href={downloadUrl ?? "/download"} download={downloadUrl ? currentRelease.apkFileName : undefined} className="inline-flex min-h-12 w-full max-w-xs items-center justify-center gap-2 rounded-full border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-nusa-primary/10 sm:w-auto sm:text-base">
+              <Download aria-hidden="true" className="h-5 w-5 text-brand" />
+              Download NUSARTA
+            </DownloadLink>
+          </div>
           <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground sm:text-sm">
             {release && <span>Version {release.version}</span>}
             <span>Android {currentRelease.minimumAndroidVersion}+</span>

@@ -1,0 +1,440 @@
+"use client";
+
+import { useMemo } from "react";
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  Eye,
+  EyeOff,
+  Landmark,
+  Plus,
+  Star,
+  Target,
+  Wallet,
+} from "lucide-react";
+import { formatCompactIdr, formatDateId, formatIdr } from "@/lib/finance-api";
+import { useWorkspace } from "./WorkspaceContext";
+
+export function DashboardView() {
+  const {
+    data,
+    hideBalance,
+    setHideBalance,
+    setActiveTab,
+    openAddTransaction,
+    openAddAccount,
+  } = useWorkspace();
+
+  const activeAccounts = useMemo(
+    () => data.accounts.filter((a) => !a.is_archived),
+    [data.accounts],
+  );
+  const totalBalance = useMemo(
+    () => activeAccounts.reduce((sum, a) => sum + a.balance, 0),
+    [activeAccounts],
+  );
+
+  const accountMap = useMemo(
+    () => new Map(data.accounts.map((a) => [a.id, a])),
+    [data.accounts],
+  );
+  const categoryMap = useMemo(
+    () => new Map(data.categories.map((c) => [c.id, c])),
+    [data.categories],
+  );
+
+  const { monthIncome, monthExpense, monthlySeries } = useMemo(() => {
+    const now = new Date();
+    const curYear = now.getFullYear();
+    const curMonth = now.getMonth();
+    let income = 0;
+    let expense = 0;
+
+    // 6-month trend buckets
+    const buckets: Array<{
+      key: string;
+      label: string;
+      income: number;
+      expense: number;
+    }> = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(curYear, curMonth - i, 1);
+      buckets.push({
+        key: `${d.getFullYear()}-${d.getMonth()}`,
+        label: d.toLocaleDateString("id-ID", { month: "short" }),
+        income: 0,
+        expense: 0,
+      });
+    }
+    const bucketMap = new Map(buckets.map((b) => [b.key, b]));
+
+    for (const tx of data.transactions) {
+      const d = new Date(tx.occurred_at);
+      if (Number.isNaN(d.getTime())) continue;
+      if (d.getFullYear() === curYear && d.getMonth() === curMonth) {
+        if (tx.kind === "income") income += tx.amount;
+        if (tx.kind === "expense") expense += tx.amount;
+      }
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      const bucket = bucketMap.get(key);
+      if (bucket) {
+        if (tx.kind === "income") bucket.income += tx.amount;
+        if (tx.kind === "expense") bucket.expense += tx.amount;
+      }
+    }
+
+    return { monthIncome: income, monthExpense: expense, monthlySeries: buckets };
+  }, [data.transactions]);
+
+  const maxBucketValue = Math.max(
+    1,
+    ...monthlySeries.flatMap((b) => [b.income, b.expense]),
+  );
+
+  const recentTransactions = data.transactions.slice(0, 6);
+  const activeGoals = data.goals.filter((g) => !g.is_archived).slice(0, 3);
+  const masked = (val: string) => (hideBalance ? "Rp ••••••••" : val);
+
+  return (
+    <div className="space-y-6">
+      {/* Hero balance card + quick actions */}
+      <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
+        <div className="relative overflow-hidden rounded-3xl border border-nusa-gold/25 bg-gradient-to-br from-nusa-deepest via-nusa-dark to-[#063426] p-6 text-white shadow-lg sm:p-7">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-nusa-gold/15 blur-3xl"
+          />
+          <div className="relative">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-medium uppercase tracking-wider text-[#B7CBBF]">
+                Total Saldo Aktif ({activeAccounts.length} akun)
+              </p>
+              <button
+                type="button"
+                onClick={() => setHideBalance(!hideBalance)}
+                aria-label={hideBalance ? "Tampilkan saldo" : "Sembunyikan saldo"}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-[#CFE0D7] transition-colors hover:bg-white/20 hover:text-white"
+              >
+                {hideBalance ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+            <p className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">
+              {masked(formatIdr(totalBalance))}
+            </p>
+
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl bg-black/25 px-3.5 py-3">
+                <p className="flex items-center gap-1 text-[11px] text-[#B7CBBF]">
+                  <ArrowDownLeft className="h-3.5 w-3.5 text-[#7ADFA8]" />
+                  Pemasukan Bulan Ini
+                </p>
+                <p className="mt-1 text-sm font-semibold text-[#7ADFA8] sm:text-base">
+                  {masked(formatCompactIdr(monthIncome))}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-black/25 px-3.5 py-3">
+                <p className="flex items-center gap-1 text-[11px] text-[#B7CBBF]">
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#FF9B94]" />
+                  Pengeluaran Bulan Ini
+                </p>
+                <p className="mt-1 text-sm font-semibold text-[#FF9B94] sm:text-base">
+                  {masked(formatCompactIdr(monthExpense))}
+                </p>
+              </div>
+              <div className="col-span-2 rounded-2xl bg-black/25 px-3.5 py-3 sm:col-span-1">
+                <p className="text-[11px] text-[#B7CBBF]">Selisih Bersih</p>
+                <p
+                  className={`mt-1 text-sm font-semibold sm:text-base ${
+                    monthIncome - monthExpense >= 0 ? "text-nusa-goldlight" : "text-[#FF9B94]"
+                  }`}
+                >
+                  {masked(formatCompactIdr(monthIncome - monthExpense))}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={() => openAddTransaction("expense")}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-nusa-gold px-4 py-2 text-xs font-semibold text-nusa-deepest transition-colors hover:bg-nusa-goldlight sm:text-sm"
+              >
+                <Plus className="h-4 w-4" />
+                Catat Pengeluaran
+              </button>
+              <button
+                type="button"
+                onClick={() => openAddTransaction("income")}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 sm:text-sm"
+              >
+                <ArrowDownLeft className="h-4 w-4 text-[#7ADFA8]" />
+                Catat Pemasukan
+              </button>
+              <button
+                type="button"
+                onClick={() => openAddTransaction("transfer")}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 sm:text-sm"
+              >
+                <ArrowLeftRight className="h-4 w-4 text-nusa-goldlight" />
+                Pindah Saldo
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* 6-month cashflow chart */}
+        <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-base font-bold text-foreground">Arus Kas 6 Bulan</h2>
+              <p className="text-xs text-muted-foreground">Perbandingan pemasukan &amp; pengeluaran</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab("reports")}
+              className="text-xs font-semibold text-brand hover:underline"
+            >
+              Lihat Laporan
+            </button>
+          </div>
+          <div className="mt-5 flex h-40 items-end gap-3">
+            {monthlySeries.map((bucket) => {
+              const incH = Math.max(4, Math.round((bucket.income / maxBucketValue) * 100));
+              const expH = Math.max(4, Math.round((bucket.expense / maxBucketValue) * 100));
+              return (
+                <div key={bucket.key} className="flex flex-1 flex-col items-center gap-2">
+                  <div className="flex h-32 w-full items-end justify-center gap-1">
+                    <div
+                      title={`Pemasukan ${bucket.label}: ${formatIdr(bucket.income)}`}
+                      className="w-3 rounded-t-md bg-positive/80 transition-all"
+                      style={{ height: `${bucket.income > 0 ? incH : 4}%` }}
+                    />
+                    <div
+                      title={`Pengeluaran ${bucket.label}: ${formatIdr(bucket.expense)}`}
+                      className="w-3 rounded-t-md bg-negative/80 transition-all"
+                      style={{ height: `${bucket.expense > 0 ? expH : 4}%` }}
+                    />
+                  </div>
+                  <span className="text-[11px] font-medium text-muted-foreground">{bucket.label}</span>
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm bg-positive" />
+              Pemasukan
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm bg-negative" />
+              Pengeluaran
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Accounts overview */}
+      <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-base font-bold text-foreground">Akun Keuangan</h2>
+            <p className="text-xs text-muted-foreground">Kas, bank, e-wallet, dan akun manual lainnya</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={openAddAccount}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-muted px-3 py-2 text-xs font-semibold text-foreground hover:border-brand"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Tambah Akun
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("accounts")}
+              className="text-xs font-semibold text-brand hover:underline"
+            >
+              Kelola Semua
+            </button>
+          </div>
+        </div>
+
+        {activeAccounts.length === 0 ? (
+          <div className="mt-5 rounded-2xl border border-dashed border-border bg-muted/40 p-6 text-center">
+            <Landmark className="mx-auto h-8 w-8 text-muted-foreground" />
+            <p className="mt-2 text-sm font-medium text-foreground">Belum ada akun keuangan</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Tambahkan dompet tunai, rekening bank, atau e-wallet untuk mulai mencatat saldo.
+            </p>
+            <button
+              type="button"
+              onClick={openAddAccount}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-nusa-gold px-4 py-2 text-xs font-semibold text-nusa-deepest hover:bg-nusa-goldlight"
+            >
+              <Plus className="h-4 w-4" />
+              Buat Akun Pertama
+            </button>
+          </div>
+        ) : (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {activeAccounts.slice(0, 4).map((acc) => (
+              <div
+                key={acc.id}
+                className="rounded-2xl border border-border bg-background p-4 transition-colors hover:border-brand/50"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-lg bg-nusa-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand">
+                    {acc.type}
+                  </span>
+                  {acc.is_primary && (
+                    <Star className="h-3.5 w-3.5 fill-nusa-gold text-nusa-gold" aria-label="Akun utama" />
+                  )}
+                </div>
+                <p className="mt-2.5 truncate text-sm font-semibold text-foreground">{acc.name}</p>
+                {acc.masked_account_number && (
+                  <p className="text-[11px] text-muted-foreground">{acc.masked_account_number}</p>
+                )}
+                <p className="mt-2 font-display text-lg font-bold text-foreground">
+                  {masked(formatIdr(acc.balance, acc.currency_code))}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Recent transactions & Goals */}
+      <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
+        <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-base font-bold text-foreground">Transaksi Terbaru</h2>
+              <p className="text-xs text-muted-foreground">Aktivitas terakhir di semua akunmu</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab("transactions")}
+              className="text-xs font-semibold text-brand hover:underline"
+            >
+              Lihat Semua
+            </button>
+          </div>
+
+          {recentTransactions.length === 0 ? (
+            <div className="mt-5 rounded-2xl border border-dashed border-border bg-muted/40 p-6 text-center">
+              <Wallet className="mx-auto h-8 w-8 text-muted-foreground" />
+              <p className="mt-2 text-sm font-medium text-foreground">Belum ada transaksi</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Mulai catat pemasukan atau pengeluaran pertamamu sekarang.
+              </p>
+            </div>
+          ) : (
+            <ul className="mt-4 divide-y divide-border">
+              {recentTransactions.map((tx) => {
+                const acc = accountMap.get(tx.account_id);
+                const cat = tx.category_id ? categoryMap.get(tx.category_id) : null;
+                const toAcc = tx.transfer ? accountMap.get(tx.transfer.to_account_id) : null;
+                const label =
+                  tx.title ||
+                  (tx.kind === "transfer"
+                    ? `Pindah Saldo${toAcc ? ` ke ${toAcc.name}` : ""}`
+                    : cat?.name || (tx.kind === "income" ? "Pemasukan" : "Pengeluaran"));
+                return (
+                  <li key={tx.id} className="flex items-center justify-between gap-3 py-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                          tx.kind === "income"
+                            ? "bg-positive/15 text-positive"
+                            : tx.kind === "transfer"
+                              ? "bg-nusa-primary/15 text-brand"
+                              : "bg-negative/15 text-negative"
+                        }`}
+                      >
+                        {tx.kind === "income" ? (
+                          <ArrowDownLeft className="h-4 w-4" />
+                        ) : tx.kind === "transfer" ? (
+                          <ArrowLeftRight className="h-4 w-4" />
+                        ) : (
+                          <ArrowUpRight className="h-4 w-4" />
+                        )}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-foreground">{label}</p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {acc?.name ?? "Akun"} · {formatDateId(tx.occurred_at)}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`shrink-0 text-sm font-bold ${
+                        tx.kind === "income"
+                          ? "text-positive"
+                          : tx.kind === "transfer"
+                            ? "text-brand"
+                            : "text-negative"
+                      }`}
+                    >
+                      {tx.kind === "income" ? "+" : tx.kind === "expense" ? "−" : ""}{" "}
+                      {masked(formatIdr(tx.amount))}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-base font-bold text-foreground">Tujuan Keuangan</h2>
+              <p className="text-xs text-muted-foreground">Progres tabungan aktifmu</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab("goals")}
+              className="text-xs font-semibold text-brand hover:underline"
+            >
+              Kelola Tujuan
+            </button>
+          </div>
+
+          {activeGoals.length === 0 ? (
+            <div className="mt-5 rounded-2xl border border-dashed border-border bg-muted/40 p-6 text-center">
+              <Target className="mx-auto h-8 w-8 text-muted-foreground" />
+              <p className="mt-2 text-sm font-medium text-foreground">Belum ada tujuan keuangan</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Tetapkan target dana darurat, gadget, atau liburan di tab Tujuan.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-4 space-y-4">
+              {activeGoals.map((goal) => {
+                const pct = Math.min(100, Math.round((goal.current / Math.max(1, goal.target)) * 100));
+                return (
+                  <div key={goal.id} className="rounded-2xl border border-border bg-background p-4">
+                    <div className="flex items-center justify-between gap-2 text-sm">
+                      <p className="truncate font-semibold text-foreground">{goal.name}</p>
+                      <span className="font-bold text-brand">{pct}%</span>
+                    </div>
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-nusa-primary to-nusa-gold"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {masked(formatIdr(goal.current))} dari {masked(formatIdr(goal.target))}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

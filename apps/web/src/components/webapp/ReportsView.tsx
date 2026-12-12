@@ -1,0 +1,194 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Download } from "lucide-react";
+import { exportTransactionsCsv, formatIdr } from "@/lib/finance-api";
+import { useWorkspace } from "./WorkspaceContext";
+
+type ReportPeriod = "daily" | "weekly" | "monthly" | "yearly";
+
+const PERIOD_LABELS: Array<{ id: ReportPeriod; label: string }> = [
+  { id: "daily", label: "Hari Ini" },
+  { id: "weekly", label: "7 Hari" },
+  { id: "monthly", label: "Bulan Ini" },
+  { id: "yearly", label: "Tahun Ini" },
+];
+
+export function ReportsView() {
+  const { data, hideBalance } = useWorkspace();
+  const [period, setPeriod] = useState<ReportPeriod>("monthly");
+  const masked = (val: string) => (hideBalance ? "Rp ••••••••" : val);
+
+  const categoryMap = useMemo(
+    () => new Map(data.categories.map((c) => [c.id, c])),
+    [data.categories],
+  );
+
+  const { filtered, totalIncome, totalExpense, breakdown } = useMemo(() => {
+    const now = new Date();
+    let start: Date;
+    if (period === "daily") {
+      start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    } else if (period === "weekly") {
+      start = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    } else if (period === "yearly") {
+      start = new Date(now.getFullYear(), 0, 1);
+    } else {
+      start = new Date(now.getFullYear(), now.getMonth(), 1);
+    }
+
+    const list = data.transactions.filter(
+      (t) => new Date(t.occurred_at).getTime() >= start.getTime(),
+    );
+
+    let inc = 0;
+    let exp = 0;
+    const byCategory = new Map<string, { name: string; color: string; amount: number }>();
+
+    for (const tx of list) {
+      if (tx.kind === "income") inc += tx.amount;
+      if (tx.kind === "expense") {
+        exp += tx.amount;
+        const cat = tx.category_id ? categoryMap.get(tx.category_id) : null;
+        const key = cat?.id ?? "uncategorized";
+        const current = byCategory.get(key) ?? {
+          name: cat?.name ?? "Tanpa Kategori",
+          color: cat?.color ?? "#075C43",
+          amount: 0,
+        };
+        current.amount += tx.amount;
+        byCategory.set(key, current);
+      }
+    }
+
+    const sorted = Array.from(byCategory.values()).sort((a, b) => b.amount - a.amount);
+    return { filtered: list, totalIncome: inc, totalExpense: exp, breakdown: sorted };
+  }, [data.transactions, period, categoryMap]);
+
+  const net = totalIncome - totalExpense;
+  const savingsRate =
+    totalIncome > 0 ? Math.max(0, Math.round((net / totalIncome) * 100)) : 0;
+
+  function handleExport() {
+    const csv = exportTransactionsCsv(filtered, data.accounts, data.categories);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `nusarta-laporan-${period}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-card p-5 shadow-sm">
+        <div className="flex flex-wrap gap-1.5 rounded-2xl bg-muted p-1">
+          {PERIOD_LABELS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setPeriod(item.id)}
+              className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+                period === item.id
+                  ? "bg-card text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          disabled={filtered.length === 0}
+          onClick={handleExport}
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border bg-muted px-4 py-2 text-xs font-semibold text-foreground hover:border-brand disabled:opacity-40"
+        >
+          <Download className="h-4 w-4" />
+          Unduh CSV
+        </button>
+      </div>
+
+      {/* KPI cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+          <p className="text-xs text-muted-foreground">Total Pemasukan</p>
+          <p className="mt-2 font-display text-2xl font-bold text-positive">
+            {masked(formatIdr(totalIncome))}
+          </p>
+        </div>
+        <div className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+          <p className="text-xs text-muted-foreground">Total Pengeluaran</p>
+          <p className="mt-2 font-display text-2xl font-bold text-negative">
+            {masked(formatIdr(totalExpense))}
+          </p>
+        </div>
+        <div className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+          <p className="text-xs text-muted-foreground">Arus Kas Bersih</p>
+          <p
+            className={`mt-2 font-display text-2xl font-bold ${
+              net >= 0 ? "text-brand" : "text-negative"
+            }`}
+          >
+            {masked(formatIdr(net))}
+          </p>
+        </div>
+        <div className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+          <p className="text-xs text-muted-foreground">Rasio Tabungan</p>
+          <p className="mt-2 font-display text-2xl font-bold text-foreground">
+            {savingsRate}%
+          </p>
+        </div>
+      </div>
+
+      {/* Expense breakdown by category */}
+      <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+        <h2 className="font-display text-base font-bold text-foreground">
+          Komposisi Pengeluaran per Kategori
+        </h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Berdasarkan {filtered.filter((t) => t.kind === "expense").length} transaksi pengeluaran
+        </p>
+
+        {breakdown.length === 0 ? (
+          <p className="mt-6 rounded-2xl border border-dashed border-border bg-muted/40 p-8 text-center text-sm text-muted-foreground">
+            Belum ada pengeluaran tercatat pada periode ini.
+          </p>
+        ) : (
+          <div className="mt-5 space-y-4">
+            {breakdown.map((item) => {
+              const pct = totalExpense > 0 ? Math.round((item.amount / totalExpense) * 100) : 0;
+              return (
+                <div key={item.name}>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="flex items-center gap-2 font-medium text-foreground">
+                      <span
+                        className="h-3 w-3 rounded-full"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      {item.name}
+                    </span>
+                    <span className="text-xs font-semibold text-foreground">
+                      {masked(formatIdr(item.amount))}{" "}
+                      <span className="text-muted-foreground">({pct}%)</span>
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${pct}%`,
+                        backgroundColor: item.color,
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

@@ -76,13 +76,19 @@ export function Navbar() {
           ))}
         </div>
 
-        <div className="flex shrink-0 items-center gap-3 xl:gap-5">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3 xl:gap-4">
           <ThemeToggle />
           <Link
             href="/download"
-            className="hidden rounded-lg bg-nusa-gold px-4 xl:px-5 py-3 text-sm font-semibold text-nusa-deepest transition-colors hover:bg-nusa-goldlight lg:inline-flex"
+            className="hidden rounded-lg border border-border px-3.5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted lg:inline-flex"
           >
-            Download App
+            Download APK
+          </Link>
+          <Link
+            href="/app"
+            className="hidden rounded-lg bg-nusa-gold px-4 xl:px-5 py-2.5 text-sm font-semibold text-nusa-deepest transition-colors hover:bg-nusa-goldlight lg:inline-flex"
+          >
+            Buka Web App
           </Link>
           <button
             aria-label={open ? "Tutup menu" : "Buka menu"}
@@ -121,12 +127,20 @@ export function Navbar() {
                   {item.label}
                 </Link>
               ))}
-              <Link
-                href="/download"
-                className="mt-2 block rounded-xl bg-nusa-gold px-4 py-3 text-center text-sm font-semibold text-nusa-ink"
-              >
-                Download App
-              </Link>
+              <div className="mt-3 grid grid-cols-2 gap-2 pt-2">
+                <Link
+                  href="/app"
+                  className="block rounded-xl bg-nusa-gold px-4 py-3 text-center text-sm font-semibold text-nusa-ink"
+                >
+                  Buka Web App
+                </Link>
+                <Link
+                  href="/download"
+                  className="block rounded-xl border border-border px-4 py-3 text-center text-sm font-semibold text-foreground"
+                >
+                  Download APK
+                </Link>
+              </div>
             </div>
           </motion.div>
         )}

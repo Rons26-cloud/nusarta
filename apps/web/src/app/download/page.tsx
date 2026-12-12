@@ -65,118 +65,109 @@ export default async function DownloadPage() {
 
       <section className="py-16 lg:py-24">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr]">
-            <Reveal>
-              <div className="rounded-3xl border border-border bg-card p-5 sm:p-8 shadow-sm lg:p-10">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm text-muted-foreground">
-                      NUSARTA for Android
-                    </p>
-                    <p className="font-display text-2xl sm:text-3xl font-bold text-foreground">
-                      {displayedVersion}
-
-                    </p>
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-nusa-primary/10 px-3 py-1.5 text-xs font-semibold text-brand">
-                    <span className="h-1.5 w-1.5 rounded-full bg-nusa-primary" />
-                    {latestRelease ? "Versi terkini" : testRelease ? "Testing" : "Belum tersedia"}
-                  </span>
-                </div>
-
-                <p className="mt-4 text-sm text-muted-foreground">Nama file: <span className="font-medium text-foreground">{androidFileName}</span></p>
-                <p className="mt-1 text-sm text-muted-foreground">Platform: Android <span aria-hidden="true">&middot;</span> Format: APK</p>
-                <dl className="mt-8 grid grid-cols-1 gap-x-6 gap-y-5 text-sm sm:grid-cols-2">
-                  <div className="flex items-center gap-2.5">
-                    <Calendar aria-hidden="true" className="h-4 w-4 shrink-0 text-accent-foreground" />
+          <div className="grid items-start gap-8 lg:grid-cols-[1.2fr_1fr]">
+            <div className="min-w-0 space-y-6">
+              <Reveal>
+                <div className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-8 lg:p-10">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <dt className="text-xs text-muted-foreground">
-                        Rilis
-                      </dt>
-                      <dd className="font-medium text-foreground">
-                        {androidRelease ? releaseDate(androidRelease.publishedAt) : "-"}
-                      </dd>
+                      <p className="text-sm text-muted-foreground">
+                        NUSARTA for Android
+                      </p>
+                      <p className="font-display text-2xl font-bold text-foreground sm:text-3xl">
+                        {displayedVersion}
+                      </p>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <Smartphone aria-hidden="true" className="h-4 w-4 shrink-0 text-accent-foreground" />
-                    <div>
-                      <dt className="text-xs text-muted-foreground">
-                        Android
-                      </dt>
-                      <dd className="font-medium text-foreground">
-                        {currentRelease.minimumAndroidVersion}+
-                      </dd>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <FileCheck aria-hidden="true" className="h-4 w-4 shrink-0 text-accent-foreground" />
-                    <div>
-                      <dt className="text-xs text-muted-foreground">
-                        Ukuran berkas
-                      </dt>
-                      <dd className="font-medium text-foreground">
-                        {androidRelease ? apkSize(androidRelease.apkSize) : "-"}
-                      </dd>
-                    </div>
-                  </div>
-
-                </dl>
-
-                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                  {downloadAvailable ? (
-                    <a
-                      href={downloadUrl ?? undefined}
-                      download={androidFileName}
-                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-nusa-gold px-5 py-3 text-sm font-semibold text-nusa-deepest shadow-lg shadow-nusa-primary/20 transition-colors hover:bg-nusa-goldlight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand sm:text-base"
-                    >
-                      <Download aria-hidden="true" className="h-5 w-5" />
-                      Download APK
-                    </a>
-                  ) : (
-                    <span className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-nusa-primary/15 px-8 py-4 font-semibold text-brand">
-                      <Calendar aria-hidden="true" className="h-5 w-5" />
-                      Segera tersedia
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-nusa-primary/10 px-3 py-1.5 text-xs font-semibold text-brand">
+                      <span className="h-1.5 w-1.5 rounded-full bg-nusa-primary" />
+                      {latestRelease ? "Versi terkini" : testRelease ? "Testing" : "Belum tersedia"}
                     </span>
-                  )}
-                  {playsstore && (
-                    <a
-                      href={playsstore}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-border px-8 py-4 font-semibold text-foreground transition-colors hover:bg-muted"
+                  </div>
+
+                  <p className="mt-4 text-sm text-muted-foreground">Nama file: <span className="font-medium text-foreground">{androidFileName}</span></p>
+                  <p className="mt-1 text-sm text-muted-foreground">Platform: Android <span aria-hidden="true">&middot;</span> Format: APK</p>
+                  <dl className="mt-8 grid grid-cols-1 gap-x-6 gap-y-5 text-sm sm:grid-cols-2">
+                    <div className="flex items-center gap-2.5">
+                      <Calendar aria-hidden="true" className="h-4 w-4 shrink-0 text-accent-foreground" />
+                      <div>
+                        <dt className="text-xs text-muted-foreground">
+                          Rilis
+                        </dt>
+                        <dd className="font-medium text-foreground">
+                          {androidRelease ? releaseDate(androidRelease.publishedAt) : "-"}
+                        </dd>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <Smartphone aria-hidden="true" className="h-4 w-4 shrink-0 text-accent-foreground" />
+                      <div>
+                        <dt className="text-xs text-muted-foreground">
+                          Android
+                        </dt>
+                        <dd className="font-medium text-foreground">
+                          {currentRelease.minimumAndroidVersion}+
+                        </dd>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <FileCheck aria-hidden="true" className="h-4 w-4 shrink-0 text-accent-foreground" />
+                      <div>
+                        <dt className="text-xs text-muted-foreground">
+                          Ukuran berkas
+                        </dt>
+                        <dd className="font-medium text-foreground">
+                          {androidRelease ? apkSize(androidRelease.apkSize) : "-"}
+                        </dd>
+                      </div>
+                    </div>
+                  </dl>
+
+                  <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                    {downloadAvailable ? (
+                      <a
+                        href={downloadUrl ?? undefined}
+                        download={androidFileName}
+                        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-nusa-gold px-5 py-3 text-sm font-semibold text-nusa-deepest shadow-lg shadow-nusa-primary/20 transition-colors hover:bg-nusa-goldlight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand sm:text-base"
+                      >
+                        <Download aria-hidden="true" className="h-5 w-5" />
+                        Download APK
+                      </a>
+                    ) : (
+                      <span className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-nusa-primary/15 px-8 py-4 font-semibold text-brand">
+                        <Calendar aria-hidden="true" className="h-5 w-5" />
+                        Segera tersedia
+                      </span>
+                    )}
+                    <Link
+                      href="/app"
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border bg-muted px-5 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-nusa-primary/10 sm:text-base"
                     >
-                      <Smartphone aria-hidden="true" className="h-5 w-5" />
-                      Get it on Google Play
-                    </a>
-                  )}
+                      Buka Versi Web (Semua Perangkat)
+                    </Link>
+                    {playsstore && (
+                      <a
+                        href={playsstore}
+                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-border px-8 py-4 font-semibold text-foreground transition-colors hover:bg-muted"
+                      >
+                        <Smartphone aria-hidden="true" className="h-5 w-5" />
+                        Get it on Google Play
+                      </a>
+                    )}
+                  </div>
+                  <Link href="/releases" className="mt-4 inline-flex text-sm font-semibold text-brand hover:underline">
+                    Lihat riwayat versi
+                  </Link>
+
+                  {latestRelease ? <ReleaseChecksum release={latestRelease} /> : !testRelease ? (
+                    <p role="status" className="mt-5 text-sm text-muted-foreground">
+                      {status === "unavailable" ? "Data rilis belum dapat diperbarui. Silakan coba lagi nanti." : "Belum ada rilis stabil dengan APK yang tersedia."}{" "}
+                      <a href={RELEASES_URL} className="font-semibold text-brand underline">Lihat GitHub Releases</a>
+                    </p>
+                  ) : null}
                 </div>
-                <Link href="/releases" className="mt-4 inline-flex text-sm font-semibold text-brand hover:underline">
-                  Lihat riwayat versi
-                </Link>
+              </Reveal>
 
-                {latestRelease ? <ReleaseChecksum release={latestRelease} /> : !testRelease ? (
-                  <p role="status" className="mt-5 text-sm text-muted-foreground">
-                    {status === "unavailable" ? "Data rilis belum dapat diperbarui. Silakan coba lagi nanti." : "Belum ada rilis stabil dengan APK yang tersedia."}{" "}
-                    <a href={RELEASES_URL} className="font-semibold text-brand underline">Lihat GitHub Releases</a>
-                  </p>
-                ) : null}`r
-              </div>
-              <section aria-labelledby="install-heading" className="mt-6 rounded-2xl border border-border bg-card p-5 sm:p-8">
-                <h2 id="install-heading" className="text-lg font-semibold text-foreground">Cara Instal</h2>
-                <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-7 text-muted-foreground">
-                  <li>Download NUSARTA.apk.</li>
-                  <li>Buka file NUSARTA.apk yang sudah diunduh.</li>
-                  <li>Jika Android meminta izin, aktifkan &quot;Install unknown apps&quot; untuk browser/file manager yang digunakan.</li>
-                  <li>Lanjutkan instalasi.</li>
-                  <li>Setelah selesai, buka NUSARTA.</li>
-                </ol>
-                <p className="mt-5 rounded-xl bg-muted p-4 text-sm leading-6 text-muted-foreground">
-                  Android mungkin menampilkan peringatan karena aplikasi diinstal langsung dari website dan bukan melalui Google Play Store.
-                </p>
-              </section>
-            </Reveal>
-
-            {(
-              <section aria-labelledby="android-test-heading" className="mt-6 rounded-2xl border border-amber-300/60 bg-amber-50/60 p-5 shadow-sm dark:bg-amber-950/20 sm:p-8">
+              <section aria-labelledby="android-test-heading" className="rounded-2xl border border-amber-300/60 bg-amber-50/60 p-5 shadow-sm dark:bg-amber-950/20 sm:p-8">
                 <p className="text-xs font-semibold uppercase tracking-widest text-amber-800 dark:text-amber-300">Versi Pengujian Android</p>
                 <h2 id="android-test-heading" className="mt-2 font-display text-2xl font-bold text-foreground">{testRelease ? testRelease.version : "Versi pengujian sementara tidak tersedia."}</h2>
                 <p className="mt-3 text-sm leading-6 text-muted-foreground">APK Android untuk pengujian. Bukan versi produksi final.</p>
@@ -192,7 +183,21 @@ export default async function DownloadPage() {
                   </button>
                 )}
               </section>
-            )}
+
+              <section aria-labelledby="install-heading" className="rounded-2xl border border-border bg-card p-5 sm:p-8">
+                <h2 id="install-heading" className="text-lg font-semibold text-foreground">Cara Instal</h2>
+                <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-7 text-muted-foreground">
+                  <li>Download {androidFileName}.</li>
+                  <li>Buka file {androidFileName} yang sudah diunduh.</li>
+                  <li>Jika Android meminta izin, aktifkan &quot;Install unknown apps&quot; untuk browser/file manager yang digunakan.</li>
+                  <li>Lanjutkan instalasi.</li>
+                  <li>Setelah selesai, buka NUSARTA.</li>
+                </ol>
+                <p className="mt-5 rounded-xl bg-muted p-4 text-sm leading-6 text-muted-foreground">
+                  Android mungkin menampilkan peringatan karena aplikasi diinstal langsung dari website dan bukan melalui Google Play Store.
+                </p>
+              </section>
+            </div>
 
             <div className="min-w-0 space-y-6">
               <section className="rounded-2xl border border-border bg-card p-6">
