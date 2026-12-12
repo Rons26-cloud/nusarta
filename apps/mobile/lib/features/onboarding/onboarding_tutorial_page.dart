@@ -176,11 +176,8 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
                 controller: _controller,
                 itemCount: _steps.length,
                 onPageChanged: (i) => setState(() => _index = i),
-                itemBuilder: (_, i) => _steps[i].build(
-                  context,
-                  stepNumber: i + 1,
-                  totalSteps: _steps.length,
-                ),
+                itemBuilder: (_, i) =>
+                    _steps[i].build(context, i + 1, _steps.length),
               ),
             ),
             Container(
@@ -241,11 +238,7 @@ class _TutorialStep {
   final List<String> tips;
   final Widget preview;
 
-  Widget build(
-    BuildContext context, {
-    required int stepNumber,
-    required int totalSteps,
-  }) {
+  Widget build(BuildContext context, int stepNumber, int totalSteps) {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
       child: Column(
@@ -562,61 +555,60 @@ class _BudgetBar extends StatelessWidget {
   final double used;
 
   @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              Text(
-                '${(used * 100).round()}%',
+  Widget build(BuildContext context) {
+    final barColor = used > 0.8 ? AppColors.expense : AppColors.brandEmerald;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
                 style: TextStyle(
-                  color: used > 0.8
-                      ? AppColors.expense
-                      : AppColors.brandEmerald,
-                  fontSize: 11.5,
+                  color: AppColors.textPrimary,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Stack(
-            alignment: Alignment.centerLeft,
-            children: [
-              Container(
-                width: double.infinity,
+            ),
+            Text(
+              '${(used * 100).round()}%',
+              style: TextStyle(
+                color: barColor,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 5),
+        Stack(
+          alignment: Alignment.centerLeft,
+          children: [
+            Container(
+              width: double.infinity,
+              height: 8,
+              decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            FractionallySizedBox(
+              widthFactor: used,
+              child: Container(
                 height: 8,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
+                  color: barColor,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
-              FractionallySizedBox(
-                widthFactor: used,
-                child: Container(
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: used > 0.8
-                        ? AppColors.expense
-                        : AppColors.brandEmerald,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      );
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class _GoalPreview extends StatelessWidget {
