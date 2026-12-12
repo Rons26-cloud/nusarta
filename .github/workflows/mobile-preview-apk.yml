@@ -2,9 +2,19 @@ name: Mobile Preview APK
 
 on:
   workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Version label to publish to Testing channel (e.g. v1.1.0)'
+        required: false
+        default: 'v1.1.0'
+      publish_release:
+        description: 'Publish as GitHub Prerelease (visible live on /download)'
+        required: false
+        type: boolean
+        default: true
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: mobile-preview-apk-${{ github.ref }}
@@ -40,19 +50,54 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build preview debug APK
+      - name: Verify mobile tests
+        run: flutter test
+
+      - name: Build functional Android APK
         run: |
           flutter build apk --debug \
             --dart-define=SUPABASE_URL=https://ogdccbbwfktrvhnkorvt.supabase.co \
             --dart-define=SUPABASE_ANON_KEY=sb_publishable_869sxohZEwcWNhQs6a0zRg_GUcjljNG
 
-      - name: Rename preview APK
-        run: cp build/app/outputs/flutter-apk/app-debug.apk NUSARTA-preview.apk
+      - name: Package APK and SHA-256 checksum
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version || 'v1.1.0' }}
+        run: |
+          APK_NAME="NUSARTA-TEST-${RELEASE_VERSION}.apk"
+          cp build/app/outputs/flutter-apk/app-debug.apk "$APK_NAME"
+          sha256sum "$APK_NAME" > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=test-${RELEASE_VERSION}" >> "$GITHUB_ENV"
+          echo "RELEASE_TITLE=NUSARTA ${RELEASE_VERSION}" >> "$GITHUB_ENV"
 
       - name: Upload preview APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: NUSARTA-preview-apk
-          path: apps/mobile/NUSARTA-preview.apk
+          path: |
+            apps/mobile/${{ env.APK_NAME }}
+            apps/mobile/SHA256SUMS.txt
           retention-days: 14
           if-no-files-found: error
+
+      - name: Publish functional APK to GitHub Testing Release
+        if: ${{ inputs.publish_release != false }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: ${{ env.RELEASE_TITLE }}
+          draft: false
+          prerelease: true
+          make_latest: false
+          body: |
+            ## NUSARTA ${{ inputs.release_version || 'v1.1.0' }} — Android APK Fungsional
+
+            - Terhubung langsung ke 1 server Supabase resmi bersama NUSARTA Web-APK.
+            - Tampilan beranda, navigasi pil modern, dan panduan cara pakai interaktif terbaru.
+            - Alur Daftar, Login, PIN 6 Digit, Biometrik, Lupa PIN, dan Reset Kata Sandi terverifikasi.
+            - Sinkronisasi cloud real-time untuk Akun, Transaksi, Budget, Tujuan, dan Laporan.
+          fail_on_unmatched_files: true
+          files: |
+            apps/mobile/${{ env.APK_NAME }}
+            apps/mobile/SHA256SUMS.txt

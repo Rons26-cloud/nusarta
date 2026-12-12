@@ -268,8 +268,9 @@ export default async function DownloadPage() {
                     <ReleaseNotes release={latestRelease} />
                   ) : testRelease ? (
                     <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
-                      <li>Build pengujian Android ({testRelease.version}) untuk verifikasi perangkat.</li>
-                      <li>Sinkronisasi penuh dengan NUSARTA Web App melalui database Supabase.</li>
+                      <li>Build Android fungsional ({testRelease.version}) dengan tampilan modern dan panduan cara pakai terbaru.</li>
+                      <li>1 akun tersinkronisasi penuh dengan NUSARTA Web-APK melalui backend Supabase resmi.</li>
+                      <li>Lengkap dengan PIN 6 digit, biometrik, reset PIN aman, dan pemulihan kata sandi.</li>
                     </ul>
                   ) : (
                     <p className="mt-4 text-sm text-muted-foreground">Catatan rilis belum tersedia.</p>

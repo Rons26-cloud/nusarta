@@ -92,10 +92,24 @@ export default function RegisterPage() {
       if (data.session && data.user) {
         await ensureUserBootstrap(supabase, data.user);
         router.replace("/app");
-      } else {
-        setConfirmationSent(true);
-        setCooldown(60);
+        return;
       }
+
+      // If Supabase returned user without session, attempt immediate sign-in
+      // so users enter the dashboard directly when Confirm Email is disabled.
+      const { data: loginData } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
+      if (loginData.session && loginData.user) {
+        await ensureUserBootstrap(supabase, loginData.user);
+        router.replace("/app");
+        return;
+      }
+
+      // Fallback only if server still enforces email confirmation
+      setConfirmationSent(true);
+      setCooldown(60);
     } catch {
       setError("Gagal mendaftar. Periksa koneksi internetmu lalu coba lagi.");
     } finally {
@@ -174,7 +188,7 @@ export default function RegisterPage() {
   return (
     <AuthShell
       title="Buat Akun NUSARTA"
-      subtitle="Daftar sekali — akun yang sama langsung bisa dipakai login di Web-APK maupun aplikasi Android."
+      subtitle="Daftar sekali — langsung masuk ke beranda menu di Web-APK maupun Android. Email hanya digunakan untuk pemulihan kata sandi atau reset PIN jika lupa."
       footer={
         <>
           Sudah punya akun?{" "}
