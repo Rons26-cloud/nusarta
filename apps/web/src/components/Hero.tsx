@@ -16,7 +16,6 @@ import {
   LogIn,
   PieChart,
   Plus,
-  ShieldCheck,
   Sparkles,
   Target,
   TrendingUp,
@@ -73,7 +72,7 @@ export function Hero() {
         className="pointer-events-none absolute -bottom-32 right-0 h-96 w-96 rounded-full bg-nusa-bright/20 blur-3xl"
       />
 
-      <div className="relative mx-auto grid w-full max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.12fr_0.88fr] lg:gap-14 lg:px-8 lg:py-24">
+      <div className="relative mx-auto grid w-full max-w-7xl items-center gap-12 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.12fr_0.88fr] lg:gap-14 lg:px-8 lg:py-16">
         {/* Left copy + Login / Register / Download actions */}
         <div className="min-w-0">
           <div className="inline-flex items-center gap-2 rounded-full border border-nusa-gold/35 bg-nusa-gold/10 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-nusa-goldlight">
@@ -137,23 +136,7 @@ export function Hero() {
         </div>
 
         {/* Right Realistic Flagship Smartphone Interactive Preview */}
-        <div className="relative min-w-0 py-2">
-          {/* Subtle floating verification pills on wide desktop */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -left-4 top-16 z-20 hidden items-center gap-2 rounded-2xl border border-white/15 bg-[#07261C]/90 px-3.5 py-2 text-xs text-white shadow-xl backdrop-blur xl:flex"
-          >
-            <ShieldCheck className="h-4 w-4 text-nusa-goldlight" />
-            <span className="font-medium">PIN 6 Digit &amp; RLS</span>
-          </div>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-2 bottom-20 z-20 hidden items-center gap-2 rounded-2xl border border-nusa-gold/30 bg-[#07261C]/90 px-3.5 py-2 text-xs text-white shadow-xl backdrop-blur xl:flex"
-          >
-            <span className="h-2 w-2 rounded-full bg-[#7ADFA8]" />
-            <span className="font-medium">Cloud Sync Aktif</span>
-          </div>
-
+        <div className="relative min-w-0 py-1">
           <SmartphoneFrame
             statusTone="light"
             screenClassName="bg-gradient-to-b from-[#062219] via-[#07291E] to-[#051C14] text-white"
