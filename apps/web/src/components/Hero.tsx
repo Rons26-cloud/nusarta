@@ -145,11 +145,11 @@ export function Hero() {
                   <p className="text-[11px] text-[#9EB8AC]">Pratinjau Interaktif</p>
                 </div>
               </div>
-              <div className="flex items-center gap-1 rounded-full border border-white/10 bg-black/20 p-1 text-[11px]">
+              <div className="flex shrink-0 items-center gap-1 rounded-full border border-white/10 bg-black/20 p-1 text-[11px]">
                 <button
                   type="button"
                   onClick={() => setPeriod("monthly")}
-                  className={`rounded-full px-2.5 py-1 font-medium transition-colors ${
+                  className={`whitespace-nowrap rounded-full px-2.5 py-1 font-medium transition-colors ${
                     period === "monthly"
                       ? "bg-nusa-gold text-nusa-deepest"
                       : "text-[#B7CBBF] hover:text-white"
@@ -160,7 +160,7 @@ export function Hero() {
                 <button
                   type="button"
                   onClick={() => setPeriod("weekly")}
-                  className={`rounded-full px-2.5 py-1 font-medium transition-colors ${
+                  className={`whitespace-nowrap rounded-full px-2.5 py-1 font-medium transition-colors ${
                     period === "weekly"
                       ? "bg-nusa-gold text-nusa-deepest"
                       : "text-[#B7CBBF] hover:text-white"
@@ -217,16 +217,23 @@ export function Hero() {
                   Rasio Tabungan {current.savingsRate}
                 </span>
               </div>
-              <div className="mt-3 flex h-20 items-end gap-2">
+              <div className="mt-3 flex h-24 items-end gap-2">
                 {current.bars.map((height, index) => (
-                  <div key={current.days[index]} className="flex flex-1 flex-col items-center gap-1.5">
-                    <div
-                      className={`w-full rounded-t-md transition-all duration-300 ${
-                        index === 5 ? "bg-nusa-gold" : "bg-[#10A474]/75"
-                      }`}
-                      style={{ height: `${height}%` }}
-                    />
-                    <span className="text-[10px] text-[#9EB8AC]">{current.days[index]}</span>
+                  <div
+                    key={current.days[index]}
+                    className="flex h-full flex-1 flex-col items-center justify-end gap-1.5"
+                  >
+                    <div className="flex h-full w-full items-end">
+                      <div
+                        className={`w-full rounded-t-md transition-all duration-300 ${
+                          index === 5 ? "bg-nusa-gold" : "bg-[#10A474]/85"
+                        }`}
+                        style={{ height: `${height}%` }}
+                      />
+                    </div>
+                    <span className="shrink-0 text-[10px] text-[#9EB8AC]">
+                      {current.days[index]}
+                    </span>
                   </div>
                 ))}
               </div>

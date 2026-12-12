@@ -237,7 +237,16 @@ export default async function DownloadPage() {
                   <h2 className="font-semibold text-foreground">
                     Catatan rilis
                   </h2>
-                  {latestRelease ? <ReleaseNotes release={latestRelease} /> : <p className="mt-4 text-sm text-muted-foreground">Catatan rilis belum tersedia.</p>}
+                  {latestRelease ? (
+                    <ReleaseNotes release={latestRelease} />
+                  ) : testRelease ? (
+                    <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
+                      <li>Build pengujian Android ({testRelease.version}) untuk verifikasi perangkat.</li>
+                      <li>Sinkronisasi penuh dengan NUSARTA Web App melalui database Supabase.</li>
+                    </ul>
+                  ) : (
+                    <p className="mt-4 text-sm text-muted-foreground">Catatan rilis belum tersedia.</p>
+                  )}
                   <Link
                     href="/releases"
                     className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline"
@@ -253,30 +262,38 @@ export default async function DownloadPage() {
                     Saluran rilis
                   </h2>
                   <div className="mt-4 space-y-4">
-                    {releaseChannels.map((channel) => (
-                      <div
-                        key={channel.name}
-                        className="flex items-start justify-between gap-3"
-                      >
-                        <div>
-                          <p className="text-sm font-medium text-foreground">
-                            {channel.name}
-                          </p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            {channel.description}
-                          </p>
-                        </div>
-                        <span
-                          className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${
-                            channel.active
-                              ? "bg-nusa-primary/10 text-brand "
-                              : "bg-nusa-neutral/10 text-muted-foreground"
-                          }`}
+                    {releaseChannels.map((channel) => {
+                      const isChannelActive =
+                        channel.name === "Stable"
+                          ? Boolean(latestRelease)
+                          : channel.name === "Beta"
+                            ? Boolean(testRelease)
+                            : channel.active;
+                      return (
+                        <div
+                          key={channel.name}
+                          className="flex items-start justify-between gap-3"
                         >
-                          {channel.active ? "Aktif" : "Nonaktif"}
-                        </span>
-                      </div>
-                    ))}
+                          <div>
+                            <p className="text-sm font-medium text-foreground">
+                              {channel.name}
+                            </p>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              {channel.description}
+                            </p>
+                          </div>
+                          <span
+                            className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${
+                              isChannelActive
+                                ? "bg-nusa-primary/10 text-brand"
+                                : "bg-nusa-neutral/10 text-muted-foreground"
+                            }`}
+                          >
+                            {isChannelActive ? "Aktif" : "Nonaktif"}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </Reveal>
