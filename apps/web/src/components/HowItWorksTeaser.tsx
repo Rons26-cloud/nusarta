@@ -1,14 +1,24 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { howItWorksSteps } from "@/lib/data";
+import { InteractiveTutorialPlayer } from "./InteractiveTutorialPlayer";
 import { SectionHeading } from "./SectionHeading";
 
 export function HowItWorksTeaser() {
   return (
     <section id="how-it-works" className="bg-background py-16 lg:py-24">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <SectionHeading align="left" eyebrow="Cara Kerja NUSARTA" title="Mulai dalam empat langkah sederhana" />
-        <ol className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <SectionHeading
+          align="left"
+          eyebrow="Cara Kerja & Tutorial NUSARTA"
+          title="Mulai dalam langkah sederhana — tonton panduan langsungnya"
+        />
+
+        <div className="mt-8">
+          <InteractiveTutorialPlayer />
+        </div>
+
+        <ol className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {howItWorksSteps.map((step, i) => {
             const Icon = step.icon;
             return (
@@ -25,7 +35,7 @@ export function HowItWorksTeaser() {
         </ol>
         <div className="mt-8">
           <Link href="/how-it-works" className="inline-flex min-h-12 items-center gap-2 rounded-full border border-border px-5 py-3 text-sm font-semibold text-brand hover:bg-muted">
-            Pelajari cara kerjanya <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            Pelajari cara kerja lengkap <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </Link>
         </div>
       </div>

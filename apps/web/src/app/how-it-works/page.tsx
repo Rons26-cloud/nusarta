@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { canonicalMetadata } from "@/lib/site";
 import { Fingerprint, ShieldCheck, Smartphone, Lock } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
+import { InteractiveTutorialPlayer } from "@/components/InteractiveTutorialPlayer";
 import { SectionHeading } from "@/components/SectionHeading";
 import { Reveal } from "@/components/Reveal";
 import { CTASection } from "@/components/CTASection";
@@ -36,6 +37,9 @@ export default function HowItWorksPage() {
 
       <section className="py-16 lg:py-24">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mb-14">
+            <InteractiveTutorialPlayer />
+          </div>
           <div className="grid gap-10 lg:grid-cols-2">
             {howItWorksSteps.map((step, i) => {
               const Icon = step.icon;
