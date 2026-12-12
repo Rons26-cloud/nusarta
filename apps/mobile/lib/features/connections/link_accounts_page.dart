@@ -55,6 +55,7 @@ class _LinkAccountsPageState extends ConsumerState<LinkAccountsPage> {
         title: const Text('Hubungkan Akun'),
         actions: [
           TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: AppColors.goldLight),
             onPressed: () => context.push('/auto-capture'),
             icon: const Icon(Icons.notifications_active_outlined, size: 18),
             label: const Text('Notif Bank'),

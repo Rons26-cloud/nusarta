@@ -111,11 +111,27 @@ class _BudgetsPageState extends ConsumerState<BudgetsPage> {
                   ? AppColors.expense
                   : (warn ? const Color(0xFFD69E2E) : AppColors.primary);
 
+              final pct = (ratio * 100).clamp(0, 999).toStringAsFixed(0);
               return Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(14),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: progressColor.withAlpha(24),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.pie_chart_outline_rounded,
+                          color: progressColor,
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,10 +139,23 @@ class _BudgetsPageState extends ConsumerState<BudgetsPage> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: Text(cat,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleMedium),
+                                  child: Text(
+                                    cat,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w800),
+                                  ),
+                                ),
+                                Text(
+                                  '$pct%',
+                                  style: TextStyle(
+                                    color: progressColor,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 13,
+                                  ),
                                 ),
                                 IconButton(
                                   icon: Icon(Icons.delete_outline,

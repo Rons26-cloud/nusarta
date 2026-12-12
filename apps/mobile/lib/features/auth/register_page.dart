@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/feature_flags.dart';
 import '../../core/theme/app_colors.dart';
@@ -74,8 +75,43 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     }
   }
 
+  Future<void> _signUpWithGoogle() async {
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final launched =
+          await ref.read(authControllerProvider).signInWithGoogle();
+      if (!launched && mounted) {
+        setState(
+          () => _error = 'Tidak dapat membuka halaman daftar Google.',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        final msg = e.toString().toLowerCase();
+        setState(
+          () => _error = msg.contains('provider is not enabled')
+              ? 'Provider Google belum diaktifkan di Supabase Auth.'
+              : authErrorMessage(e),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => NusartaEntryScaffold(
+  Widget build(BuildContext context) {
+    ref.listen<AsyncValue<AuthState>>(authStateProvider, (_, next) {
+      final session = next.valueOrNull?.session;
+      if (session != null && mounted) {
+        context.go('/');
+      }
+    });
+    return NusartaEntryScaffold(
         artworkAsset: 'assets/brand/rigister.png',
         title: 'Buat Akun NUSARTA',
         subtitle:
@@ -179,6 +215,38 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 onPressed: _loading ? null : _submit,
                 loading: _loading,
               ),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: _loading ? null : _signUpWithGoogle,
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: const Color(0xFF1F1F1F),
+                  side: const BorderSide(color: Color(0xFF747775)),
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 24,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Image.asset(
+                          'assets/brand/google_g.png',
+                          width: 22,
+                          height: 22,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                      const Align(
+                        alignment: Alignment.center,
+                        child: Text('Daftar dengan Google'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               const SizedBox(height: 14),
               Center(
                 child: Wrap(
@@ -200,4 +268,5 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           ),
         ),
       );
+  }
 }

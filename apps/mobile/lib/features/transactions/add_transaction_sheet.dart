@@ -46,7 +46,10 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
   String? _categoryId;
   DateTime _occurredAt = DateTime.now();
   late final TextEditingController _amount;
+  final _title = TextEditingController();
   final _note = TextEditingController();
+  bool _isRecurring = false;
+  String _recurringInterval = 'monthly';
   bool _saving = false;
   String? _saveError;
 
@@ -66,13 +69,17 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
       _accountId = initial.accountId;
       _categoryId = initial.categoryId;
       _occurredAt = initial.occurredAt;
+      _title.text = initial.title ?? '';
       _note.text = initial.note ?? '';
+      _isRecurring = initial.isRecurring;
+      _recurringInterval = initial.recurringInterval ?? 'monthly';
     }
   }
 
   @override
   void dispose() {
     _amount.dispose();
+    _title.dispose();
     _note.dispose();
     super.dispose();
   }
@@ -100,6 +107,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     try {
       final controller = ref.read(transactionsControllerProvider);
       final userId = ref.read(currentUserProvider)?.id ?? '';
+      final title = _title.text.trim().isEmpty ? null : _title.text.trim();
       final note = _note.text.trim().isEmpty ? null : _note.text.trim();
 
       if (_kind == TransactionKind.transfer) {
@@ -128,8 +136,11 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
           kind: _kind,
           source: widget.initial!.source,
           amount: amount,
+          title: title,
           note: note,
           occurredAt: _occurredAt,
+          isRecurring: _isRecurring,
+          recurringInterval: _isRecurring ? _recurringInterval : null,
         ));
       } else {
         await controller.addIncomeExpense(Transaction(
@@ -140,8 +151,11 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
           kind: _kind,
           source: TransactionSource.manual,
           amount: amount,
+          title: title,
           note: note,
           occurredAt: _occurredAt,
+          isRecurring: _isRecurring,
+          recurringInterval: _isRecurring ? _recurringInterval : null,
         ));
       }
 
@@ -345,6 +359,16 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
             ),
             const SizedBox(height: 12),
             TextField(
+              controller: _title,
+              enabled: !_saving,
+              decoration: const InputDecoration(
+                labelText: 'Deskripsi',
+                hintText: 'Contoh: Makan siang di kantor',
+                prefixIcon: Icon(Icons.edit_note_outlined),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
               controller: _note,
               enabled: !_saving,
               decoration: const InputDecoration(
@@ -352,6 +376,37 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
                 prefixIcon: Icon(Icons.notes_outlined),
               ),
             ),
+            if (_kind != TransactionKind.transfer) ...[
+              const SizedBox(height: 8),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _isRecurring,
+                onChanged:
+                    _saving ? null : (v) => setState(() => _isRecurring = v),
+                title: const Text(
+                  'Simpan sebagai transaksi berulang',
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                ),
+              ),
+              if (_isRecurring)
+                DropdownButtonFormField<String>(
+                  initialValue: _recurringInterval,
+                  decoration: const InputDecoration(
+                    labelText: 'Frekuensi Berulang',
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'daily', child: Text('Harian')),
+                    DropdownMenuItem(value: 'weekly', child: Text('Mingguan')),
+                    DropdownMenuItem(value: 'monthly', child: Text('Bulanan')),
+                    DropdownMenuItem(value: 'yearly', child: Text('Tahunan')),
+                  ],
+                  onChanged: _saving
+                      ? null
+                      : (v) => setState(
+                            () => _recurringInterval = v ?? 'monthly',
+                          ),
+                ),
+            ],
             const SizedBox(height: 20),
             if (_saveError != null)
               Padding(

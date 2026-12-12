@@ -16,16 +16,34 @@ class LaunchActivity : Activity() {
     private var artworkDrawn = false
     private var nativeReleased = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
 
+    private fun buildMainIntent(): Intent {
+        val handoff = Intent(this, MainActivity::class.java)
+        val uri = intent?.data
+        if (uri != null) {
+            handoff.action = intent?.action
+            handoff.data = uri
+            handoff.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        return handoff
+    }
+
     private fun launchFlutterWhenVisible() {
         if (!artworkDrawn || !nativeReleased || launchedFlutter) return
         launchedFlutter = true
-        startActivity(Intent(this, MainActivity::class.java))
+        startActivity(buildMainIntent())
         @Suppress("DEPRECATION")
         overridePendingTransition(0, 0)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Fast-path OAuth deep-link callback directly to MainActivity.
+        if (intent?.data?.scheme == "com.nusarta.app") {
+            launchedFlutter = true
+            startActivity(buildMainIntent())
+            finish()
+            return
+        }
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or

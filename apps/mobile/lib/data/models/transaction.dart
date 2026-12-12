@@ -49,6 +49,8 @@ class Transaction {
   final String? title;
   final DateTime occurredAt;
   final String? providerReference;
+  final bool isRecurring;
+  final String? recurringInterval;
 
   const Transaction({
     required this.id,
@@ -63,6 +65,8 @@ class Transaction {
     this.title,
     required this.occurredAt,
     this.providerReference,
+    this.isRecurring = false,
+    this.recurringInterval,
   });
 
   factory Transaction.fromMap(Map<String, dynamic> map) => Transaction(
@@ -82,6 +86,8 @@ class Transaction {
         title: map['title'] as String?,
         occurredAt: DateTime.parse(map['occurred_at'] as String),
         providerReference: map['provider_reference'] as String?,
+        isRecurring: map['is_recurring'] as bool? ?? false,
+        recurringInterval: map['recurring_interval'] as String?,
       );
 
   Map<String, dynamic> toMap() => {
@@ -96,6 +102,9 @@ class Transaction {
         'title': title,
         'occurred_at': occurredAt.toIso8601String(),
         'provider_reference': providerReference,
+        if (isRecurring) 'is_recurring': true,
+        if (isRecurring && recurringInterval != null)
+          'recurring_interval': recurringInterval,
       };
 }
 

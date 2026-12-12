@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/auth_error.dart';
@@ -56,22 +57,43 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     await context.push('/forgot-password', extra: _email.text.trim());
   }
 
-  void _showGooglePlaceholder() {
-    showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-                title: const Text('Masuk dengan Google'),
-                content: const Text(
-                    'Mohon maaf, fitur masuk dengan Google saat ini sedang dalam pengembangan.'),
-                actions: [
-                  TextButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('Mengerti'))
-                ]));
+  Future<void> _signInWithGoogle() async {
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final launched =
+          await ref.read(authControllerProvider).signInWithGoogle();
+      if (!launched && mounted) {
+        setState(
+          () => _error = 'Tidak dapat membuka halaman masuk Google.',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        final msg = e.toString().toLowerCase();
+        setState(
+          () => _error = msg.contains('provider is not enabled')
+              ? 'Provider Google belum diaktifkan di Supabase Auth.'
+              : authErrorMessage(e),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
-  Widget build(BuildContext context) => NusartaEntryScaffold(
+  Widget build(BuildContext context) {
+    ref.listen<AsyncValue<AuthState>>(authStateProvider, (_, next) {
+      final session = next.valueOrNull?.session;
+      if (session != null && mounted) {
+        context.go('/');
+      }
+    });
+    return NusartaEntryScaffold(
         artworkAsset: 'assets/brand/login_defoult.png',
         title: 'Selamat Datang Kembali',
         subtitle: 'Masuk untuk melanjutkan mengelola keuanganmu.',
@@ -132,7 +154,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 loading: _loading),
             const SizedBox(height: 14),
             OutlinedButton(
-              onPressed: _loading ? null : _showGooglePlaceholder,
+              onPressed: _loading ? null : _signInWithGoogle,
               style: OutlinedButton.styleFrom(
                 backgroundColor: Colors.white,
                 foregroundColor: const Color(0xFF1F1F1F),
@@ -181,4 +203,5 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           ]),
         ),
       );
+  }
 }

@@ -9,6 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/labels.dart';
 import '../../data/models/account.dart';
 import '../../data/repositories/balance_repository.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/finance_providers.dart';
 import '../../widgets/cash_flow_chart.dart';
 import '../../widgets/finance_load_state.dart';
@@ -66,6 +67,14 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final notifications =
         ref.watch(notificationsProvider).valueOrNull ?? const [];
     final unreadCount = notifications.where((n) => !n.isRead).length;
+    final user = ref.watch(currentUserProvider);
+    final meta = user?.userMetadata ?? const <String, dynamic>{};
+    final rawName =
+        (meta['display_name'] ?? meta['full_name'] ?? meta['name'] ?? '')
+            .toString()
+            .trim();
+    final firstName =
+        rawName.isEmpty ? 'NUSARTA' : rawName.split(RegExp(r'\s+')).first;
 
     return Scaffold(
       backgroundColor: AppColors.backgroundOff,
@@ -96,6 +105,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               padding: EdgeInsets.zero,
               children: [
                 _Hero(
+                  greetingName: firstName,
                   unreadCount: unreadCount,
                   onSearch: () => context.push('/search'),
                   onGuide: () => context.push('/tutorial'),
@@ -369,16 +379,26 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
 
 class _Hero extends StatelessWidget {
   const _Hero({
+    required this.greetingName,
     required this.unreadCount,
     required this.onSearch,
     required this.onGuide,
     required this.onNotifications,
   });
 
+  final String greetingName;
   final int unreadCount;
   final VoidCallback onSearch;
   final VoidCallback onGuide;
   final VoidCallback onNotifications;
+
+  String _timeGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 11) return 'Selamat pagi!';
+    if (hour < 15) return 'Selamat siang!';
+    if (hour < 18) return 'Selamat sore!';
+    return 'Selamat malam!';
+  }
 
   @override
   Widget build(BuildContext context) => ClipPath(
@@ -401,23 +421,36 @@ class _Hero extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              Image.asset(
+                'assets/brand/logo.png',
+                height: 38,
+                width: 38,
+                fit: BoxFit.contain,
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Image.asset(
-                      'assets/brand/logo.png',
-                      height: 40,
-                      alignment: Alignment.centerLeft,
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Keuanganmu, Dalam Kendalimu.',
+                    Text(
+                      'Halo, $greetingName',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${_timeGreeting()} '
+                      'Keuangan yang baik, dimulai hari ini.',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
                         color: Colors.white70,
-                        fontSize: 12.5,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w500,
                       ),
                     ),

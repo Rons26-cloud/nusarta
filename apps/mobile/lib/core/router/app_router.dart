@@ -34,6 +34,7 @@ import '../../features/profile/profile_page.dart';
 import '../../features/reports/reports_page.dart';
 import '../../features/search/search_page.dart';
 import '../../features/security/devices_page.dart';
+import '../../features/security/security_center_page.dart';
 import '../../features/settings/settings_page.dart';
 import '../../features/splash/splash_page.dart';
 import '../../features/startup/startup_error_page.dart';
@@ -201,6 +202,7 @@ final router = GoRouter(
           SettingsPage(section: state.uri.queryParameters['section']),
     ),
     GoRoute(path: '/devices', builder: (_, __) => const DevicesPage()),
+    GoRoute(path: '/security', builder: (_, __) => const SecurityCenterPage()),
     GoRoute(
       path: '/notifications',
       builder: (_, __) => const NotificationsPage(),

@@ -77,6 +77,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 'Pantau target finansialmu', '/goals'),
           ]),
           SettingsSection(title: 'KEAMANAN', children: [
+            _item(context, Icons.shield_outlined, 'Pusat Keamanan',
+                'PIN, Biometrik, Auto-lock & Aktivitas', '/security'),
             _statusItem(
                 context,
                 Icons.password_outlined,
@@ -107,7 +109,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     error: (_, __) => 'Tidak tersedia'),
                 '/devices'),
             _item(context, Icons.history_outlined, 'Aktivitas Keamanan',
-                'Riwayat login dan keamanan', '/settings'),
+                'Riwayat login dan keamanan', '/security'),
           ]),
           SettingsSection(title: 'PREFERENSI', children: [
             _item(context, Icons.brightness_6_outlined, 'Tema',
@@ -116,8 +118,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 'Rupiah (IDR)', null),
             _item(context, Icons.language_outlined, 'Bahasa',
                 'Bahasa Indonesia', null),
-            _item(context, Icons.notifications_none_rounded, 'Notifikasi',
-                'Segera hadir', '/notifications'),
+            _item(context, Icons.notifications_active_outlined, 'Notifikasi',
+                'Auto-Catat Bank & Notifikasi', '/auto-capture'),
           ]),
           SettingsSection(title: 'BANTUAN & INFORMASI', children: [
             _item(context, Icons.school_outlined, 'Panduan NUSARTA',

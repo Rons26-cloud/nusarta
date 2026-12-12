@@ -179,7 +179,7 @@ class BankNotificationAutoSync {
           }
         }
 
-        await TransactionRepository.create(
+        final created = await TransactionRepository.create(
           Transaction(
             id: '',
             userId: uid,
@@ -195,6 +195,23 @@ class BankNotificationAutoSync {
             occurredAt: DateTime.now(),
           ),
         );
+
+        try {
+          await SupabaseConfig.client.from('notification_capture_logs').insert({
+            'user_id': uid,
+            'account_id': target.id,
+            'transaction_id': created.id,
+            'institution': item.institution,
+            'kind': item.isIncome ? 'income' : 'expense',
+            'amount': item.amount,
+            'suggested_category': item.suggestedCategory,
+            'title': item.title,
+            'detected_balance': item.detectedBalance,
+            'notification_hash': item.dedupeKey,
+          });
+        } catch (_) {
+          // Best-effort cloud sync when v2 SQL migration is applied.
+        }
 
         recorded.add(
           AutoRecordedNotifEntry(

@@ -109,6 +109,7 @@ class AuthController {
         throw const AuthException('Session unavailable');
       }
       await _requireProfile(backend, response.user!.id);
+      await logSecurityEvent('login_success', metadata: {'method': 'email'});
     } catch (error) {
       _diagnostic('login', 'failed', error);
       rethrow;
@@ -154,7 +155,45 @@ class AuthController {
     }
   }
 
+  static const String googleRedirectUrl = 'com.nusarta.app://login-callback/';
+
+  Future<bool> signInWithGoogle() async {
+    try {
+      final backend = client;
+      _diagnostic('google_oauth', 'request');
+      final launched = await backend.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: googleRedirectUrl,
+        authScreenLaunchMode: LaunchMode.externalApplication,
+      );
+      _diagnostic('google_oauth', launched ? 'launched' : 'cancelled');
+      return launched;
+    } catch (error) {
+      _diagnostic('google_oauth', 'failed', error);
+      rethrow;
+    }
+  }
+
+  Future<void> logSecurityEvent(
+    String eventType, {
+    Map<String, dynamic> metadata = const <String, dynamic>{},
+  }) async {
+    if (!SupabaseConfig.isInitialized) return;
+    try {
+      await client.rpc(
+        'log_security_event',
+        params: {
+          'p_event_type': eventType,
+          'p_metadata': metadata,
+        },
+      );
+    } catch (_) {
+      // Best-effort audit logging; never blocks auth flow.
+    }
+  }
+
   Future<void> signOut() async {
+    await logSecurityEvent('logout');
     await client.auth.signOut();
     AutoLockService.lock();
   }

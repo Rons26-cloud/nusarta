@@ -14,6 +14,7 @@ const NO_CACHE_PATHS = new Set([
   "/register",
   "/forgot-password",
   "/reset-password",
+  "/auth/callback",
 ]);
 
 self.addEventListener("install", (event) => {

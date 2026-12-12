@@ -1,7 +1,7 @@
 name: nusarta
 description: "NUSARTA — Keuanganmu, Dalam Kendalimu. Aplikasi pencatatan keuangan pribadi."
 publish_to: "none"
-version: 1.3.0+6
+version: 2.0.0+7
 
 environment:
   sdk: ">=3.3.0 <4.0.0"

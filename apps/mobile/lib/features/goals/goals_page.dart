@@ -34,17 +34,60 @@ class GoalsPage extends ConsumerWidget {
             separatorBuilder: (_, __) => const SizedBox(height: 8),
             itemBuilder: (context, i) {
               final g = list[i];
+              final (icon, tint) = _goalVisual(g.name);
+              final pct = (g.progress * 100).toStringAsFixed(0);
               return Card(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
+                  padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
                   child: Row(
                     children: [
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          color: tint.withAlpha(26),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: tint.withAlpha(70)),
+                        ),
+                        child: Icon(icon, color: tint, size: 26),
+                      ),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(g.name,
-                                style: Theme.of(context).textTheme.titleMedium),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    g.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w800),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  '$pct%',
+                                  style: TextStyle(
+                                    color: AppColors.brandEmerald,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${_format(g.current)} / ${_format(g.target)}',
+                              style: TextStyle(
+                                color: AppColors.neutral,
+                                fontSize: 12,
+                              ),
+                            ),
                             const SizedBox(height: 8),
                             ClipRRect(
                               borderRadius: BorderRadius.circular(6),
@@ -55,16 +98,9 @@ class GoalsPage extends ConsumerWidget {
                                     .surfaceContainerHighest,
                                 color: g.progress >= 1
                                     ? AppColors.primary
-                                    : AppColors.accent,
+                                    : AppColors.emeraldLight,
                                 minHeight: 8,
                               ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              '${_format(g.current)} dari ${_format(g.target)}'
-                              ' (${(g.progress * 100).toStringAsFixed(0)}%)',
-                              style: TextStyle(
-                                  color: AppColors.neutral, fontSize: 12),
                             ),
                           ],
                         ),
@@ -109,6 +145,34 @@ class GoalsPage extends ConsumerWidget {
         label: const Text('Tambah Tujuan'),
       ),
     );
+  }
+
+  (IconData, Color) _goalVisual(String name) {
+    final lower = name.toLowerCase();
+    if (lower.contains('laptop') ||
+        lower.contains('hp') ||
+        lower.contains('gadget')) {
+      return (Icons.laptop_mac_rounded, AppColors.primary);
+    }
+    if (lower.contains('libur') ||
+        lower.contains('jepang') ||
+        lower.contains('travel') ||
+        lower.contains('jalan')) {
+      return (Icons.flight_takeoff_rounded, const Color(0xFF1E5F8A));
+    }
+    if (lower.contains('darurat') || lower.contains('cadangan')) {
+      return (Icons.shield_outlined, AppColors.gold);
+    }
+    if (lower.contains('rumah') || lower.contains('properti')) {
+      return (Icons.home_work_outlined, AppColors.emerald);
+    }
+    if (lower.contains('mobil') || lower.contains('motor')) {
+      return (Icons.directions_car_outlined, const Color(0xFF6B4A8A));
+    }
+    if (lower.contains('kuliah') || lower.contains('pendidikan')) {
+      return (Icons.school_outlined, const Color(0xFF16A085));
+    }
+    return (Icons.flag_rounded, AppColors.primary);
   }
 
   String _format(double v) => NumberFormat.currency(

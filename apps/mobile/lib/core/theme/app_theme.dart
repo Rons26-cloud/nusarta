@@ -71,14 +71,15 @@ ThemeData buildLightTheme() {
       ),
     ),
     appBarTheme: const AppBarTheme(
-      backgroundColor: _lightSurface,
-      foregroundColor: _lightInk,
+      backgroundColor: AppColors.deepEmerald,
+      foregroundColor: Colors.white,
+      iconTheme: IconThemeData(color: Colors.white),
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
       centerTitle: false,
       titleTextStyle: TextStyle(
-        color: _lightInk,
+        color: Colors.white,
         fontSize: 19,
         fontWeight: FontWeight.w800,
       ),

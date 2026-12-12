@@ -266,6 +266,7 @@ class _PinUnlockPageState extends ConsumerState<PinUnlockPage> {
     }
     setState(() => _pin = '');
     if (result.status == PinVerifyStatus.wrong) {
+      ref.read(authControllerProvider).logSecurityEvent('pin_failed');
       final remaining = result.remainingAttempts;
       setState(() {
         _error = remaining != null && remaining > 0
@@ -317,13 +318,23 @@ class _PinUnlockPageState extends ConsumerState<PinUnlockPage> {
                       'NUSARTA',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AppColors.goldLight,
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 4,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Keuanganmu, Dalam Kendalimu.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white.withAlpha(190),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     Text(
                       _locked ? 'Uji coba melebihi batas' : 'Masukkan PIN Anda',
                       textAlign: TextAlign.center,

@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       release_version:
-        description: 'Version label to publish to Testing channel (e.g. v1.3.0)'
+        description: 'Version label to publish to Testing channel (e.g. v2.0.0)'
         required: false
-        default: 'v1.3.0'
+        default: 'v2.0.0'
       publish_release:
         description: 'Publish as GitHub Prerelease (visible live on /download)'
         required: false
@@ -100,7 +100,7 @@ jobs:
 
       - name: Package APK and SHA-256 checksum
         env:
-          RELEASE_VERSION: ${{ inputs.release_version || 'v1.3.0' }}
+          RELEASE_VERSION: ${{ inputs.release_version || 'v2.0.0' }}
         run: |
           APK_NAME="NUSARTA.apk"
           cp "$BUILT_APK" "$APK_NAME"
@@ -130,11 +130,13 @@ jobs:
           prerelease: true
           make_latest: false
           body: |
-            ## NUSARTA ${{ inputs.release_version || 'v1.3.0' }} — Izin Notifikasi Perangkat & Auto-Input Otomatis Bank/E-Wallet
+            ## NUSARTA ${{ inputs.release_version || 'v2.0.0' }} — Sistem Lengkap Baru, Login Google & Auto-Input Notifikasi Bank
 
-            - Permintaan **Izin Akses Notifikasi Perangkat** otomatis & transparan saat masuk aplikasi (100% Read-Only, tanpa password/PIN bank, mengabaikan OTP & chat pribadi).
-            - **Auto-Input Otomatis Real-Time**: transaksi transfer masuk, transfer keluar, dan QRIS dari 27+ aplikasi bank & e-wallet Indonesia (BCA/myBCA, blu, Mandiri, BRI, BNI/wondr, BSI, SeaBank, Jago, CIMB, Jenius, GoPay, OVO, DANA, ShopeePay, LinkAja, Flip, dll.) langsung terinput ke NUSARTA & memperbarui saldo otomatis.
-            - Nama file unduhan bersih **`NUSARTA.apk`**, tema Light & Dark Mode profesional, dan 1 akun tersinkronisasi dengan Web-APK.
+            - **Desain Baru Menyeluruh**: AppBar Emerald Nusantara seragam di seluruh layar, sapaan personal di Beranda, PIN & Biometrik elegan, Budget & Tujuan Keuangan bergaya ikon modern, dan **Pusat Keamanan** (`Keamanan` + *Aktivitas Keamanan* live dari Supabase).
+            - **Login dengan Google** aktif untuk APK Android (deep link `com.nusarta.app://login-callback/`) dan Web-APK (`/auth/callback`).
+            - **Transaksi Berulang**: simpan transaksi rutin harian/mingguan/bulanan/tahunan + deskripsi lengkap.
+            - **Izin Notifikasi Perangkat & Auto-Input Otomatis** untuk 27+ bank & e-wallet Indonesia (100% Read-Only, tanpa password/PIN bank, abaikan OTP).
+            - Nama file unduhan bersih **`NUSARTA.apk`**.
           fail_on_unmatched_files: true
           files: |
             apps/mobile/${{ env.APK_NAME }}

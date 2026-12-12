@@ -12,6 +12,7 @@ import {
 } from "@/components/auth/AuthShell";
 import { ensureUserBootstrap } from "@/lib/finance-api";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
+import { GoogleAuthButton } from "@/components/GoogleAuthButton";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -359,6 +360,8 @@ export default function RegisterPage() {
             )}
             {loading ? "Mendaftarkan..." : "Daftar Sekarang"}
           </button>
+
+          <GoogleAuthButton label="Daftar dengan Google" onError={setError} />
 
           <p className="text-center text-[11px] leading-relaxed text-[#8AA598]">
             Dengan mendaftar, kamu menyetujui{" "}
