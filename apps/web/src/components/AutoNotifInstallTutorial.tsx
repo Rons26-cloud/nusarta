@@ -66,7 +66,7 @@ export const AUTO_NOTIF_TUTORIAL_STEPS: InstallTutorialStep[] = [
     shortLabel: "3. Instal APK v2.2.1",
     title: "Instal NUSARTA.apk (v2.2.1) dari Folder Unduhan",
     badge: "Langkah 3 dari 6",
-    image: "/tutorials/auto-notif-step-3.jpg",
+    image: "/tutorials/auto-notif-step-3.jpg?v=official",
     narration:
       "Langkah ketiga, buka file NUSARTA titik APK versi 2 titik 2 titik 1 dari folder unduhan, lalu ketuk tombol Instal dan tunggu sampai selesai.",
     bullets: [
@@ -96,7 +96,7 @@ export const AUTO_NOTIF_TUTORIAL_STEPS: InstallTutorialStep[] = [
     shortLabel: "5. Android 13–16",
     title: "Khusus Android 13–16: Izinkan Setelan yang Dibatasi",
     badge: "Langkah 5 dari 6 · Khusus Android 13–16",
-    image: "/tutorials/auto-notif-step-5.jpg",
+    image: "/tutorials/auto-notif-step-5.jpg?v=official",
     narration:
       "Langkah kelima, khusus untuk Android 13 sampai 16, jika tombol izin notifikasi berwarna abu-abu, buka Pengaturan HP, pilih Aplikasi, pilih NUSARTA, ketuk titik tiga di pojok kanan atas, lalu pilih Izinkan setelan yang dibatasi.",
     bullets: [
@@ -111,7 +111,7 @@ export const AUTO_NOTIF_TUTORIAL_STEPS: InstallTutorialStep[] = [
     shortLabel: "6. Aktif & Selesai",
     title: "Aktifkan Akses Notifikasi & Nyalakan Kembali Play Protect",
     badge: "Langkah 6 dari 6 · Selesai!",
-    image: "/tutorials/auto-notif-step-6.jpg",
+    image: "/tutorials/auto-notif-step-6.jpg?v=official",
     narration:
       "Langkah terakhir, kembali ke Akses Notifikasi lalu aktifkan NUSARTA Auto-Catat Notifikasi Bank. Setelah aktif, Play Protect boleh dinyalakan kembali di Google Play Store. Sekarang setiap transaksi bank dan e-wallet langsung tercatat otomatis!",
     bullets: [
