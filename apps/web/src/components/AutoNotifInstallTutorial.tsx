@@ -36,7 +36,7 @@ export const AUTO_NOTIF_TUTORIAL_STEPS: InstallTutorialStep[] = [
     shortLabel: "1. Buka Play Protect",
     title: "Buka Google Play Store → Foto Profil → Play Protect",
     badge: "Langkah 1 dari 6",
-    image: "/tutorials/auto-notif-step-1.jpg",
+    image: "/tutorials/auto-notif-step-1.jpg?v=rony",
     narration:
       "Langkah pertama, buka Google Play Store di HP Android kamu, ketuk foto profil di pojok kanan atas, lalu pilih menu Play Protect.",
     bullets: [
