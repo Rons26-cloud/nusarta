@@ -40,6 +40,13 @@ class MainActivity : FlutterFragmentActivity() {
                 "requestDeviceNotificationPermission" -> result.success(false)
                 "openNotificationAccessSettings" -> result.success(false)
                 "popPendingNotifications" -> result.success("[]")
+                "getDeviceInfo" -> result.success(
+                    mapOf(
+                        "manufacturer" to (Build.MANUFACTURER ?: ""),
+                        "model" to (Build.MODEL ?: ""),
+                        "osVersion" to "Android ${Build.VERSION.RELEASE ?: ""}".trim(),
+                    ),
+                )
                 else -> result.notImplemented()
             }
         }

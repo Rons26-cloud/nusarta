@@ -134,6 +134,17 @@ export interface DeviceRecord {
   last_seen_at: string;
   revoked_at: string | null;
   created_at: string;
+  os_version?: string | null;
+  browser_name?: string | null;
+  location_city?: string | null;
+  location_region?: string | null;
+  location_country?: string | null;
+  location_label?: string | null;
+  timezone?: string | null;
+  ip_masked?: string | null;
+  first_action?: "register" | "login" | null;
+  first_seen_at?: string | null;
+  login_count?: number | null;
 }
 
 export interface AccountConnection {

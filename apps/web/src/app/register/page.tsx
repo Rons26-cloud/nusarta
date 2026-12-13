@@ -24,7 +24,7 @@ import {
   normalizeEmail,
   translateAuthError,
 } from "@/components/auth/AuthShell";
-import { ensureUserBootstrap } from "@/lib/finance-api";
+import { ensureUserBootstrap, registerCurrentWebDevice } from "@/lib/finance-api";
 import { evaluatePasswordSecurity } from "@/lib/security-guard";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import { GoogleAuthButton } from "@/components/GoogleAuthButton";
@@ -108,6 +108,7 @@ export default function RegisterPage() {
       }
       if (data.session && data.user) {
         await ensureUserBootstrap(supabase, data.user);
+        await registerCurrentWebDevice(supabase, data.user.id, "register");
         router.replace("/app");
         return;
       }
@@ -120,6 +121,7 @@ export default function RegisterPage() {
       });
       if (loginData.session && loginData.user) {
         await ensureUserBootstrap(supabase, loginData.user);
+        await registerCurrentWebDevice(supabase, loginData.user.id, "register");
         router.replace("/app");
         return;
       }

@@ -136,27 +136,117 @@ export async function ensureUserBootstrap(
   }
 }
 
+export interface DetectedDeviceContext {
+  deviceLabel: string;
+  browserName: string;
+  osName: string;
+  deviceKind: "mobile" | "tablet" | "desktop";
+  city: string | null;
+  region: string | null;
+  country: string | null;
+  locationLabel: string;
+  timezone: string | null;
+  ipMasked: string | null;
+}
+
+export async function fetchCurrentDeviceContext(): Promise<DetectedDeviceContext> {
+  const fallbackTz =
+    typeof Intl !== "undefined"
+      ? Intl.DateTimeFormat().resolvedOptions().timeZone || null
+      : null;
+  const fallback: DetectedDeviceContext = {
+    deviceLabel: getBrowserDeviceLabel(),
+    browserName: "Browser",
+    osName: "Web",
+    deviceKind: "desktop",
+    city: null,
+    region: null,
+    country: null,
+    locationLabel: fallbackTz ? `Zona ${fallbackTz}` : "Wilayah terdeteksi otomatis",
+    timezone: fallbackTz,
+    ipMasked: null,
+  };
+  if (typeof window === "undefined") return fallback;
+  try {
+    const res = await fetch("/api/device-context", { cache: "no-store" });
+    if (!res.ok) return fallback;
+    const json = (await res.json()) as Partial<DetectedDeviceContext>;
+    return {
+      deviceLabel: json.deviceLabel || fallback.deviceLabel,
+      browserName: json.browserName || fallback.browserName,
+      osName: json.osName || fallback.osName,
+      deviceKind: json.deviceKind || fallback.deviceKind,
+      city: json.city ?? null,
+      region: json.region ?? null,
+      country: json.country ?? null,
+      locationLabel: json.locationLabel || fallback.locationLabel,
+      timezone: json.timezone ?? fallbackTz,
+      ipMasked: json.ipMasked ?? null,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
 export async function registerCurrentWebDevice(
   client: SupabaseClient,
   userId: string,
+  action: "register" | "login" = "login",
 ): Promise<void> {
   try {
     const deviceIdentifier = getOrCreateWebDeviceId();
-    await client.from("devices").upsert(
-      {
-        user_id: userId,
-        device_identifier: deviceIdentifier,
-        platform: "web",
-        app_version: "web-1.5",
-        device_name: getBrowserDeviceLabel(),
-        biometric_enabled: isBiometricEnabled(),
-        last_seen_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,device_identifier" },
-    );
+    const ctx = await fetchCurrentDeviceContext();
+    const nowIso = new Date().toISOString();
+    const basePayload = {
+      user_id: userId,
+      device_identifier: deviceIdentifier,
+      platform: "web",
+      app_version: "web-2.3",
+      device_name: `${ctx.deviceLabel} • ${ctx.locationLabel}`,
+      biometric_enabled: isBiometricEnabled(),
+      last_seen_at: nowIso,
+    };
+
+    const richPayload = {
+      ...basePayload,
+      device_name: ctx.deviceLabel,
+      os_version: ctx.osName,
+      browser_name: ctx.browserName,
+      location_city: ctx.city,
+      location_region: ctx.region,
+      location_country: ctx.country,
+      location_label: ctx.locationLabel,
+      timezone: ctx.timezone,
+      ip_masked: ctx.ipMasked,
+      first_action: action,
+    };
+
+    const { error } = await client
+      .from("devices")
+      .upsert(richPayload, { onConflict: "user_id,device_identifier" });
+
+    if (error) {
+      // Graceful fallback when migration 20261213000002 has not been applied yet.
+      await client
+        .from("devices")
+        .upsert(basePayload, { onConflict: "user_id,device_identifier" });
+    }
   } catch {
     /* best-effort device registration */
   }
+}
+
+export async function removeUserDevice(
+  client: SupabaseClient,
+  userId: string,
+  deviceId: string,
+): Promise<void> {
+  const { error } = await client
+    .from("devices")
+    .delete()
+    .eq("id", deviceId)
+    .eq("user_id", userId);
+  if (error) throw new Error(error.message);
 }
 
 export async function fetchWorkspaceData(
@@ -391,6 +481,17 @@ export async function fetchWorkspaceData(
     last_seen_at: row.last_seen_at as string,
     revoked_at: (row.revoked_at as string | null) ?? null,
     created_at: row.created_at as string,
+    os_version: (row.os_version as string | null) ?? null,
+    browser_name: (row.browser_name as string | null) ?? null,
+    location_city: (row.location_city as string | null) ?? null,
+    location_region: (row.location_region as string | null) ?? null,
+    location_country: (row.location_country as string | null) ?? null,
+    location_label: (row.location_label as string | null) ?? null,
+    timezone: (row.timezone as string | null) ?? null,
+    ip_masked: (row.ip_masked as string | null) ?? null,
+    first_action: (row.first_action as "register" | "login" | null) ?? null,
+    first_seen_at: (row.first_seen_at as string | null) ?? null,
+    login_count: typeof row.login_count === "number" ? row.login_count : null,
   }));
 
   const connections: AccountConnection[] = (connectionsRes.data ?? []).map((row) => ({

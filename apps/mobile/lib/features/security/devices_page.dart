@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/labels.dart';
@@ -26,7 +27,7 @@ class DevicesPage extends ConsumerWidget {
     final currentId = deviceId.valueOrNull;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Perangkat')),
+      appBar: AppBar(title: const Text('Perangkat & Wilayah Login')),
       body: devices.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => const Center(child: Text('Gagal memuat perangkat')),
@@ -36,14 +37,20 @@ class DevicesPage extends ConsumerWidget {
               icon: Icons.devices_other_outlined,
               title: 'Belum ada perangkat',
               message:
-                  'Perangkat ini akan terdaftar saat kamu membuka aplikasi.',
+                  'Perangkat & wilayah akan tercatat saat kamu masuk aplikasi.',
             );
           }
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
-              for (final device in list)
-                _buildDeviceTile(context, device, currentId),
+              for (var i = 0; i < list.length; i++)
+                _buildDeviceTile(
+                  context,
+                  list[i],
+                  currentId,
+                  isFirstRegistered: list[i].firstAction == 'register' ||
+                      (list[i].firstAction == null && i == list.length - 1),
+                ),
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(12),
@@ -52,9 +59,9 @@ class DevicesPage extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  'Tidak ada perangkat yang dapat dicabut melalui aplikasi '
-                  'di versi ini. Pengelolaan perangkat aktif akan tersedia di '
-                  'perilisan keamanan berikutnya.',
+                  'NUSARTA mencatat model perangkat dan wilayah jaringan '
+                  'secara otomatis (tanpa GPS) setiap kali akunmu terdaftar '
+                  'atau login di HP Android maupun Web-APK.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -66,34 +73,40 @@ class DevicesPage extends ConsumerWidget {
   }
 
   Widget _buildDeviceTile(
-      BuildContext context, Device device, String? currentId) {
+    BuildContext context,
+    Device device,
+    String? currentId, {
+    required bool isFirstRegistered,
+  }) {
     final isCurrent = device.deviceIdentifier == currentId;
+    final firstSeen = DateFormat('d MMM yyyy, HH:mm', 'id_ID')
+        .format(device.createdAt.toLocal());
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 10),
       child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         leading: CircleAvatar(
-          backgroundColor: AppColors.primary.withAlpha(26),
+          backgroundColor:
+              isCurrent ? AppColors.primary : AppColors.primary.withAlpha(26),
           child: Icon(
             switch (device.platform) {
               DevicePlatform.android || DevicePlatform.ios => Icons.smartphone,
               DevicePlatform.web => Icons.language,
               DevicePlatform.other => Icons.devices_other,
             },
-            color: AppColors.brandEmerald,
+            color: isCurrent ? Colors.white : AppColors.brandEmerald,
           ),
         ),
-        title: Row(
+        title: Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Flexible(
-              child: Text(
-                device.displayName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
+            Text(
+              device.displayName,
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
-            if (isCurrent) ...[
-              const SizedBox(width: 6),
+            if (isCurrent)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
@@ -109,17 +122,55 @@ class DevicesPage extends ConsumerWidget {
                   ),
                 ),
               ),
-            ],
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: isFirstRegistered
+                    ? AppColors.gold.withAlpha(45)
+                    : AppColors.primary.withAlpha(20),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                isFirstRegistered ? 'Daftar & Login' : 'Login',
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
           ],
         ),
         subtitle: Padding(
-          padding: const EdgeInsets.only(top: 4),
+          padding: const EdgeInsets.only(top: 6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(devicePlatformLabel(device.platform)),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.location_on_outlined,
+                    size: 14,
+                    color: AppColors.brandEmerald,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      device.resolvedRegion,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
               Text(
-                'Terakhir aktif ${_relative(device.lastSeenAt)}${device.appVersion == null ? '' : ' · v${device.appVersion}'}',
+                '${devicePlatformLabel(device.platform)}'
+                '${device.ipMasked == null ? '' : ' · IP ${device.ipMasked}'}'
+                '${device.appVersion == null ? '' : ' · v${device.appVersion}'}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              Text(
+                'Terakhir aktif ${_relative(device.lastSeenAt)} · '
+                'Pertama: $firstSeen',
                 style: Theme.of(context)
                     .textTheme
                     .bodySmall

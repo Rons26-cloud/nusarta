@@ -11,6 +11,7 @@ import {
   updateProfile,
 } from "@/lib/finance-api";
 import { getSupabaseClient } from "@/lib/supabase";
+import { DevicesListCard } from "./DevicesListCard";
 import { useWorkspace } from "./WorkspaceContext";
 
 export function SettingsView() {
@@ -161,6 +162,9 @@ export function SettingsView() {
           </div>
         </form>
       </section>
+
+      {/* Devices & Login / Registration Regions */}
+      <DevicesListCard />
 
       {/* Categories */}
       <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">

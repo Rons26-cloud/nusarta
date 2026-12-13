@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, AlertCircle } from "lucide-react";
 import { AUTH_PRIMARY_BTN_CLASS, AuthShell, translateAuthError } from "@/components/auth/AuthShell";
 import { getSupabaseClient } from "@/lib/supabase";
-import { ensureUserBootstrap } from "@/lib/finance-api";
+import { ensureUserBootstrap, registerCurrentWebDevice } from "@/lib/finance-api";
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -51,6 +51,7 @@ export default function AuthCallbackPage() {
         }
 
         await ensureUserBootstrap(supabase, sessionData.session.user);
+        await registerCurrentWebDevice(supabase, sessionData.session.user.id, "login");
         try {
           await supabase.rpc("log_security_event", {
             p_event_type: "google_login",

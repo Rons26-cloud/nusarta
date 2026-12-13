@@ -6,12 +6,10 @@ import {
   EyeOff,
   Fingerprint,
   Flag,
-  Laptop,
   Lock,
   LogOut,
   Shield,
   ShieldCheck,
-  Smartphone,
   Trash2,
 } from "lucide-react";
 import { formatDateTimeId, registerCurrentWebDevice } from "@/lib/finance-api";
@@ -20,7 +18,6 @@ import {
   disableBiometric,
   enableBiometric,
   getAutoLockMinutes,
-  getOrCreateWebDeviceId,
   isBiometricEnabled,
   isBiometricSupported,
   isPinConfigured,
@@ -29,6 +26,7 @@ import {
   setupPin,
 } from "@/lib/pin-lock";
 import { getSupabaseClient } from "@/lib/supabase";
+import { DevicesListCard } from "./DevicesListCard";
 import { useWorkspace } from "./WorkspaceContext";
 
 export function SecurityCenterView() {
@@ -52,7 +50,6 @@ export function SecurityCenterView() {
   const [bioSupported, setBioSupported] = useState(false);
   const [bioActive, setBioActive] = useState(() => isBiometricEnabled());
   const [bioMessage, setBioMessage] = useState<string | null>(null);
-  const [currentDeviceId] = useState(() => getOrCreateWebDeviceId());
 
   useEffect(() => {
     void isBiometricSupported().then(setBioSupported);
@@ -377,53 +374,8 @@ export function SecurityCenterView() {
         </section>
       </div>
 
-      {/* Devices */}
-      <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
-        <h2 className="flex items-center gap-2 font-display text-base font-bold text-foreground">
-          <Laptop className="h-4 w-4 text-brand" />
-          Perangkat Terdaftar ({data.devices.length})
-        </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Perangkat Android &amp; Web yang tercatat di tabel <code className="rounded bg-muted px-1">public.devices</code>.
-        </p>
-
-        {data.devices.length === 0 ? (
-          <p className="mt-4 text-xs text-muted-foreground">Belum ada perangkat tercatat.</p>
-        ) : (
-          <ul className="mt-4 divide-y divide-border">
-            {data.devices.map((dev) => {
-              const isCurrent = dev.device_identifier === currentDeviceId;
-              return (
-                <li key={dev.id} className="flex items-center justify-between gap-3 py-3 text-sm">
-                  <div className="flex items-center gap-3">
-                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-brand">
-                      {dev.platform === "web" ? (
-                        <Laptop className="h-4 w-4" />
-                      ) : (
-                        <Smartphone className="h-4 w-4" />
-                      )}
-                    </span>
-                    <div>
-                      <p className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
-                        {dev.device_name || `Perangkat ${dev.platform}`}
-                        {isCurrent && (
-                          <span className="rounded-full bg-positive/15 px-2 py-0.5 text-[10px] font-bold text-positive">
-                            Perangkat ini
-                          </span>
-                        )}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Platform: {dev.platform} · Versi: {dev.app_version ?? "-"} · Terakhir aktif{" "}
-                        {formatDateTimeId(dev.last_seen_at)}
-                      </p>
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+      {/* Devices & Regions */}
+      <DevicesListCard />
 
       {/* Feature Flags + Security/Audit Log */}
       <div className="grid gap-6 lg:grid-cols-2">

@@ -1,7 +1,7 @@
 // NUSARTA Web-APK (PWA) Service Worker
 // Always fetches fresh app updates automatically without reinstalling.
 // Never caches authenticated Supabase API calls or sensitive auth/app HTML.
-const CACHE_NAME = "nusarta-webapk-v8";
+const CACHE_NAME = "nusarta-webapk-v9";
 const STATIC_ASSETS = [
   "/site.webmanifest",
   "/nusarta02.webp",
@@ -52,8 +52,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   // Never intercept cross-origin API calls (e.g. Supabase, GitHub).
   if (url.origin !== self.location.origin) return;
-  // Always hit live network for sensitive app/auth routes.
-  if (NO_CACHE_PATHS.has(url.pathname)) return;
+  // Always hit live network for sensitive app/auth/api routes.
+  if (NO_CACHE_PATHS.has(url.pathname) || url.pathname.startsWith("/api/")) return;
   event.respondWith(
     fetch(request).catch(() => caches.match(request)),
   );

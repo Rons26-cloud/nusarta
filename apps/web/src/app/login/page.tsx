@@ -23,7 +23,7 @@ import {
   normalizeEmail,
   translateAuthError,
 } from "@/components/auth/AuthShell";
-import { ensureUserBootstrap } from "@/lib/finance-api";
+import { ensureUserBootstrap, registerCurrentWebDevice } from "@/lib/finance-api";
 import {
   clearFailedLoginAttempts,
   getLoginLockoutRemainingSeconds,
@@ -138,6 +138,7 @@ export default function LoginPage() {
       }
       clearFailedLoginAttempts();
       await ensureUserBootstrap(supabase, data.user);
+      await registerCurrentWebDevice(supabase, data.user.id, "login");
       router.replace("/app");
     } catch {
       setError("Tidak dapat terhubung ke server. Periksa koneksi internet kamu.");

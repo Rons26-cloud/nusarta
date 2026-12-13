@@ -22,6 +22,11 @@ class Device {
   final DateTime lastSeenAt;
   final DateTime? revokedAt;
   final DateTime createdAt;
+  final String? locationLabel;
+  final String? ipMasked;
+  final String? firstAction;
+  final String? osVersion;
+  final String? timezone;
 
   const Device({
     required this.id,
@@ -35,11 +40,32 @@ class Device {
     required this.lastSeenAt,
     this.revokedAt,
     required this.createdAt,
+    this.locationLabel,
+    this.ipMasked,
+    this.firstAction,
+    this.osVersion,
+    this.timezone,
   });
 
   bool get isActive => revokedAt == null;
 
-  String get displayName => deviceName ?? 'Perangkat NUSARTA';
+  String get displayName {
+    final raw = deviceName ?? 'Perangkat NUSARTA';
+    if (locationLabel != null && locationLabel!.isNotEmpty) return raw;
+    final parts = raw.split(' • ');
+    return parts.first;
+  }
+
+  String get resolvedRegion {
+    if (locationLabel != null && locationLabel!.isNotEmpty) {
+      return locationLabel!;
+    }
+    final raw = deviceName ?? '';
+    final parts = raw.split(' • ');
+    if (parts.length >= 2) return parts.sublist(1).join(' • ');
+    if (timezone != null && timezone!.isNotEmpty) return 'Zona $timezone';
+    return 'Wilayah belum tercatat';
+  }
 
   factory Device.fromMap(Map<String, dynamic> map) => Device(
         id: map['id'] as String,
@@ -55,6 +81,11 @@ class Device {
             ? null
             : DateTime.tryParse(map['revoked_at'] as String),
         createdAt: DateTime.parse(map['created_at'] as String),
+        locationLabel: map['location_label'] as String?,
+        ipMasked: map['ip_masked'] as String?,
+        firstAction: map['first_action'] as String?,
+        osVersion: map['os_version'] as String?,
+        timezone: map['timezone'] as String?,
       );
 
   Map<String, dynamic> toMap() => {
