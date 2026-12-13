@@ -71,14 +71,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         await BiometricService.setEnabled(false);
         if (!mounted) return;
         setState(() => _biometricEnabled = false);
-        ref
-            .read(authControllerProvider)
-            .logSecurityEvent('biometric_disabled');
+        ref.read(authControllerProvider).logSecurityEvent('biometric_disabled');
       }
     } finally {
       if (mounted) setState(() => _biometricBusy = false);
     }
   }
+
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);

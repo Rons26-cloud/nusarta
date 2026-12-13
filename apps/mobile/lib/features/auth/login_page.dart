@@ -202,7 +202,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             OutlinedButton.icon(
               onPressed: _loading ? null : _signInWithBiometric,
               icon: const Icon(Icons.face_retouching_natural_rounded, size: 20),
-              label: const Text('Masuk dengan Biometrik (Wajah / Sidik Jari)'),
+              label: const Text(
+                'Masuk dengan Biometrik',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
               ),
