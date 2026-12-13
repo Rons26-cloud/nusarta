@@ -3,8 +3,22 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Eye, EyeOff, KeyRound, Loader2, RefreshCw, UserPlus } from "lucide-react";
 import {
+  AlertCircle,
+  CheckCircle2,
+  ChevronRight,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  Lock,
+  Mail,
+  RefreshCw,
+  User,
+} from "lucide-react";
+import {
+  AUTH_INPUT_CLASS,
+  AUTH_PRIMARY_BTN_CLASS,
   AuthShell,
   isDuplicateSignupResult,
   normalizeEmail,
@@ -183,31 +197,27 @@ export default function RegisterPage() {
     }
   }
 
-  const inputClass =
-    "w-full rounded-xl border border-white/15 bg-black/25 px-4 py-3 text-sm text-white placeholder:text-[#8AA598] outline-none transition-colors focus:border-nusa-gold";
+  const inputClass = AUTH_INPUT_CLASS;
 
   return (
     <AuthShell
-      title="Buat Akun NUSARTA"
-      subtitle="Daftar sekali — langsung masuk ke beranda menu di Web-APK maupun Android. Email hanya digunakan untuk pemulihan kata sandi atau reset PIN jika lupa."
-      footer={
-        <>
-          Sudah punya akun?{" "}
-          <Link href="/login" className="font-semibold text-nusa-goldlight hover:underline">
-            Masuk di sini
-          </Link>
-        </>
-      }
+      title="Buat Akun"
+      titleAccent="NUSARTA"
+      subtitle="Mulai kelola keuanganmu dengan lebih mudah, aman, dan terarah."
+      trustVariant={confirmationSent ? "otp" : "register"}
     >
       {confirmationSent ? (
-        <div className="space-y-4 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-5">
+        <div className="space-y-4 rounded-2xl border border-[#D4DDD8] bg-white p-5 shadow-xs">
           <div className="text-center">
-            <CheckCircle2 className="mx-auto h-10 w-10 text-[#7ADFA8]" />
-            <h2 className="mt-2 font-display text-lg font-bold text-white">Verifikasi Email Kamu</h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#CFE0D7]">
-              Kami telah mengirim verifikasi ke{" "}
-              <strong className="text-white">{normalizeEmail(email)}</strong>. Klik tautan di email
-              atau masukkan kode OTP 6 digit di bawah ini.
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#0B6E4F]/10 text-[#0B6E4F]">
+              <CheckCircle2 className="h-8 w-8" />
+            </div>
+            <h2 className="mt-3 font-display text-lg font-extrabold text-[#0B2B22]">
+              Masukkan Kode Verifikasi
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#526A61]">
+              Kami telah mengirimkan kode 6 digit ke email kamu{" "}
+              <strong className="text-[#0B2B22]">{normalizeEmail(email)}</strong>.
             </p>
           </div>
 
@@ -223,26 +233,26 @@ export default function RegisterPage() {
               className={`${inputClass} text-center font-display text-xl font-bold tracking-[0.4em]`}
             />
             {error && (
-              <p role="alert" className="rounded-xl bg-red-500/20 px-3 py-2 text-xs text-red-100">
+              <p role="alert" className="rounded-xl border border-[#F5C2C2] bg-[#FEF2F2] px-3 py-2 text-xs text-[#B91C1C]">
                 {error}
               </p>
             )}
             {resendInfo && (
-              <p className="rounded-xl bg-emerald-500/20 px-3 py-2 text-xs text-emerald-100">
+              <p className="rounded-xl border border-[#A7DFC3] bg-[#ECFDF5] px-3 py-2 text-xs text-[#065F46]">
                 {resendInfo}
               </p>
             )}
             <button
               type="submit"
               disabled={verifyingOtp || otpCode.length !== 6}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-nusa-gold px-4 py-2.5 text-sm font-semibold text-nusa-deepest hover:bg-nusa-goldlight disabled:opacity-50"
+              className={AUTH_PRIMARY_BTN_CLASS}
             >
               {verifyingOtp ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <KeyRound className="h-4 w-4" />
               )}
-              {verifyingOtp ? "Memverifikasi..." : "Verifikasi & Masuk"}
+              {verifyingOtp ? "Memverifikasi..." : "Verifikasi"}
             </button>
           </form>
 
@@ -251,55 +261,73 @@ export default function RegisterPage() {
               type="button"
               disabled={cooldown > 0 || resending}
               onClick={() => void handleResend()}
-              className="inline-flex items-center gap-1.5 font-medium text-nusa-goldlight hover:underline disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 font-semibold text-[#0B6E4F] hover:underline disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${resending ? "animate-spin" : ""}`} />
-              {cooldown > 0 ? `Kirim ulang (${cooldown}d)` : "Kirim ulang kode"}
+              {cooldown > 0 ? `Kirim Ulang (00:${String(cooldown).padStart(2, "0")})` : "Kirim Ulang"}
             </button>
-            <Link href="/login" className="text-[#CFE0D7] hover:text-white hover:underline">
+            <Link href="/login" className="font-medium text-[#526A61] hover:text-[#0B2B22] hover:underline">
               Ke halaman masuk
             </Link>
           </div>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
-            <label htmlFor="reg-name" className="mb-1.5 block text-xs font-medium text-[#CFE0D7]">
-              Nama Tampilan
+            <label htmlFor="reg-name" className="sr-only">
+              Nama Lengkap
             </label>
-            <input
-              id="reg-name"
-              type="text"
-              required
-              minLength={2}
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="Contoh: Rony Saputra"
-              className={inputClass}
-            />
+            <div className="relative">
+              <User
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4B635A]"
+              />
+              <input
+                id="reg-name"
+                type="text"
+                required
+                minLength={2}
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="Contoh: Rony Saputra"
+                className={`${inputClass} pl-10`}
+              />
+            </div>
+            <p className="mt-1 text-[11px] text-[#6E837A]">Masukkan nama lengkap kamu</p>
           </div>
 
           <div>
-            <label htmlFor="reg-email" className="mb-1.5 block text-xs font-medium text-[#CFE0D7]">
+            <label htmlFor="reg-email" className="sr-only">
               Email
             </label>
-            <input
-              id="reg-email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="nama@email.com"
-              className={inputClass}
-            />
+            <div className="relative">
+              <Mail
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4B635A]"
+              />
+              <input
+                id="reg-email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email"
+                className={`${inputClass} pl-10`}
+              />
+            </div>
+            <p className="mt-1 text-[11px] text-[#6E837A]">Masukkan email aktif kamu</p>
           </div>
 
           <div>
-            <label htmlFor="reg-password" className="mb-1.5 block text-xs font-medium text-[#CFE0D7]">
+            <label htmlFor="reg-password" className="sr-only">
               Kata Sandi (min. 6 karakter)
             </label>
             <div className="relative">
+              <Lock
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4B635A]"
+              />
               <input
                 id="reg-password"
                 type={showPassword ? "text" : "password"}
@@ -308,68 +336,87 @@ export default function RegisterPage() {
                 minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Buat kata sandi (min. 6 karakter)"
-                className={`${inputClass} pr-11`}
+                placeholder="Kata Sandi (min. 6 karakter)"
+                className={`${inputClass} pl-10 pr-11`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[#9EB8AC] hover:text-white"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[#5E746B] hover:text-[#0E241D]"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
+            <p className="mt-1 text-[11px] text-[#6E837A]">Buat kata sandi yang kuat</p>
           </div>
 
           <div>
-            <label htmlFor="reg-confirm" className="mb-1.5 block text-xs font-medium text-[#CFE0D7]">
+            <label htmlFor="reg-confirm" className="sr-only">
               Konfirmasi Kata Sandi
             </label>
-            <input
-              id="reg-confirm"
-              type={showPassword ? "text" : "password"}
-              autoComplete="new-password"
-              required
-              minLength={6}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Ulangi kata sandi"
-              className={inputClass}
-            />
+            <div className="relative">
+              <Lock
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4B635A]"
+              />
+              <input
+                id="reg-confirm"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                required
+                minLength={6}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Konfirmasi Kata Sandi"
+                className={`${inputClass} pl-10`}
+              />
+            </div>
+            <p className="mt-1 text-[11px] text-[#6E837A]">Masukkan ulang kata sandi kamu</p>
           </div>
 
           {error && (
             <p
               role="alert"
-              className="rounded-xl border border-red-400/40 bg-red-500/15 px-3.5 py-2.5 text-xs text-red-100"
+              className="flex items-start gap-2 rounded-xl border border-[#F5C2C2] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#B91C1C]"
             >
-              {error}
+              <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+              <span>{error}</span>
             </p>
           )}
 
           <button
             type="submit"
             disabled={loading || !configured}
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-nusa-gold px-5 py-3 text-sm font-semibold text-nusa-deepest transition-colors hover:bg-nusa-goldlight disabled:cursor-not-allowed disabled:opacity-50"
+            className={AUTH_PRIMARY_BTN_CLASS}
           >
-            {loading ? (
-              <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
-            ) : (
-              <UserPlus aria-hidden="true" className="h-4 w-4" />
-            )}
-            {loading ? "Mendaftarkan..." : "Daftar Sekarang"}
+            {loading ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : null}
+            <span>{loading ? "Mendaftarkan..." : "Daftar"}</span>
+            {!loading && <ChevronRight aria-hidden="true" className="h-4 w-4" />}
           </button>
 
           <GoogleAuthButton label="Daftar dengan Google" onError={setError} />
 
-          <p className="text-center text-[11px] leading-relaxed text-[#8AA598]">
+          <div className="flex items-center gap-3 pt-1">
+            <span className="h-px flex-1 bg-[#DCE5DF]" />
+            <span className="text-xs text-[#6C8278]">Sudah punya akun?</span>
+            <span className="h-px flex-1 bg-[#DCE5DF]" />
+          </div>
+
+          <Link
+            href="/login"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[#CBD6D0] bg-white px-5 py-2.5 text-sm font-bold text-[#0B6E4F] transition-colors hover:bg-[#F3F7F5]"
+          >
+            Masuk Sekarang
+          </Link>
+
+          <p className="text-center text-[11px] leading-relaxed text-[#6E837A]">
             Dengan mendaftar, kamu menyetujui{" "}
-            <Link href="/terms" className="text-[#CFE0D7] underline">
+            <Link href="/terms" className="font-medium text-[#0B6E4F] underline">
               Syarat &amp; Ketentuan
             </Link>{" "}
             serta{" "}
-            <Link href="/privacy" className="text-[#CFE0D7] underline">
+            <Link href="/privacy" className="font-medium text-[#0B6E4F] underline">
               Kebijakan Privasi
             </Link>{" "}
             NUSARTA.

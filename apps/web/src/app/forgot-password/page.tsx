@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, KeyRound, Loader2, Mail, RefreshCw } from "lucide-react";
 import {
+  AUTH_INPUT_CLASS,
+  AUTH_PRIMARY_BTN_CLASS,
   AuthShell,
   isUserNotFoundError,
   normalizeEmail,
@@ -133,33 +135,36 @@ export default function ForgotPasswordPage() {
     }
   }
 
-  const inputClass =
-    "w-full rounded-xl border border-white/15 bg-black/25 px-4 py-3 text-sm text-white placeholder:text-[#8AA598] outline-none transition-colors focus:border-nusa-gold";
+  const inputClass = AUTH_INPUT_CLASS;
 
   return (
     <AuthShell
-      title="Lupa Kata Sandi"
+      title="Lupa"
+      titleAccent="Kata Sandi"
+      trustVariant="otp"
       subtitle={
         sent
           ? "Masukkan kode OTP 6 digit dari email kamu atau klik tautan reset yang kami kirim untuk membuat kata sandi baru."
           : "Masukkan email akun NUSARTA-mu untuk menerima kode OTP 6 digit dan tautan pengaturan ulang kata sandi."
       }
       footer={
-        <Link href="/login" className="font-semibold text-nusa-goldlight hover:underline">
+        <Link href="/login" className="font-bold text-[#0B6E4F] hover:underline">
           Kembali ke halaman masuk
         </Link>
       }
     >
       {sent ? (
-        <div className="space-y-4 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-5">
+        <div className="space-y-4 rounded-2xl border border-[#D4DDD8] bg-white p-5 shadow-xs">
           <div className="text-center">
-            <CheckCircle2 className="mx-auto h-10 w-10 text-[#7ADFA8]" />
-            <h2 className="mt-2 font-display text-lg font-bold text-white">Cek Email Pemulihan</h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#CFE0D7]">
-              Jika <strong className="text-white">{email}</strong> terdaftar, kami telah mengirim{" "}
-              <strong className="text-white">kode OTP 6 digit</strong> dan{" "}
-              <strong className="text-white">tautan reset</strong>. Kamu bisa langsung memasukkan
-              kode di bawah ini atau mengklik tautan di email.
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#0B6E4F]/10 text-[#0B6E4F]">
+              <CheckCircle2 className="h-7 w-7" />
+            </div>
+            <h2 className="mt-2 font-display text-lg font-extrabold text-[#0B2B22]">
+              Masukkan Kode Verifikasi
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#526A61]">
+              Kami telah mengirimkan kode 6 digit &amp; tautan reset ke{" "}
+              <strong className="text-[#0B2B22]">{email}</strong>.
             </p>
           </div>
 
@@ -167,7 +172,7 @@ export default function ForgotPasswordPage() {
             <div>
               <label
                 htmlFor="recovery-otp"
-                className="mb-1.5 block text-center text-xs font-medium text-[#CFE0D7]"
+                className="mb-1.5 block text-center text-xs font-semibold text-[#526A61]"
               >
                 Kode OTP Pemulihan (6 Digit)
               </label>
@@ -187,13 +192,13 @@ export default function ForgotPasswordPage() {
             {error && (
               <p
                 role="alert"
-                className="rounded-xl border border-red-400/40 bg-red-500/20 px-3 py-2 text-xs text-red-100"
+                className="rounded-xl border border-[#F5C2C2] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#B91C1C]"
               >
                 {error}
               </p>
             )}
             {infoMessage && (
-              <p className="rounded-xl bg-emerald-500/20 px-3 py-2 text-xs text-emerald-100">
+              <p className="rounded-xl border border-[#A7DFC3] bg-[#ECFDF5] px-3 py-2 text-xs font-medium text-[#065F46]">
                 {infoMessage}
               </p>
             )}
@@ -201,26 +206,26 @@ export default function ForgotPasswordPage() {
             <button
               type="submit"
               disabled={verifyingOtp || otpCode.length !== 6}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-nusa-gold px-4 py-2.5 text-sm font-semibold text-nusa-deepest transition-colors hover:bg-nusa-goldlight disabled:cursor-not-allowed disabled:opacity-50"
+              className={AUTH_PRIMARY_BTN_CLASS}
             >
               {verifyingOtp ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <KeyRound className="h-4 w-4" />
               )}
-              {verifyingOtp ? "Memverifikasi..." : "Verifikasi & Isi Kata Sandi Baru"}
+              {verifyingOtp ? "Memverifikasi..." : "Verifikasi"}
             </button>
           </form>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E4EAE6] pt-3 text-xs">
             <button
               type="button"
               disabled={cooldown > 0 || resending}
               onClick={() => void handleResend()}
-              className="inline-flex items-center gap-1.5 font-medium text-nusa-goldlight hover:underline disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 font-semibold text-[#0B6E4F] hover:underline disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${resending ? "animate-spin" : ""}`} />
-              {cooldown > 0 ? `Kirim ulang (${cooldown}d)` : "Kirim ulang kode"}
+              {cooldown > 0 ? `Kirim Ulang (00:${String(cooldown).padStart(2, "0")})` : "Kirim Ulang"}
             </button>
             <button
               type="button"
@@ -230,7 +235,7 @@ export default function ForgotPasswordPage() {
                 setError(null);
                 setInfoMessage(null);
               }}
-              className="inline-flex items-center gap-1 text-[#CFE0D7] hover:text-white hover:underline"
+              className="inline-flex items-center gap-1 font-medium text-[#526A61] hover:text-[#0B2B22] hover:underline"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Ganti email
@@ -240,25 +245,31 @@ export default function ForgotPasswordPage() {
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="forgot-email" className="mb-1.5 block text-xs font-medium text-[#CFE0D7]">
+            <label htmlFor="forgot-email" className="mb-1.5 block text-xs font-semibold text-[#3E564E]">
               Email Terdaftar
             </label>
-            <input
-              id="forgot-email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="nama@email.com"
-              className={inputClass}
-            />
+            <div className="relative">
+              <Mail
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4B635A]"
+              />
+              <input
+                id="forgot-email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="nama@email.com"
+                className={`${inputClass} pl-10`}
+              />
+            </div>
           </div>
 
           {error && (
             <p
               role="alert"
-              className="rounded-xl border border-red-400/40 bg-red-500/15 px-3.5 py-2.5 text-xs text-red-100"
+              className="rounded-xl border border-[#F5C2C2] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#B91C1C]"
             >
               {error}
             </p>
@@ -267,7 +278,7 @@ export default function ForgotPasswordPage() {
           <button
             type="submit"
             disabled={loading || !configured}
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-nusa-gold px-5 py-3 text-sm font-semibold text-nusa-deepest transition-colors hover:bg-nusa-goldlight disabled:cursor-not-allowed disabled:opacity-50"
+            className={AUTH_PRIMARY_BTN_CLASS}
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
             {loading ? "Mengirim..." : "Kirim Kode & Tautan Reset"}

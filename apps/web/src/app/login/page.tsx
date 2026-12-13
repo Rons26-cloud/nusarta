@@ -3,8 +3,21 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Eye, EyeOff, KeyRound, Loader2, LogIn, RefreshCw } from "lucide-react";
 import {
+  AlertCircle,
+  CheckCircle2,
+  ChevronRight,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  Lock,
+  Mail,
+  RefreshCw,
+} from "lucide-react";
+import {
+  AUTH_INPUT_CLASS,
+  AUTH_PRIMARY_BTN_CLASS,
   AuthShell,
   isEmailNotConfirmedError,
   normalizeEmail,
@@ -157,52 +170,56 @@ export default function LoginPage() {
     }
   }
 
-  const inputClass =
-    "w-full rounded-xl border border-white/15 bg-black/25 px-4 py-3 text-sm text-white placeholder:text-[#8AA598] outline-none transition-colors focus:border-nusa-gold";
+  const inputClass = AUTH_INPUT_CLASS;
 
   return (
     <AuthShell
-      title="Masuk ke NUSARTA"
-      subtitle="Gunakan akun yang sama di Web-APK maupun aplikasi Android — seluruh data keuanganmu otomatis tersinkronisasi."
+      title="Selamat Datang"
+      titleAccent="Kembali"
+      subtitle="Masuk untuk melanjutkan mengelola keuanganmu."
+      trustVariant="login"
       footer={
         <>
           Belum punya akun?{" "}
-          <Link href="/register" className="font-semibold text-nusa-goldlight hover:underline">
-            Daftar gratis
+          <Link href="/register" className="font-bold text-[#0B6E4F] hover:underline">
+            Daftar
           </Link>
         </>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-3.5">
         <div>
-          <label htmlFor="login-email" className="mb-1.5 block text-xs font-medium text-[#CFE0D7]">
+          <label htmlFor="login-email" className="sr-only">
             Email
           </label>
-          <input
-            id="login-email"
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="nama@email.com"
-            className={inputClass}
-          />
+          <div className="relative">
+            <Mail
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4B635A]"
+            />
+            <input
+              id="login-email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Email"
+              className={`${inputClass} pl-10 ${error ? "border-[#D9383A] focus:border-[#D9383A]" : ""}`}
+            />
+          </div>
+          <p className="mt-1 text-[11px] text-[#6E837A]">Masukkan email kamu</p>
         </div>
 
         <div>
-          <div className="mb-1.5 flex items-center justify-between">
-            <label htmlFor="login-password" className="text-xs font-medium text-[#CFE0D7]">
-              Kata Sandi
-            </label>
-            <Link
-              href="/forgot-password"
-              className="text-xs font-medium text-nusa-goldlight hover:underline"
-            >
-              Lupa kata sandi?
-            </Link>
-          </div>
+          <label htmlFor="login-password" className="sr-only">
+            Kata Sandi
+          </label>
           <div className="relative">
+            <Lock
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4B635A]"
+            />
             <input
               id="login-password"
               type={showPassword ? "text" : "password"}
@@ -211,32 +228,42 @@ export default function LoginPage() {
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Masukkan kata sandi"
-              className={`${inputClass} pr-11`}
+              placeholder="Kata Sandi"
+              className={`${inputClass} pl-10 pr-11 ${error ? "border-[#D9383A] focus:border-[#D9383A]" : ""}`}
             />
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[#9EB8AC] hover:text-white"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[#5E746B] hover:text-[#0E241D]"
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
+          </div>
+          <div className="mt-1 flex items-center justify-between">
+            <p className="text-[11px] text-[#6E837A]">Masukkan kata sandi kamu</p>
+            <Link
+              href="/forgot-password"
+              className="text-xs font-semibold text-[#0B6E4F] hover:underline"
+            >
+              Lupa kata sandi?
+            </Link>
           </div>
         </div>
 
         {error && (
           <p
             role="alert"
-            className="rounded-xl border border-red-400/40 bg-red-500/15 px-3.5 py-2.5 text-xs text-red-100"
+            className="flex items-start gap-2 rounded-xl border border-[#F5C2C2] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#B91C1C]"
           >
-            {error}
+            <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+            <span>{error}</span>
           </p>
         )}
 
         {infoMessage && (
-          <p className="flex items-start gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3.5 py-2.5 text-xs text-emerald-100">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#7ADFA8]" />
+          <p className="flex items-start gap-2 rounded-xl border border-[#A7DFC3] bg-[#ECFDF5] px-3.5 py-2.5 text-xs font-medium text-[#065F46]">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#059669]" />
             <span>{infoMessage}</span>
           </p>
         )}
@@ -244,14 +271,13 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={loading || !configured}
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-nusa-gold px-5 py-3 text-sm font-semibold text-nusa-deepest transition-colors hover:bg-nusa-goldlight disabled:cursor-not-allowed disabled:opacity-50"
+          className={AUTH_PRIMARY_BTN_CLASS}
         >
           {loading ? (
             <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
-          ) : (
-            <LogIn aria-hidden="true" className="h-4 w-4" />
-          )}
-          {loading ? "Memproses..." : "Masuk"}
+          ) : null}
+          <span>{loading ? "Memproses..." : "Masuk"}</span>
+          {!loading && <ChevronRight aria-hidden="true" className="h-4 w-4" />}
         </button>
 
         <GoogleAuthButton label="Masuk dengan Google" onError={setError} />
@@ -260,9 +286,9 @@ export default function LoginPage() {
       {needsVerification && (
         <form
           onSubmit={handleVerifyOtp}
-          className="mt-5 space-y-3 rounded-2xl border border-nusa-gold/35 bg-black/25 p-4"
+          className="mt-5 space-y-3 rounded-2xl border border-[#D4DDD8] bg-white p-4 shadow-xs"
         >
-          <p className="text-xs font-semibold text-nusa-goldlight">
+          <p className="text-center text-xs font-bold text-[#0B2B22]">
             Verifikasi Email dengan Kode OTP 6 Digit
           </p>
           <input
@@ -271,27 +297,27 @@ export default function LoginPage() {
             maxLength={6}
             value={otpCode}
             onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            placeholder="Masukkan 6 digit kode OTP"
-            className={`${inputClass} text-center font-display text-base font-bold tracking-[0.35em]`}
+            placeholder="000000"
+            className={`${inputClass} text-center font-display text-lg font-bold tracking-[0.4em]`}
           />
           <div className="flex flex-wrap gap-2">
             <button
               type="submit"
               disabled={verifyingOtp || otpCode.length !== 6}
-              className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-nusa-gold px-4 py-2 text-xs font-semibold text-nusa-deepest hover:bg-nusa-goldlight disabled:opacity-50"
+              className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#06523C] px-4 py-2 text-xs font-bold text-white hover:bg-[#086A4D] disabled:opacity-50"
             >
               {verifyingOtp ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <KeyRound className="h-3.5 w-3.5" />
               )}
-              Verifikasi &amp; Masuk
+              Verifikasi
             </button>
             <button
               type="button"
               disabled={resending}
               onClick={() => void handleResendVerification()}
-              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-white/20 px-3 py-2 text-xs font-medium text-white hover:bg-white/10 disabled:opacity-50"
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-[#CBD6D0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0B6E4F] hover:bg-[#F3F7F5] disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${resending ? "animate-spin" : ""}`} />
               Kirim Ulang

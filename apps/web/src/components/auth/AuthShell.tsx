@@ -3,7 +3,14 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { AlertTriangle, ArrowLeft, ShieldCheck } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  BarChart3,
+  Leaf,
+  ShieldCheck,
+  Zap,
+} from "lucide-react";
 import { getSupabaseUrl, isSupabaseConfigured } from "@/lib/supabase";
 
 export interface AuthErrorLike {
@@ -136,21 +143,31 @@ export function translateAuthError(err: AuthErrorLike | string): string {
   return message || "Autentikasi belum berhasil. Silakan coba lagi.";
 }
 
+export const AUTH_INPUT_CLASS =
+  "w-full rounded-xl border border-[#D4DDD8] bg-white px-4 py-3 text-sm text-[#0E241D] placeholder:text-[#869991] outline-none transition-colors focus:border-[#0B6E4F] focus:ring-2 focus:ring-[#0B6E4F]/15";
+
+export const AUTH_PRIMARY_BTN_CLASS =
+  "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#06523C] px-5 py-3 text-sm font-bold text-white shadow-md shadow-[#06523C]/20 transition-colors hover:bg-[#086A4D] disabled:cursor-not-allowed disabled:opacity-50";
+
 export function AuthShell({
   title,
+  titleAccent,
   subtitle,
   children,
   footer,
+  trustVariant = "login",
 }: {
   title: string;
+  titleAccent?: string;
   subtitle: string;
   children: ReactNode;
   footer?: ReactNode;
+  trustVariant?: "login" | "register" | "otp";
 }) {
   const configured = isSupabaseConfigured();
 
   return (
-    <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-gradient-to-br from-nusa-deepest via-nusa-dark to-[#05291E] px-4 py-8 text-nusa-offwhite sm:px-6 lg:px-8">
+    <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-gradient-to-br from-[#031D16] via-[#063B2F] to-[#04241B] px-4 py-6 sm:px-6 lg:px-8">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-nusa-gold/15 blur-3xl"
@@ -163,77 +180,181 @@ export function AuthShell({
       <div className="relative mx-auto flex w-full max-w-6xl items-center justify-between">
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium text-[#CFE0D7] transition-colors hover:text-white"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-medium text-[#CFE0D7] transition-colors hover:text-white"
         >
           <ArrowLeft aria-hidden="true" className="h-4 w-4" />
           Kembali ke Beranda
         </Link>
-        <Link href="/download" className="text-sm font-medium text-nusa-goldlight hover:underline">
-          Download Android / Web-APK
+        <Link href="/download" className="text-sm font-semibold text-nusa-goldlight hover:underline">
+          Download APK Android
         </Link>
       </div>
 
-      <main className="relative mx-auto my-8 w-full max-w-md">
-        <div className="rounded-3xl border border-white/15 bg-[#07261C]/90 p-6 shadow-2xl shadow-black/40 backdrop-blur sm:p-8">
-          <div className="flex items-center gap-3">
-            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-2xl bg-white/10 p-1.5">
-              <Image
-                src="/nusarta02.webp"
-                alt="Logo NUSARTA"
-                fill
-                className="object-contain p-1"
-                sizes="44px"
-                priority
-              />
+      <main className="relative mx-auto my-5 w-full max-w-[430px]">
+        <div className="overflow-hidden rounded-[2rem] border border-[#D4DDD8]/25 bg-[#FAF8F2] text-[#0E241D] shadow-2xl shadow-black/45">
+          {/* Top Emerald Brand Header — matches Android APK exactly */}
+          <div className="relative bg-gradient-to-b from-[#032018] via-[#064534] to-[#0B5D45] px-6 pb-11 pt-5 text-center text-white">
+            <div className="flex items-center justify-between text-xs text-white/85">
+              <Link
+                href="/"
+                aria-label="Kembali"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-white/20"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Link>
+              <span className="font-display text-xs font-extrabold tracking-[0.22em] text-white/90">
+                NUSARTA
+              </span>
+              <span className="w-8" aria-hidden="true" />
             </div>
-            <div>
-              <p className="font-display text-lg font-black tracking-tight text-white">
-                NUS<span className="text-nusa-goldlight">A</span>RT
-                <span className="text-nusa-goldlight">A</span>
+
+            <div className="mx-auto mt-2 flex flex-col items-center">
+              <div className="relative h-16 w-16 drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)]">
+                <Image
+                  src="/nusarta02.webp"
+                  alt="Logo resmi NUSARTA"
+                  fill
+                  className="object-contain"
+                  sizes="64px"
+                  priority
+                />
+              </div>
+              <p className="mt-1.5 font-display text-xl font-black tracking-[0.18em] text-white">
+                NUSARTA
               </p>
-              <p className="text-xs text-[#9EB8AC]">1 Akun · Web-APK &amp; Android</p>
+              <p className="mt-0.5 text-xs font-medium text-[#F1D58B]">
+                Keuanganmu, Dalam Kendalimu.
+              </p>
             </div>
+
+            {/* Signature curved golden-cream wave matching APK */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 430 48"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute -bottom-px left-0 h-10 w-full"
+            >
+              <path
+                d="M0,18 C110,48 310,4 430,26 L430,48 L0,48 Z"
+                fill="#D4A63F"
+                fillOpacity="0.65"
+              />
+              <path
+                d="M0,26 C120,52 300,10 430,32 L430,48 L0,48 Z"
+                fill="#FAF8F2"
+              />
+            </svg>
           </div>
 
-          <h1 className="mt-6 font-display text-2xl font-bold tracking-tight text-white">
-            {title}
-          </h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-[#B7CBBF]">{subtitle}</p>
-
-          {!configured && (
-            <div
-              role="alert"
-              className="mt-5 rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-100"
-            >
-              <p className="flex items-center gap-2 font-semibold text-amber-200">
-                <AlertTriangle className="h-4 w-4 shrink-0" />
-                Kunci Supabase publik belum dikonfigurasi
-              </p>
-              <p className="mt-1.5 text-amber-100/90">
-                Setel environment variable <code className="rounded bg-black/30 px-1 py-0.5">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>{" "}
-                (untuk <code className="rounded bg-black/30 px-1 py-0.5">{getSupabaseUrl()}</code>) di Cloudflare Workers /{" "}
-                <code className="rounded bg-black/30 px-1 py-0.5">.env.local</code> lalu rebuild agar autentikasi &amp; database aktif.
+          {/* Warm-Ivory APK Form Body */}
+          <div className="px-6 pb-6 pt-3 sm:px-7">
+            <div className="text-center">
+              <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#0B2B22]">
+                {title}
+                {titleAccent && (
+                  <>
+                    {" "}
+                    <span className="text-[#0B6E4F]">{titleAccent}</span>
+                  </>
+                )}
+              </h1>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#526A61] sm:text-sm">
+                {subtitle}
               </p>
             </div>
-          )}
 
-          <div className="mt-6">{children}</div>
+            {!configured && (
+              <div
+                role="alert"
+                className="mt-4 rounded-2xl border border-amber-400/60 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-950"
+              >
+                <p className="flex items-center gap-2 font-semibold">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
+                  Kunci Supabase publik belum dikonfigurasi
+                </p>
+                <p className="mt-1 text-amber-900">
+                  Setel <code className="rounded bg-amber-200/60 px-1 py-0.5">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>{" "}
+                  untuk <code className="rounded bg-amber-200/60 px-1 py-0.5">{getSupabaseUrl()}</code>.
+                </p>
+              </div>
+            )}
 
-          {footer && (
-            <div className="mt-6 border-t border-white/10 pt-5 text-center text-sm text-[#B7CBBF]">
-              {footer}
-            </div>
-          )}
+            <div className="mt-5">{children}</div>
+
+            {footer && (
+              <div className="mt-5 text-center text-sm text-[#526A61]">{footer}</div>
+            )}
+
+            {/* Trust badges matching APK bottom strip */}
+            {trustVariant === "register" ? (
+              <p className="mt-5 flex items-center justify-center gap-1.5 text-xs font-medium text-[#526A61]">
+                <ShieldCheck aria-hidden="true" className="h-4 w-4 text-[#0B6E4F]" />
+                Data kamu aman dan terenkripsi
+              </p>
+            ) : trustVariant === "otp" ? (
+              <div className="mt-6 grid grid-cols-3 gap-2 border-t border-[#E4EAE6] pt-4 text-center">
+                <div className="flex flex-col items-center">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0B6E4F]/10 text-[#0B6E4F]">
+                    <ShieldCheck className="h-4 w-4" />
+                  </span>
+                  <span className="mt-1.5 text-[11px] font-bold text-[#0E241D]">Aman</span>
+                  <span className="text-[10px] text-[#5F756C]">Data terlindungi</span>
+                </div>
+                <div className="flex flex-col items-center">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0B6E4F]/10 text-[#0B6E4F]">
+                    <Zap className="h-4 w-4" />
+                  </span>
+                  <span className="mt-1.5 text-[11px] font-bold text-[#0E241D]">Mudah</span>
+                  <span className="text-[10px] text-[#5F756C]">Proses cepat</span>
+                </div>
+                <div className="flex flex-col items-center">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0B6E4F]/10 text-[#0B6E4F]">
+                    <Leaf className="h-4 w-4" />
+                  </span>
+                  <span className="mt-1.5 text-[11px] font-bold text-[#0E241D]">Terpercaya</span>
+                  <span className="text-[10px] text-[#5F756C]">Untuk masa depanmu</span>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-6 grid grid-cols-3 gap-2 border-t border-[#E4EAE6] pt-4 text-center">
+                <div className="flex flex-col items-center">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0B6E4F]/10 text-[#0B6E4F]">
+                    <ShieldCheck className="h-4 w-4" />
+                  </span>
+                  <span className="mt-1.5 text-[11px] font-semibold leading-tight text-[#3E564E]">
+                    Aman
+                    <br />
+                    Terenkripsi
+                  </span>
+                </div>
+                <div className="flex flex-col items-center">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0B6E4F]/10 text-[#0B6E4F]">
+                    <BarChart3 className="h-4 w-4" />
+                  </span>
+                  <span className="mt-1.5 text-[11px] font-semibold leading-tight text-[#3E564E]">
+                    Mudah
+                    <br />
+                    Dipantau
+                  </span>
+                </div>
+                <div className="flex flex-col items-center">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0B6E4F]/10 text-[#0B6E4F]">
+                    <Leaf className="h-4 w-4" />
+                  </span>
+                  <span className="mt-1.5 text-[11px] font-semibold leading-tight text-[#3E564E]">
+                    Untuk Masa
+                    <br />
+                    Depanmu
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
-
-        <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-xs text-[#9EB8AC]">
-          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-nusa-goldlight" />
-          Dilindungi Supabase Auth &amp; Row Level Security (RLS)
-        </p>
       </main>
 
       <footer className="relative text-center text-xs text-[#8AA598]">
-        © {new Date().getFullYear()} NUSARTA · 1 Server &amp; 1 Akun Lintas Perangkat.
+        © {new Date().getFullYear()} NUSARTA · 1 Akun Tersinkronisasi Web-APK &amp; Android.
       </footer>
     </div>
   );

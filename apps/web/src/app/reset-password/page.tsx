@@ -13,6 +13,8 @@ import {
   Mail,
 } from "lucide-react";
 import {
+  AUTH_INPUT_CLASS,
+  AUTH_PRIMARY_BTN_CLASS,
   AuthShell,
   parseRecoveryUrlState,
   translateAuthError,
@@ -197,40 +199,38 @@ export default function ResetPasswordPage() {
     }
   }
 
-  const inputClass =
-    "w-full rounded-xl border border-white/15 bg-black/25 px-4 py-3 text-sm text-white placeholder:text-[#8AA598] outline-none transition-colors focus:border-nusa-gold";
+  const inputClass = AUTH_INPUT_CLASS;
 
   return (
     <AuthShell
-      title="Atur Kata Sandi Baru"
+      title="Atur"
+      titleAccent="Kata Sandi Baru"
       subtitle="Buat kata sandi baru untuk akun NUSARTA-mu agar bisa masuk kembali di Web-APK maupun Android."
+      trustVariant="otp"
       footer={
-        <Link href="/login" className="font-semibold text-nusa-goldlight hover:underline">
+        <Link href="/login" className="font-bold text-[#0B6E4F] hover:underline">
           Kembali ke halaman masuk
         </Link>
       }
     >
       {status === "checking" && (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/10 bg-black/20 p-6 text-center">
-          <Loader2 className="h-8 w-8 animate-spin text-nusa-goldlight" />
-          <p className="text-sm font-medium text-white">Memverifikasi sesi pemulihan...</p>
-          <p className="text-xs text-[#9EB8AC]">Mohon tunggu sebentar.</p>
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#D4DDD8] bg-white p-6 text-center">
+          <Loader2 className="h-8 w-8 animate-spin text-[#0B6E4F]" />
+          <p className="text-sm font-bold text-[#0B2B22]">Memverifikasi sesi pemulihan...</p>
+          <p className="text-xs text-[#526A61]">Mohon tunggu sebentar.</p>
         </div>
       )}
 
       {status === "invalid" && (
-        <div className="space-y-4 rounded-2xl border border-amber-400/35 bg-amber-500/10 p-5 text-center">
-          <AlertTriangle className="mx-auto h-10 w-10 text-amber-300" />
+        <div className="space-y-4 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-center">
+          <AlertTriangle className="mx-auto h-10 w-10 text-amber-600" />
           <div>
-            <h2 className="font-display text-base font-bold text-white">
+            <h2 className="font-display text-base font-bold text-[#0B2B22]">
               Tautan atau Sesi Pemulihan Tidak Berlaku
             </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#CFE0D7]">{invalidReason}</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#526A61]">{invalidReason}</p>
           </div>
-          <Link
-            href="/forgot-password"
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-nusa-gold px-5 py-2.5 text-sm font-semibold text-nusa-deepest transition-colors hover:bg-nusa-goldlight"
-          >
+          <Link href="/forgot-password" className={AUTH_PRIMARY_BTN_CLASS}>
             <Mail className="h-4 w-4" />
             Minta Kode / Tautan Reset Baru
           </Link>
@@ -238,20 +238,19 @@ export default function ResetPasswordPage() {
       )}
 
       {status === "done" && (
-        <div className="space-y-4 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-5 text-center">
-          <CheckCircle2 className="mx-auto h-10 w-10 text-[#7ADFA8]" />
+        <div className="space-y-4 rounded-2xl border border-[#A7DFC3] bg-white p-5 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#0B6E4F]/10 text-[#0B6E4F]">
+            <CheckCircle2 className="h-8 w-8" />
+          </div>
           <div>
-            <h2 className="font-display text-base font-bold text-white">
-              Kata Sandi Berhasil Diperbarui
+            <h2 className="font-display text-base font-extrabold text-[#0B2B22]">
+              Kata Sandi Berhasil Diperbarui!
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-[#CFE0D7]">
+            <p className="mt-1 text-xs leading-relaxed text-[#526A61]">
               Mengalihkan ke halaman masuk agar kamu bisa login dengan kata sandi baru...
             </p>
           </div>
-          <Link
-            href="/login?reset=success"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-nusa-gold px-5 py-2.5 text-sm font-semibold text-nusa-deepest hover:bg-nusa-goldlight"
-          >
+          <Link href="/login?reset=success" className={AUTH_PRIMARY_BTN_CLASS}>
             Masuk Sekarang
           </Link>
         </div>
@@ -260,13 +259,13 @@ export default function ResetPasswordPage() {
       {status === "ready" && (
         <form onSubmit={handleSubmit} className="space-y-4">
           {accountEmail && (
-            <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-[#CFE0D7]">
-              Akun terverifikasi: <strong className="text-white">{accountEmail}</strong>
+            <div className="rounded-xl border border-[#A7DFC3] bg-[#ECFDF5] px-3.5 py-2.5 text-xs text-[#065F46]">
+              Akun terverifikasi: <strong className="font-bold">{accountEmail}</strong>
             </div>
           )}
 
           <div>
-            <label htmlFor="new-password" className="mb-1.5 block text-xs font-medium text-[#CFE0D7]">
+            <label htmlFor="new-password" className="mb-1.5 block text-xs font-semibold text-[#3E564E]">
               Kata Sandi Baru (min. 6 karakter)
             </label>
             <div className="relative">
@@ -285,7 +284,7 @@ export default function ResetPasswordPage() {
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[#9EB8AC] hover:text-white"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[#5E746B] hover:text-[#0E241D]"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -295,7 +294,7 @@ export default function ResetPasswordPage() {
           <div>
             <label
               htmlFor="confirm-new-password"
-              className="mb-1.5 block text-xs font-medium text-[#CFE0D7]"
+              className="mb-1.5 block text-xs font-semibold text-[#3E564E]"
             >
               Konfirmasi Kata Sandi Baru
             </label>
@@ -319,7 +318,7 @@ export default function ResetPasswordPage() {
                     ? "Sembunyikan konfirmasi kata sandi"
                     : "Tampilkan konfirmasi kata sandi"
                 }
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[#9EB8AC] hover:text-white"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[#5E746B] hover:text-[#0E241D]"
               >
                 {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -329,7 +328,7 @@ export default function ResetPasswordPage() {
           {error && (
             <p
               role="alert"
-              className="rounded-xl border border-red-400/40 bg-red-500/15 px-3.5 py-2.5 text-xs text-red-100"
+              className="rounded-xl border border-[#F5C2C2] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#B91C1C]"
             >
               {error}
             </p>
@@ -338,7 +337,7 @@ export default function ResetPasswordPage() {
           <button
             type="submit"
             disabled={loading || !configured}
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-nusa-gold px-5 py-3 text-sm font-semibold text-nusa-deepest transition-colors hover:bg-nusa-goldlight disabled:cursor-not-allowed disabled:opacity-50"
+            className={AUTH_PRIMARY_BTN_CLASS}
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
             {loading ? "Menyimpan..." : "Simpan Kata Sandi Baru"}

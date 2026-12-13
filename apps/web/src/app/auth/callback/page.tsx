@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2, AlertCircle } from "lucide-react";
-import { AuthShell, translateAuthError } from "@/components/auth/AuthShell";
+import { AUTH_PRIMARY_BTN_CLASS, AuthShell, translateAuthError } from "@/components/auth/AuthShell";
 import { getSupabaseClient } from "@/lib/supabase";
 import { ensureUserBootstrap } from "@/lib/finance-api";
 
@@ -74,10 +74,12 @@ export default function AuthCallbackPage() {
 
   return (
     <AuthShell
-      title="Menyelesaikan Masuk Google"
+      title="Masuk dengan"
+      titleAccent="Google"
       subtitle="Menyiapkan akun NUSARTA dan menyinkronkan data keuanganmu."
+      trustVariant="otp"
       footer={
-        <Link href="/login" className="font-semibold text-nusa-goldlight hover:underline">
+        <Link href="/login" className="font-bold text-[#0B6E4F] hover:underline">
           Kembali ke halaman masuk
         </Link>
       }
@@ -86,22 +88,19 @@ export default function AuthCallbackPage() {
         <div className="space-y-4">
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-xl border border-red-400/40 bg-red-500/15 p-4 text-xs text-red-100"
+            className="flex items-start gap-2.5 rounded-xl border border-[#F5C2C2] bg-[#FEF2F2] p-4 text-xs font-medium text-[#B91C1C]"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
             <span>{error}</span>
           </div>
-          <Link
-            href="/login"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-nusa-gold px-5 py-2.5 text-sm font-semibold text-nusa-deepest hover:bg-nusa-goldlight"
-          >
+          <Link href="/login" className={AUTH_PRIMARY_BTN_CLASS}>
             Coba Masuk Lagi
           </Link>
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center gap-3 py-8 text-center text-sm text-[#CFE0D7]">
-          <Loader2 className="h-7 w-7 animate-spin text-nusa-goldlight" />
-          <p>Memverifikasi akun Google...</p>
+        <div className="flex flex-col items-center justify-center gap-3 py-8 text-center text-sm text-[#526A61]">
+          <Loader2 className="h-7 w-7 animate-spin text-[#0B6E4F]" />
+          <p className="font-medium">Memverifikasi akun Google...</p>
         </div>
       )}
     </AuthShell>
