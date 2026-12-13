@@ -68,5 +68,9 @@ describe("unified auth logic helpers", () => {
     expect(translateAuthError({ code: "otp_expired" })).toContain("kedaluwarsa");
     expect(translateAuthError({ status: 429, message: "rate limit" })).toContain("Terlalu banyak");
     expect(translateAuthError({ status: 401, message: "unauthorized" })).toContain("Konfigurasi layanan akun");
+    expect(translateAuthError({ message: "JWT issued at future" })).toContain("Tanggal & Waktu Otomatis");
+    expect(translateAuthError({ message: "Unsupported provider: provider is not enabled" })).toContain(
+      "Login Google belum diaktifkan",
+    );
   });
 });

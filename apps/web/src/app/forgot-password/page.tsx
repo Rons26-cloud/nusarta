@@ -86,8 +86,8 @@ export default function ForgotPasswordPage() {
       return;
     }
     const token = otpCode.replace(/\D/g, "");
-    if (token.length !== 6) {
-      setError("Masukkan tepat 6 digit kode pemulihan dari email kamu.");
+    if (token.length < 6 || token.length > 8) {
+      setError("Masukkan 6 hingga 8 digit kode pemulihan dari email kamu.");
       return;
     }
 
@@ -174,18 +174,18 @@ export default function ForgotPasswordPage() {
                 htmlFor="recovery-otp"
                 className="mb-1.5 block text-center text-xs font-semibold text-[#526A61]"
               >
-                Kode OTP Pemulihan (6 Digit)
+                Kode OTP Pemulihan (6–8 Digit)
               </label>
               <input
                 id="recovery-otp"
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                maxLength={6}
+                maxLength={8}
                 value={otpCode}
-                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
                 placeholder="000000"
-                className={`${inputClass} text-center font-display text-xl font-bold tracking-[0.4em]`}
+                className={`${inputClass} text-center font-display text-xl font-bold tracking-[0.35em]`}
               />
             </div>
 
@@ -205,7 +205,7 @@ export default function ForgotPasswordPage() {
 
             <button
               type="submit"
-              disabled={verifyingOtp || otpCode.length !== 6}
+              disabled={verifyingOtp || otpCode.length < 6}
               className={AUTH_PRIMARY_BTN_CLASS}
             >
               {verifyingOtp ? (

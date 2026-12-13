@@ -40,6 +40,17 @@ String authErrorMessage(Object? error,
   final status = error is AuthException ? error.statusCode : null;
   // Only classify legacy backend messages; never display them to the user.
   final message = error is AuthException ? error.message.toLowerCase() : '';
+  if (message.contains('jwt issued at future') ||
+      message.contains('issued in the future') ||
+      message.contains('token used before issued')) {
+    return 'Jam perangkat tidak sinkron dengan server (JWT issued at future). '
+        'Aktifkan Tanggal & Waktu Otomatis di pengaturan HP, lalu coba lagi.';
+  }
+  if (message.contains('provider is not enabled') ||
+      message.contains('unsupported provider')) {
+    return 'Login Google belum diaktifkan di Supabase Dashboard '
+        '(Authentication → Providers → Google).';
+  }
   if (code == 'invalid_credentials' ||
       message.contains('invalid login credentials')) {
     return 'Email atau kata sandi salah.';

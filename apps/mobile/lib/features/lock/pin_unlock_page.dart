@@ -119,32 +119,106 @@ class _PinUnlockPageState extends ConsumerState<PinUnlockPage> {
   Future<void> _showForgotPin() async {
     final user = ref.read(currentUserProvider);
     final email = user?.email?.trim() ?? '';
-    final proceed = await showDialog<bool>(
+    final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Lupa PIN?'),
         content: Text(
           email.isEmpty
-              ? 'Reset PIN dilakukan dengan kode verifikasi yang dikirim ke '
-                  'email terdaftar untuk memastikan akun ini milikmu.'
-              : 'Reset PIN dilakukan dengan kode verifikasi yang kami kirim ke '
-                  'email terdaftar:\n\n$email',
+              ? 'Pilih cara verifikasi akun untuk menghapus PIN lama dan '
+                  'membuat PIN 6 digit baru.'
+              : 'Pilih cara verifikasi akun ($email) untuk menghapus PIN lama '
+                  'dan membuat PIN 6 digit baru.',
           textAlign: TextAlign.center,
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
+            onPressed: () => Navigator.pop(ctx),
             child: const Text('Batal'),
           ),
+          OutlinedButton(
+            onPressed: () => Navigator.pop(ctx, 'otp'),
+            child: const Text('Kode OTP Email'),
+          ),
           FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Lanjut'),
+            onPressed: () => Navigator.pop(ctx, 'password'),
+            child: const Text('Kata Sandi Akun'),
           ),
         ],
       ),
     );
-    if (proceed != true || !mounted) return;
+    if (choice == null || !mounted) return;
+    if (choice == 'password') {
+      await _startPasswordPinResetFlow();
+      return;
+    }
     await _startPinResetFlow();
+  }
+
+  Future<void> _startPasswordPinResetFlow() async {
+    final user = ref.read(currentUserProvider);
+    final email = user?.email?.trim() ?? '';
+    if (email.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Email akun tidak ditemukan. Silakan masuk ulang.'),
+        ));
+      }
+      return;
+    }
+    final pwdController = TextEditingController();
+    final password = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Verifikasi Kata Sandi'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Masukkan kata sandi akun $email untuk langsung membuat PIN '
+              '6 digit baru tanpa menunggu email.',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: pwdController,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Kata Sandi Akun',
+                prefixIcon: Icon(Icons.lock_outline),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, pwdController.text),
+            child: const Text('Verifikasi'),
+          ),
+        ],
+      ),
+    );
+    pwdController.dispose();
+    if (password == null || password.isEmpty || !mounted) return;
+    setState(() => _loading = true);
+    try {
+      await ref.read(authControllerProvider).signInWithEmail(email, password);
+      if (!mounted) return;
+      setState(() => _loading = false);
+      await _applyPinReset();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text(
+          'Kata sandi salah atau gagal terhubung. Coba lagi atau pakai OTP.',
+        ),
+      ));
+    }
   }
 
   Future<void> _startPinResetFlow() async {

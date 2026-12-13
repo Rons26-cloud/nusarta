@@ -87,6 +87,17 @@ export function translateAuthError(err: AuthErrorLike | string): string {
   const status = typeof err === "string" ? undefined : err.status;
   const lower = message.toLowerCase();
 
+  if (
+    lower.includes("jwt issued at future") ||
+    lower.includes("issued in the future") ||
+    lower.includes("token used before issued") ||
+    lower.includes("clock skew")
+  ) {
+    return "Jam perangkat kamu tidak sinkron dengan waktu server (JWT issued at future). Aktifkan Tanggal & Waktu Otomatis (Sync now) di HP/Laptop, lalu coba lagi.";
+  }
+  if (lower.includes("provider is not enabled") || lower.includes("unsupported provider")) {
+    return "Login Google belum diaktifkan di Supabase Dashboard (Authentication → Providers → Google).";
+  }
   if (status === 401 && !lower.includes("invalid login")) {
     return "Konfigurasi layanan akun tidak cocok. Muat ulang halaman atau hubungi dukungan.";
   }

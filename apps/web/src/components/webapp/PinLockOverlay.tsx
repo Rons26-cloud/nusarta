@@ -318,8 +318,8 @@ export function PinLockOverlay({
     setError(null);
     const cleanEmail = normalizeEmail(userEmail ?? "");
     const token = otpCode.replace(/\D/g, "");
-    if (!cleanEmail || token.length !== 6) {
-      setError("Masukkan tepat 6 digit kode OTP dari email kamu.");
+    if (!cleanEmail || token.length < 6 || token.length > 8) {
+      setError("Masukkan 6 hingga 8 digit kode OTP dari email kamu.");
       return;
     }
     const supabase = getSupabaseClient();
@@ -517,12 +517,12 @@ export function PinLockOverlay({
                       type="text"
                       inputMode="numeric"
                       autoComplete="one-time-code"
-                      maxLength={6}
+                      maxLength={8}
                       value={otpCode}
-                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
                       placeholder="000000"
-                      aria-label="Kode OTP reset PIN 6 digit"
-                      className={`${inputClass} text-center font-display text-lg font-bold tracking-[0.35em]`}
+                      aria-label="Kode OTP reset PIN 6 hingga 8 digit"
+                      className={`${inputClass} text-center font-display text-lg font-bold tracking-[0.3em]`}
                     />
                     {error && (
                       <p role="alert" className="rounded-xl bg-red-500/20 px-3 py-2 text-xs text-red-100">
@@ -531,7 +531,7 @@ export function PinLockOverlay({
                     )}
                     <button
                       type="submit"
-                      disabled={forgotLoading || otpCode.length !== 6}
+                      disabled={forgotLoading || otpCode.length < 6}
                       className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-nusa-gold px-4 py-2.5 text-xs font-semibold text-nusa-deepest hover:bg-nusa-goldlight disabled:opacity-50"
                     >
                       {forgotLoading ? (
