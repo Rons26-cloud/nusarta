@@ -69,6 +69,8 @@ describe("web cybersecurity hardening guards", () => {
 
   it("blocks SQLi, XSS, command-injection queries and offensive pentest scanners", () => {
     expect(isBlockedAttackQuery("?q=1%20UNION%20SELECT%20password%20FROM%20users")).toBe(true);
+    expect(isBlockedAttackQuery("?q=1+UNION+SELECT+password+FROM+users")).toBe(true);
+    expect(isBlockedAttackQuery("?q=1/**/UNION/**/SELECT/**/1")).toBe(true);
     expect(isBlockedAttackQuery("?next=<script>alert(1)</script>")).toBe(true);
     expect(isBlockedAttackQuery("?file=/etc/passwd")).toBe(true);
     expect(isBlockedAttackQuery("?code=abc123&type=recovery")).toBe(false);

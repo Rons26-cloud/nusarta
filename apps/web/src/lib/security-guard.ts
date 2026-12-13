@@ -45,12 +45,17 @@ const OFFENSIVE_SCANNER_UA =
 export function isBlockedAttackQuery(search: string): boolean {
   if (!search || search.length < 3) return false;
   let decoded = search;
-  try {
-    decoded = decodeURIComponent(search);
-  } catch {
-    decoded = search;
+  for (let i = 0; i < 2; i++) {
+    try {
+      const next = decodeURIComponent(decoded);
+      if (next === decoded) break;
+      decoded = next;
+    } catch {
+      break;
+    }
   }
-  return ATTACK_QUERY_PATTERNS.some((pattern) => pattern.test(decoded));
+  const normalized = decoded.replace(/\+/g, " ").replace(/\/\*[\s\S]*?\*\//g, " ");
+  return ATTACK_QUERY_PATTERNS.some((pattern) => pattern.test(normalized));
 }
 
 export function isBlockedScannerUserAgent(userAgent: string | null): boolean {
