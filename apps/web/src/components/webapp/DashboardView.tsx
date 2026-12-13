@@ -5,10 +5,12 @@ import {
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
+  BarChart3,
   Eye,
   EyeOff,
   Landmark,
   Lock,
+  PieChart,
   Plus,
   Star,
   Target,
@@ -142,88 +144,100 @@ export function DashboardView() {
         </div>
       )}
 
-      {/* Hero balance card + quick actions */}
+      {/* Hero balance card + APK-matched Pemasukan/Pengeluaran strip & 4 quick action buttons */}
       <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
-        <div className="relative overflow-hidden rounded-3xl border border-nusa-gold/25 bg-gradient-to-br from-nusa-deepest via-nusa-dark to-[#063426] p-6 text-white shadow-lg sm:p-7">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-nusa-gold/15 blur-3xl"
-          />
-          <div className="relative">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-medium uppercase tracking-wider text-[#B7CBBF]">
-                Total Saldo Aktif ({activeAccounts.length} akun)
+        <div className="space-y-4">
+          <div className="relative overflow-hidden rounded-3xl border border-nusa-gold/25 bg-gradient-to-br from-[#042A21] via-[#063E30] to-[#085742] p-6 text-white shadow-lg sm:p-7">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-nusa-gold/15 blur-3xl"
+            />
+            <div className="relative">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold tracking-wide text-nusa-goldlight">
+                  Total Saldo ({activeAccounts.length} akun aktif)
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setHideBalance(!hideBalance)}
+                  aria-label={hideBalance ? "Tampilkan saldo" : "Sembunyikan saldo"}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-[#CFE0D7] transition-colors hover:bg-white/20 hover:text-white"
+                >
+                  {hideBalance ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              <p className="mt-1.5 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+                {masked(formatIdr(totalBalance))}
               </p>
-              <button
-                type="button"
-                onClick={() => setHideBalance(!hideBalance)}
-                aria-label={hideBalance ? "Tampilkan saldo" : "Sembunyikan saldo"}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-[#CFE0D7] transition-colors hover:bg-white/20 hover:text-white"
-              >
-                {hideBalance ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-            <p className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">
-              {masked(formatIdr(totalBalance))}
-            </p>
-
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <div className="rounded-2xl bg-black/25 px-3.5 py-3">
-                <p className="flex items-center gap-1 text-[11px] text-[#B7CBBF]">
-                  <ArrowDownLeft className="h-3.5 w-3.5 text-[#7ADFA8]" />
-                  Pemasukan Bulan Ini
-                </p>
-                <p className="mt-1 text-sm font-semibold text-[#7ADFA8] sm:text-base">
-                  {masked(formatCompactIdr(monthIncome))}
-                </p>
-              </div>
-              <div className="rounded-2xl bg-black/25 px-3.5 py-3">
-                <p className="flex items-center gap-1 text-[11px] text-[#B7CBBF]">
-                  <ArrowUpRight className="h-3.5 w-3.5 text-[#FF9B94]" />
-                  Pengeluaran Bulan Ini
-                </p>
-                <p className="mt-1 text-sm font-semibold text-[#FF9B94] sm:text-base">
-                  {masked(formatCompactIdr(monthExpense))}
-                </p>
-              </div>
-              <div className="col-span-2 rounded-2xl bg-black/25 px-3.5 py-3 sm:col-span-1">
-                <p className="text-[11px] text-[#B7CBBF]">Selisih Bersih</p>
-                <p
-                  className={`mt-1 text-sm font-semibold sm:text-base ${
+              <p className="mt-1 text-xs text-[#B7CBBF]">
+                Selisih bulan ini:{" "}
+                <strong
+                  className={
                     monthIncome - monthExpense >= 0 ? "text-nusa-goldlight" : "text-[#FF9B94]"
-                  }`}
+                  }
                 >
                   {masked(formatCompactIdr(monthIncome - monthExpense))}
-                </p>
-              </div>
+                </strong>
+              </p>
             </div>
+          </div>
 
-            <div className="mt-5 flex flex-wrap gap-2.5">
-              <button
-                type="button"
-                onClick={() => openAddTransaction("expense")}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-nusa-gold px-4 py-2 text-xs font-semibold text-nusa-deepest transition-colors hover:bg-nusa-goldlight sm:text-sm"
-              >
-                <Plus className="h-4 w-4" />
-                Catat Pengeluaran
-              </button>
-              <button
-                type="button"
-                onClick={() => openAddTransaction("income")}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 sm:text-sm"
-              >
-                <ArrowDownLeft className="h-4 w-4 text-[#7ADFA8]" />
-                Catat Pemasukan
-              </button>
-              <button
-                type="button"
-                onClick={() => openAddTransaction("transfer")}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 sm:text-sm"
-              >
-                <ArrowLeftRight className="h-4 w-4 text-nusa-goldlight" />
-                Pindah Saldo
-              </button>
+          {/* Pemasukan | Pengeluaran strip matching Android APK */}
+          <div className="grid grid-cols-2 divide-x divide-border rounded-2xl border border-border bg-card shadow-xs">
+            <div className="px-4 py-3.5">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <ArrowDownLeft className="h-3.5 w-3.5 text-positive" />
+                Pemasukan
+              </p>
+              <p className="mt-1 font-display text-base font-extrabold text-positive sm:text-lg">
+                {masked(formatIdr(monthIncome))}
+              </p>
             </div>
+            <div className="px-4 py-3.5">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <ArrowUpRight className="h-3.5 w-3.5 text-negative" />
+                Pengeluaran
+              </p>
+              <p className="mt-1 font-display text-base font-extrabold text-negative sm:text-lg">
+                {masked(formatIdr(monthExpense))}
+              </p>
+            </div>
+          </div>
+
+          {/* 4 Quick Action Tiles matching Android APK (Tambah | Transfer | Budget | Laporan) */}
+          <div className="grid grid-cols-4 gap-2.5">
+            <button
+              type="button"
+              onClick={() => openAddTransaction("expense")}
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#064A37] px-2 py-3 text-white shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-[#085E46]"
+            >
+              <Plus className="h-5 w-5 text-nusa-goldlight" />
+              <span className="text-[11px] font-semibold">Tambah</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openAddTransaction("transfer")}
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#064A37] px-2 py-3 text-white shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-[#085E46]"
+            >
+              <ArrowLeftRight className="h-5 w-5 text-nusa-goldlight" />
+              <span className="text-[11px] font-semibold">Transfer</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("budgets")}
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#064A37] px-2 py-3 text-white shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-[#085E46]"
+            >
+              <PieChart className="h-5 w-5 text-nusa-goldlight" />
+              <span className="text-[11px] font-semibold">Budget</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("reports")}
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#064A37] px-2 py-3 text-white shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-[#085E46]"
+            >
+              <BarChart3 className="h-5 w-5 text-nusa-goldlight" />
+              <span className="text-[11px] font-semibold">Laporan</span>
+            </button>
           </div>
         </div>
 

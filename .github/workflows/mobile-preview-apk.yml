@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       release_version:
-        description: 'Version label to publish to Testing channel (e.g. v2.2.0)'
+        description: 'Version label to publish to Testing channel (e.g. v2.2.1)'
         required: false
-        default: 'v2.2.0'
+        default: 'v2.2.1'
       publish_release:
         description: 'Publish as GitHub Prerelease (visible live on /download)'
         required: false

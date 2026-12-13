@@ -166,8 +166,18 @@ export function AppShell() {
     user.email?.split("@")[0] ||
     "Pengguna NUSARTA";
 
+  const hour = new Date().getHours();
+  const timeGreeting =
+    hour < 11
+      ? "Selamat pagi!"
+      : hour < 15
+        ? "Selamat siang!"
+        : hour < 18
+          ? "Selamat sore!"
+          : "Selamat malam!";
+
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
+    <div className="flex min-h-screen bg-[#F7F4EC] text-foreground dark:bg-background">
       {/* Desktop Sidebar */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-nusa-deepest text-nusa-offwhite lg:flex">
         <div className="flex h-20 items-center gap-3 border-b border-white/10 px-6">
@@ -232,78 +242,95 @@ export function AppShell() {
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col pb-20 lg:pb-0">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-card/90 px-4 backdrop-blur sm:h-20 sm:px-6 lg:px-8">
-          <div className="min-w-0">
-            <p className="text-xs text-muted-foreground">Halo, {displayName}</p>
-            <h1 className="truncate font-display text-lg font-bold text-foreground sm:text-xl">
-              {TAB_TITLES[activeTab]}
-            </h1>
-          </div>
+        <header className="sticky top-0 z-30 border-b border-nusa-gold/20 bg-gradient-to-r from-[#042A21] via-[#063E30] to-[#08523F] px-4 py-3 text-white shadow-md sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-white/10 p-1 lg:hidden">
+                <Image
+                  src="/nusarta02.webp"
+                  alt="NUSARTA"
+                  fill
+                  className="object-contain p-0.5"
+                  sizes="40px"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate font-display text-base font-extrabold tracking-tight text-white sm:text-lg">
+                  {activeTab === "dashboard" ? `Halo, ${displayName}` : TAB_TITLES[activeTab]}
+                </p>
+                <p className="truncate text-[11px] text-[#CFE0D7] sm:text-xs">
+                  {activeTab === "dashboard"
+                    ? `${timeGreeting} Keuangan yang baik, dimulai hari ini.`
+                    : `NUSARTA · Keuanganmu, Dalam Kendalimu`}
+                </p>
+              </div>
+            </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            {pinConfigured && (
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              {pinConfigured && (
+                <button
+                  type="button"
+                  onClick={lockNow}
+                  aria-label="Kunci aplikasi sekarang"
+                  title="Kunci dengan PIN"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#E5F2EB] transition-colors hover:bg-white/20 hover:text-white"
+                >
+                  <Lock className="h-4 w-4" />
+                </button>
+              )}
+
               <button
                 type="button"
-                onClick={lockNow}
-                aria-label="Kunci aplikasi sekarang"
-                title="Kunci dengan PIN"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                onClick={() => void refresh()}
+                disabled={refreshing}
+                aria-label="Segarkan data"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#E5F2EB] transition-colors hover:bg-white/20 hover:text-white disabled:opacity-50"
               >
-                <Lock className="h-4 w-4" />
+                <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
               </button>
-            )}
 
-            <button
-              type="button"
-              onClick={() => void refresh()}
-              disabled={refreshing}
-              aria-label="Segarkan data"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
-            >
-              <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
-            </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("settings")}
+                aria-label="Notifikasi"
+                className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#E5F2EB] transition-colors hover:bg-white/20 hover:text-white"
+              >
+                <Bell className="h-4 w-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-nusa-gold px-1 text-[10px] font-bold text-nusa-deepest">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab("settings")}
-              aria-label="Notifikasi"
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <Bell className="h-4 w-4" />
-              {unreadCount > 0 && (
-                <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-nusa-gold px-1 text-[10px] font-bold text-nusa-deepest">
-                  {unreadCount}
-                </span>
-              )}
-            </button>
+              <button
+                type="button"
+                aria-label="Ganti tema"
+                disabled={!mounted}
+                onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#E5F2EB] transition-colors hover:bg-white/20 hover:text-white"
+              >
+                {mounted && resolvedTheme === "dark" ? (
+                  <Sun className="h-4 w-4" />
+                ) : (
+                  <Moon className="h-4 w-4" />
+                )}
+              </button>
 
-            <button
-              type="button"
-              aria-label="Ganti tema"
-              disabled={!mounted}
-              onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              {mounted && resolvedTheme === "dark" ? (
-                <Sun className="h-4 w-4" />
-              ) : (
-                <Moon className="h-4 w-4" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => openAddTransaction("expense")}
-              className="hidden min-h-10 items-center gap-1.5 rounded-xl bg-nusa-gold px-4 py-2 text-xs font-semibold text-nusa-deepest transition-colors hover:bg-nusa-goldlight sm:inline-flex sm:text-sm"
-            >
-              <Plus className="h-4 w-4" />
-              Catat Transaksi
-            </button>
+              <button
+                type="button"
+                onClick={() => openAddTransaction("expense")}
+                className="hidden min-h-9 items-center gap-1.5 rounded-xl bg-nusa-gold px-4 py-2 text-xs font-bold text-nusa-deepest transition-colors hover:bg-nusa-goldlight sm:inline-flex"
+              >
+                <Plus className="h-4 w-4" />
+                Catat
+              </button>
+            </div>
           </div>
         </header>
 
         {/* Mobile quick tab switcher for all modules */}
-        <div className="flex gap-1.5 overflow-x-auto border-b border-border bg-card px-4 py-2 lg:hidden">
+        <div className="flex gap-1.5 overflow-x-auto border-b border-border/70 bg-white/90 px-4 py-2 dark:bg-card lg:hidden">
           {NAV_ITEMS.map((item) => {
             const active = activeTab === item.id;
             return (
@@ -313,8 +340,8 @@ export function AppShell() {
                 onClick={() => setActiveTab(item.id)}
                 className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   active
-                    ? "bg-nusa-gold text-nusa-deepest"
-                    : "bg-muted text-muted-foreground hover:text-foreground"
+                    ? "bg-[#06523C] text-white shadow-xs"
+                    : "bg-[#EFECE4] text-[#4E635A] hover:text-foreground dark:bg-muted dark:text-muted-foreground"
                 }`}
               >
                 {item.label}
@@ -346,15 +373,18 @@ export function AppShell() {
         </main>
       </div>
 
-      {/* Mobile Bottom Nav */}
+      {/* Mobile Bottom Nav matching Android APK (Beranda | Transaksi | Akun | Laporan | Lainnya) */}
       <nav
         aria-label="Navigasi bawah mobile"
-        className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-border bg-card/95 px-2 py-2 backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border/80 bg-white/95 px-1.5 py-2 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur dark:bg-card/95 lg:hidden"
       >
         {(
           [
             { id: "dashboard", label: "Beranda", icon: Home },
-            { id: "accounts", label: "Akun", icon: Landmark },
+            { id: "transactions", label: "Transaksi", icon: ArrowLeftRight },
+            { id: "accounts", label: "Akun", icon: Wallet },
+            { id: "reports", label: "Laporan", icon: BarChart3 },
+            { id: "settings", label: "Lainnya", icon: Settings },
           ] as const
         ).map((item) => {
           const Icon = item.icon;
@@ -364,44 +394,20 @@ export function AppShell() {
               key={item.id}
               type="button"
               onClick={() => setActiveTab(item.id)}
-              className={`flex flex-col items-center gap-0.5 rounded-xl px-3 py-1 text-[11px] font-medium ${
-                active ? "text-brand" : "text-muted-foreground"
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1 text-[11px] font-semibold transition-colors ${
+                active
+                  ? "text-[#06523C] dark:text-[#86DDB0]"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <Icon className="h-5 w-5" />
-              {item.label}
-            </button>
-          );
-        })}
-
-        <button
-          type="button"
-          onClick={() => openAddTransaction("expense")}
-          aria-label="Catat transaksi baru"
-          className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-nusa-gold text-nusa-deepest shadow-lg"
-        >
-          <Plus className="h-6 w-6" />
-        </button>
-
-        {(
-          [
-            { id: "transactions", label: "Transaksi", icon: Wallet },
-            { id: "security", label: "Keamanan", icon: ShieldCheck },
-          ] as const
-        ).map((item) => {
-          const Icon = item.icon;
-          const active = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveTab(item.id)}
-              className={`flex flex-col items-center gap-0.5 rounded-xl px-3 py-1 text-[11px] font-medium ${
-                active ? "text-brand" : "text-muted-foreground"
-              }`}
-            >
-              <Icon className="h-5 w-5" />
-              {item.label}
+              <span
+                className={`inline-flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
+                  active ? "bg-[#06523C]/12 dark:bg-[#86DDB0]/15" : ""
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+              </span>
+              <span className="truncate">{item.label}</span>
             </button>
           );
         })}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -11,7 +12,6 @@ import {
   HelpCircle,
   KeyRound,
   Loader2,
-  Lock,
   LogOut,
   Mail,
   RefreshCw,
@@ -379,9 +379,21 @@ export function PinLockOverlay({
       aria-labelledby="pin-lock-title"
       className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-nusa-deepest/95 p-4 text-white backdrop-blur-md"
     >
-      <div className="my-auto w-full max-w-sm rounded-3xl border border-white/15 bg-[#07261C] p-6 text-center shadow-2xl sm:p-7">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-nusa-gold/15 text-nusa-goldlight">
-          {mode === "forgot" ? <KeyRound className="h-6 w-6" /> : <Lock className="h-6 w-6" />}
+      <div className="my-auto w-full max-w-sm rounded-3xl border border-nusa-gold/25 bg-gradient-to-b from-[#063529] via-[#052B21] to-[#042119] p-6 text-center shadow-2xl sm:p-7">
+        <div className="mx-auto flex flex-col items-center">
+          <div className="relative h-14 w-14">
+            <Image
+              src="/nusarta02.webp"
+              alt="NUSARTA"
+              fill
+              className="object-contain"
+              sizes="56px"
+            />
+          </div>
+          <p className="mt-1 font-display text-sm font-black tracking-[0.2em] text-nusa-goldlight">
+            NUSARTA
+          </p>
+          <p className="text-[11px] text-[#B7CBBF]">Keuanganmu, Dalam Kendalimu.</p>
         </div>
         <h2 id="pin-lock-title" className="mt-4 font-display text-xl font-bold text-white">
           {heading}
