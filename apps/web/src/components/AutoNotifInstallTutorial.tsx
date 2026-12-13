@@ -36,7 +36,7 @@ export const AUTO_NOTIF_TUTORIAL_STEPS: InstallTutorialStep[] = [
     shortLabel: "1. Buka Play Protect",
     title: "Buka Google Play Store → Foto Profil → Play Protect",
     badge: "Langkah 1 dari 6",
-    image: "/tutorials/auto-notif-step-1.jpg?v=rony",
+    image: "/tutorials/auto-notif-step-1.jpg?v=official-brand",
     narration:
       "Langkah pertama, buka Google Play Store di HP Android kamu, ketuk foto profil di pojok kanan atas, lalu pilih menu Play Protect.",
     bullets: [
@@ -51,7 +51,7 @@ export const AUTO_NOTIF_TUTORIAL_STEPS: InstallTutorialStep[] = [
     shortLabel: "2. Matikan Sementara",
     title: "Ketuk Pengaturan (⚙️) & Matikan Sementara Play Protect",
     badge: "Langkah 2 dari 6",
-    image: "/tutorials/auto-notif-step-2.jpg",
+    image: "/tutorials/auto-notif-step-2.jpg?v=official-brand",
     narration:
       "Langkah kedua, ketuk ikon gerigi pengaturan di pojok kanan atas Play Protect, lalu matikan sementara opsi Pindai aplikasi dengan Play Protect dan pilih Nonaktifkan.",
     bullets: [
@@ -66,7 +66,7 @@ export const AUTO_NOTIF_TUTORIAL_STEPS: InstallTutorialStep[] = [
     shortLabel: "3. Instal APK v2.2.1",
     title: "Instal NUSARTA.apk (v2.2.1) dari Folder Unduhan",
     badge: "Langkah 3 dari 6",
-    image: "/tutorials/auto-notif-step-3.jpg?v=official",
+    image: "/tutorials/auto-notif-step-3.jpg?v=official-brand",
     narration:
       "Langkah ketiga, buka file NUSARTA titik APK versi 2 titik 2 titik 1 dari folder unduhan, lalu ketuk tombol Instal dan tunggu sampai selesai.",
     bullets: [
@@ -81,7 +81,7 @@ export const AUTO_NOTIF_TUTORIAL_STEPS: InstallTutorialStep[] = [
     shortLabel: "4. Izin di NUSARTA",
     title: "Buka NUSARTA & Ketuk “Izinkan Sekarang”",
     badge: "Langkah 4 dari 6",
-    image: "/tutorials/auto-notif-step-4.jpg",
+    image: "/tutorials/auto-notif-step-4.jpg?v=official-brand",
     narration:
       "Langkah keempat, buka aplikasi NUSARTA. Saat muncul jendela Izinkan Catat Otomatis Bank, ketuk tombol Izinkan Sekarang untuk membuka menu Akses Notifikasi.",
     bullets: [
@@ -96,7 +96,7 @@ export const AUTO_NOTIF_TUTORIAL_STEPS: InstallTutorialStep[] = [
     shortLabel: "5. Android 13–16",
     title: "Khusus Android 13–16: Izinkan Setelan yang Dibatasi",
     badge: "Langkah 5 dari 6 · Khusus Android 13–16",
-    image: "/tutorials/auto-notif-step-5.jpg?v=official",
+    image: "/tutorials/auto-notif-step-5.jpg?v=official-brand",
     narration:
       "Langkah kelima, khusus untuk Android 13 sampai 16, jika tombol izin notifikasi berwarna abu-abu, buka Pengaturan HP, pilih Aplikasi, pilih NUSARTA, ketuk titik tiga di pojok kanan atas, lalu pilih Izinkan setelan yang dibatasi.",
     bullets: [
@@ -111,7 +111,7 @@ export const AUTO_NOTIF_TUTORIAL_STEPS: InstallTutorialStep[] = [
     shortLabel: "6. Aktif & Selesai",
     title: "Aktifkan Akses Notifikasi & Nyalakan Kembali Play Protect",
     badge: "Langkah 6 dari 6 · Selesai!",
-    image: "/tutorials/auto-notif-step-6.jpg?v=official",
+    image: "/tutorials/auto-notif-step-6.jpg?v=official-brand",
     narration:
       "Langkah terakhir, kembali ke Akses Notifikasi lalu aktifkan NUSARTA Auto-Catat Notifikasi Bank. Setelah aktif, Play Protect boleh dinyalakan kembali di Google Play Store. Sekarang setiap transaksi bank dan e-wallet langsung tercatat otomatis!",
     bullets: [
@@ -270,13 +270,13 @@ export function AutoNotifInstallTutorial() {
               type="button"
               onClick={handleTogglePlay}
               aria-label={playing ? "Jeda video tutorial" : "Putar video tutorial"}
-              className="group relative block aspect-[9/16] w-full overflow-hidden bg-[#04241B] text-left"
+              className="group relative block aspect-[9/17] w-full overflow-hidden bg-[#04241B] text-left"
             >
               <img
                 key={current.image}
                 src={current.image}
                 alt={`Tutorial ${current.title}`}
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.01]"
+                className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.01]"
               />
 
               {/* Subtle center play overlay when paused */}
@@ -447,12 +447,12 @@ export function AutoNotifInstallTutorial() {
                         : "border-white/15 bg-black/25 hover:border-white/35"
                     }`}
                   >
-                    <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#04241B]">
+                    <div className="relative aspect-[9/17] w-full overflow-hidden bg-[#04241B]">
                       <img
                         src={item.image}
                         alt={item.shortLabel}
                         loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
                       />
                       <span
                         className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
