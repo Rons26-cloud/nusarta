@@ -24,6 +24,11 @@ import {
   translateAuthError,
 } from "@/components/auth/AuthShell";
 import { ensureUserBootstrap } from "@/lib/finance-api";
+import {
+  clearFailedLoginAttempts,
+  getLoginLockoutRemainingSeconds,
+  recordFailedLoginAttempt,
+} from "@/lib/security-guard";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import { GoogleAuthButton } from "@/components/GoogleAuthButton";
 
@@ -39,7 +44,21 @@ export default function LoginPage() {
   const [verifyingOtp, setVerifyingOtp] = useState(false);
   const [resending, setResending] = useState(false);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
+  const [lockSeconds, setLockSeconds] = useState(0);
   const configured = isSupabaseConfigured();
+
+  useEffect(() => {
+    setLockSeconds(getLoginLockoutRemainingSeconds());
+  }, []);
+
+  useEffect(() => {
+    if (lockSeconds <= 0) return;
+    const timer = setInterval(() => {
+      const rem = getLoginLockoutRemainingSeconds();
+      setLockSeconds(rem);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [lockSeconds]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -69,6 +88,13 @@ export default function LoginPage() {
     setInfoMessage(null);
     setNeedsVerification(false);
 
+    const remLock = getLoginLockoutRemainingSeconds();
+    if (remLock > 0) {
+      setLockSeconds(remLock);
+      setError(`Terlalu banyak percobaan login gagal. Coba lagi dalam ${remLock} detik.`);
+      return;
+    }
+
     const supabase = getSupabaseClient();
     if (!supabase) {
       setError("Koneksi Supabase belum dikonfigurasi.");
@@ -88,9 +114,21 @@ export default function LoginPage() {
         password,
       });
       if (signInError) {
-        setError(translateAuthError(signInError));
         if (isEmailNotConfirmedError(signInError)) {
+          setError(translateAuthError(signInError));
           setNeedsVerification(true);
+          return;
+        }
+        const attempt = recordFailedLoginAttempt();
+        if (attempt.lockoutSeconds > 0) {
+          setLockSeconds(attempt.lockoutSeconds);
+          setError(
+            `Terlalu banyak percobaan login gagal. Akses ditunda ${attempt.lockoutSeconds} detik untuk keamanan akunmu.`,
+          );
+        } else {
+          setError(
+            `${translateAuthError(signInError)} (Sisa percobaan sebelum jeda keamanan: ${attempt.remainingAttempts})`,
+          );
         }
         return;
       }
@@ -98,6 +136,7 @@ export default function LoginPage() {
         setError("Sesi login belum tersedia. Silakan coba lagi.");
         return;
       }
+      clearFailedLoginAttempts();
       await ensureUserBootstrap(supabase, data.user);
       router.replace("/app");
     } catch {
@@ -270,14 +309,20 @@ export default function LoginPage() {
 
         <button
           type="submit"
-          disabled={loading || !configured}
+          disabled={loading || !configured || lockSeconds > 0}
           className={AUTH_PRIMARY_BTN_CLASS}
         >
           {loading ? (
             <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
           ) : null}
-          <span>{loading ? "Memproses..." : "Masuk"}</span>
-          {!loading && <ChevronRight aria-hidden="true" className="h-4 w-4" />}
+          <span>
+            {loading
+              ? "Memproses..."
+              : lockSeconds > 0
+                ? `Tunggu ${lockSeconds} detik...`
+                : "Masuk"}
+          </span>
+          {!loading && lockSeconds === 0 && <ChevronRight aria-hidden="true" className="h-4 w-4" />}
         </button>
 
         <GoogleAuthButton label="Masuk dengan Google" onError={setError} />

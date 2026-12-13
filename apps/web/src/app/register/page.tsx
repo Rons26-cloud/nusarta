@@ -25,6 +25,7 @@ import {
   translateAuthError,
 } from "@/components/auth/AuthShell";
 import { ensureUserBootstrap } from "@/lib/finance-api";
+import { evaluatePasswordSecurity } from "@/lib/security-guard";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import { GoogleAuthButton } from "@/components/GoogleAuthButton";
 
@@ -69,8 +70,9 @@ export default function RegisterPage() {
       setError("Masukkan nama tampilan minimal 2 karakter.");
       return;
     }
-    if (password.length < 6) {
-      setError("Kata sandi minimal 6 karakter.");
+    const pwdCheck = evaluatePasswordSecurity(password);
+    if (!pwdCheck.ok) {
+      setError(pwdCheck.reason ?? "Kata sandi belum cukup kuat.");
       return;
     }
     if (password !== confirmPassword) {
@@ -333,10 +335,10 @@ export default function RegisterPage() {
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
                 required
-                minLength={6}
+                minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Kata Sandi (min. 6 karakter)"
+                placeholder="Kata Sandi (min. 8 karakter, huruf & angka)"
                 className={`${inputClass} pl-10 pr-11`}
               />
               <button
@@ -348,7 +350,9 @@ export default function RegisterPage() {
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
-            <p className="mt-1 text-[11px] text-[#6E837A]">Buat kata sandi yang kuat</p>
+            <p className="mt-1 text-[11px] text-[#6E837A]">
+              Minimal 8 karakter dengan kombinasi huruf &amp; angka (hindari kata sandi umum)
+            </p>
           </div>
 
           <div>

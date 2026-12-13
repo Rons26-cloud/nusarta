@@ -10,6 +10,7 @@ import {
   Upload,
 } from "lucide-react";
 import { formatDateId, formatIdr, importTransactionsBatch } from "@/lib/finance-api";
+import { sanitizeCsvCell } from "@/lib/security-guard";
 import { parseCsvTransactions, type ParsedCsvRow } from "@/lib/smart-categorizer";
 import { getSupabaseClient } from "@/lib/supabase";
 import { useWorkspace } from "./WorkspaceContext";
@@ -48,9 +49,18 @@ export function SmartImportView() {
       setRows([]);
       return;
     }
+    const MAX_IMPORT_ROWS = 500;
+    const bounded = parsed.slice(0, MAX_IMPORT_ROWS);
+    if (parsed.length > MAX_IMPORT_ROWS) {
+      setError(
+        `File berisi ${parsed.length} baris. Demi keamanan dan kestabilan, hanya ${MAX_IMPORT_ROWS} baris pertama yang dimuat per sesi.`,
+      );
+    }
     setRows(
-      parsed.map((r) => ({
+      bounded.map((r) => ({
         ...r,
+        title: sanitizeCsvCell(r.title, 120),
+        note: sanitizeCsvCell(r.note, 200),
         selected: true,
         categoryId: r.suggestedCategoryId ?? "",
       })),
@@ -60,6 +70,12 @@ export function SmartImportView() {
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    const MAX_CSV_BYTES = 2 * 1024 * 1024;
+    if (file.size > MAX_CSV_BYTES) {
+      setError("Ukuran file CSV melebihi batas keamanan 2 MB.");
+      e.target.value = "";
+      return;
+    }
     const text = await file.text();
     loadCsvText(text);
     e.target.value = "";

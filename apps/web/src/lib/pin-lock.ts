@@ -2,6 +2,7 @@ const KEY_PREFIX = "nusarta.security.v1.";
 const PIN_HASH_KEY = `${KEY_PREFIX}pin_hash`;
 const PIN_SALT_KEY = `${KEY_PREFIX}pin_salt`;
 const PIN_FAILS_KEY = `${KEY_PREFIX}pin_fails`;
+const PIN_STRIKES_KEY = `${KEY_PREFIX}pin_strikes`;
 const PIN_LOCK_UNTIL_KEY = `${KEY_PREFIX}pin_lock_until`;
 const AUTO_LOCK_MIN_KEY = `${KEY_PREFIX}auto_lock_minutes`;
 const LAST_ACTIVE_KEY = `${KEY_PREFIX}last_active`;
@@ -10,7 +11,7 @@ const PIN_OWNER_KEY = `${KEY_PREFIX}pin_owner`;
 const DEVICE_ID_KEY = "nusarta.device_id";
 
 const MAX_ATTEMPTS = 5;
-const LOCKOUT_MS = 60_000;
+const LOCKOUT_LADDER_MS = [60_000, 180_000, 600_000, 1_800_000];
 const PBKDF2_ITERATIONS = 100_000;
 
 function safeStorage(): Storage | null {
@@ -93,6 +94,7 @@ export async function setupPin(pin: string): Promise<void> {
   store.setItem(PIN_SALT_KEY, saltB64);
   store.setItem(PIN_HASH_KEY, hashB64);
   store.removeItem(PIN_FAILS_KEY);
+  store.removeItem(PIN_STRIKES_KEY);
   store.removeItem(PIN_LOCK_UNTIL_KEY);
   touchActivity();
 }
@@ -103,6 +105,7 @@ export function clearPinAndSecurity(): void {
   store.removeItem(PIN_HASH_KEY);
   store.removeItem(PIN_SALT_KEY);
   store.removeItem(PIN_FAILS_KEY);
+  store.removeItem(PIN_STRIKES_KEY);
   store.removeItem(PIN_LOCK_UNTIL_KEY);
   store.removeItem(BIO_CRED_KEY);
   store.removeItem(PIN_OWNER_KEY);
@@ -154,6 +157,7 @@ export async function verifyPin(
   const candidate = await hashPin(pin, salt);
   if (constantTimeEqual(candidate, expected)) {
     store.removeItem(PIN_FAILS_KEY);
+    store.removeItem(PIN_STRIKES_KEY);
     store.removeItem(PIN_LOCK_UNTIL_KEY);
     touchActivity();
     return { ok: true, remainingAttempts: MAX_ATTEMPTS, lockoutSeconds: 0 };
@@ -161,9 +165,12 @@ export async function verifyPin(
 
   const fails = Number(store.getItem(PIN_FAILS_KEY) ?? "0") + 1;
   if (fails >= MAX_ATTEMPTS) {
+    const strikes = Number(store.getItem(PIN_STRIKES_KEY) ?? "0");
+    const lockoutMs = LOCKOUT_LADDER_MS[Math.min(strikes, LOCKOUT_LADDER_MS.length - 1)];
     store.setItem(PIN_FAILS_KEY, "0");
-    store.setItem(PIN_LOCK_UNTIL_KEY, String(Date.now() + LOCKOUT_MS));
-    return { ok: false, remainingAttempts: 0, lockoutSeconds: Math.ceil(LOCKOUT_MS / 1000) };
+    store.setItem(PIN_STRIKES_KEY, String(strikes + 1));
+    store.setItem(PIN_LOCK_UNTIL_KEY, String(Date.now() + lockoutMs));
+    return { ok: false, remainingAttempts: 0, lockoutSeconds: Math.ceil(lockoutMs / 1000) };
   }
 
   store.setItem(PIN_FAILS_KEY, String(fails));

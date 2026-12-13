@@ -1,0 +1,64 @@
+import { NextResponse, type NextRequest } from "next/server";
+import {
+  isAllowedWebMethod,
+  isBlockedProbePath,
+  isBlockedSecurityHeader,
+} from "@/lib/security-guard";
+
+const SENSITIVE_NO_INDEX_PREFIXES = [
+  "/app",
+  "/auth",
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+];
+
+const MAX_QUERY_LENGTH = 2048;
+
+export function middleware(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+
+  // 1. Block non-standard / write HTTP methods against static & SSR web routes.
+  if (!isAllowedWebMethod(request.method)) {
+    return new NextResponse("Method Not Allowed", {
+      status: 405,
+      headers: { Allow: "GET, HEAD, OPTIONS" },
+    });
+  }
+
+  // 2. Reject RSC Server Action probes and middleware-subrequest spoofing headers.
+  if (isBlockedSecurityHeader((name) => request.headers.get(name))) {
+    return new NextResponse("Forbidden", { status: 403 });
+  }
+
+  // 3. Reject oversized query strings (DoS / reflection probe protection).
+  if (search.length > MAX_QUERY_LENGTH) {
+    return new NextResponse("URI Too Long", { status: 414 });
+  }
+
+  // 4. Instantly reject automated exploit scanner probes (.env, .git, wp-login, *.php, ..).
+  if (isBlockedProbePath(pathname)) {
+    return new NextResponse("Not Found", {
+      status: 404,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+
+  const response = NextResponse.next();
+
+  // 5. Prevent search indexing and proxy caching of auth/app pages.
+  if (SENSITIVE_NO_INDEX_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+    response.headers.set("Cache-Control", "private, no-store, max-age=0, must-revalidate");
+    response.headers.set("Pragma", "no-cache");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  }
+
+  return response;
+}
+
+export const config = {
+  matcher: [
+    "/((?!_next/static|_next/image|favicon\\.ico|robots\\.txt|sitemap\\.xml).*)",
+  ],
+};
