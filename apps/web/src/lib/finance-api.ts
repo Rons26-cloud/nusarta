@@ -297,6 +297,7 @@ export async function fetchWorkspaceData(
     is_primary: Boolean(row.is_primary),
     connection_type: (row.connection_type as string) || "manual",
     connection_status: (row.connection_status as string) || "manual",
+    last_synced_at: (row.last_synced_at as string | null) ?? null,
     created_at: row.created_at as string,
     updated_at: row.updated_at as string,
   }));
@@ -521,6 +522,42 @@ export async function updateAccount(
     .eq("id", accountId)
     .eq("user_id", userId);
   if (error) throw new Error(error.message);
+}
+
+/**
+ * Reconciles an account's stored balance with a real-time balance reported
+ * by a bank or e-wallet notification ("Saldo akhir Rp X"), adjusting
+ * opening_balance by the delta so the Supabase ledger stays consistent.
+ */
+export async function calibrateAccountBalance(
+  client: SupabaseClient,
+  userId: string,
+  accountId: string,
+  targetBalance: number,
+): Promise<void> {
+  if (!Number.isFinite(targetBalance) || targetBalance < 0) return;
+  const { data: row, error: fetchError } = await client
+    .from("accounts")
+    .select("balance, opening_balance")
+    .eq("id", accountId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (fetchError || !row) return;
+  const currentBal = toNumber(row.balance);
+  const openingBal = toNumber(row.opening_balance ?? row.balance);
+  const delta = targetBalance - currentBal;
+  const payload: Record<string, unknown> = {
+    last_synced_at: new Date().toISOString(),
+  };
+  if (Math.abs(delta) >= 1) {
+    payload.opening_balance = openingBal + delta;
+    payload.balance = targetBalance;
+  }
+  await client
+    .from("accounts")
+    .update(payload)
+    .eq("id", accountId)
+    .eq("user_id", userId);
 }
 
 export async function deleteAccount(

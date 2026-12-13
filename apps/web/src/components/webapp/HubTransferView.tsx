@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import {
+  calibrateAccountBalance,
   createTransaction,
   createTransferRecipient,
   deleteTransferRecipient,
@@ -26,6 +27,7 @@ import {
 } from "@/lib/finance-api";
 import { parseBankNotificationText } from "@/lib/smart-categorizer";
 import { getSupabaseClient } from "@/lib/supabase";
+import { InstitutionBadge } from "./InstitutionBadge";
 import { useWorkspace } from "./WorkspaceContext";
 
 export function HubTransferView() {
@@ -145,10 +147,15 @@ export function HubTransferView() {
         title: parsedNotif.title,
         note: `Auto-Catat Notifikasi (${parsedNotif.institution})`,
       });
+      if (parsedNotif.detectedBalance !== null) {
+        await calibrateAccountBalance(client, user.id, chosenAcc, parsedNotif.detectedBalance);
+      }
       await refresh();
       setNotifText("");
       setNotifMsg(
-        `${parsedNotif.kind === "income" ? "Pemasukan" : "Pengeluaran"} ${formatIdr(parsedNotif.amount)} berhasil dicatat & saldo otomatis diperbarui!`,
+        parsedNotif.detectedBalance !== null
+          ? `${parsedNotif.kind === "income" ? "Pemasukan" : "Pengeluaran"} ${formatIdr(parsedNotif.amount)} dicatat & saldo otomatis dikalibrasi ke ${formatIdr(parsedNotif.detectedBalance)}!`
+          : `${parsedNotif.kind === "income" ? "Pemasukan" : "Pengeluaran"} ${formatIdr(parsedNotif.amount)} berhasil dicatat & saldo otomatis diperbarui!`,
       );
     } catch (err) {
       setNotifMsg(err instanceof Error ? err.message : "Gagal menyimpan transaksi.");
@@ -238,17 +245,20 @@ export function HubTransferView() {
           <div className="rounded-2xl border border-white/15 bg-black/25 p-3.5 text-xs">
             {parsedNotif ? (
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                      parsedNotif.kind === "income"
-                        ? "bg-emerald-500/20 text-[#7ADFA8]"
-                        : "bg-red-500/20 text-[#FF9B94]"
-                    }`}
-                  >
-                    {parsedNotif.kind === "income" ? "Pemasukan" : "Pengeluaran"} ·{" "}
-                    {parsedNotif.institution}
-                  </span>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <InstitutionBadge name={parsedNotif.institution} size="sm" />
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                        parsedNotif.kind === "income"
+                          ? "bg-emerald-500/20 text-[#7ADFA8]"
+                          : "bg-red-500/20 text-[#FF9B94]"
+                      }`}
+                    >
+                      {parsedNotif.kind === "income" ? "Pemasukan" : "Pengeluaran"} ·{" "}
+                      {parsedNotif.institution}
+                    </span>
+                  </div>
                   <span className="font-display text-base font-bold text-white">
                     {formatIdr(parsedNotif.amount)}
                   </span>

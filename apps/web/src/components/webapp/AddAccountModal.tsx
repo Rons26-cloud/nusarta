@@ -5,6 +5,7 @@ import { Loader2, X } from "lucide-react";
 import { createAccount } from "@/lib/finance-api";
 import type { AccountType } from "@/lib/finance-types";
 import { getSupabaseClient } from "@/lib/supabase";
+import { INSTITUTION_PRESETS, InstitutionBadge } from "./InstitutionBadge";
 import { useWorkspace } from "./WorkspaceContext";
 
 const ACCOUNT_TYPES: Array<{ value: AccountType; label: string }> = [
@@ -78,7 +79,7 @@ export function AddAccountModal() {
       aria-labelledby="add-account-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
     >
-      <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-2xl">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl border border-border bg-card p-6 shadow-2xl">
         <div className="flex items-center justify-between gap-3">
           <h2 id="add-account-title" className="font-display text-lg font-bold text-foreground">
             Tambah Akun Keuangan
@@ -94,6 +95,43 @@ export function AddAccountModal() {
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <div>
+            <span className="mb-1.5 block text-xs font-medium text-muted-foreground">
+              Pilih Cepat Bank &amp; E-Wallet
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {INSTITUTION_PRESETS.slice(0, 10).map((preset) => (
+                <button
+                  key={preset.code}
+                  type="button"
+                  onClick={() => {
+                    setType(preset.type);
+                    setName(preset.name);
+                    const matched = data.institutions.find(
+                      (i) =>
+                        i.code.toUpperCase() === preset.code ||
+                        i.name.toLowerCase().includes(preset.name.toLowerCase()),
+                    );
+                    setInstitutionId(matched?.id ?? "");
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                    name.toLowerCase() === preset.name.toLowerCase()
+                      ? "border-brand bg-nusa-primary/15 text-brand"
+                      : "border-border bg-background text-foreground hover:border-brand/50"
+                  }`}
+                >
+                  <InstitutionBadge
+                    name={preset.name}
+                    type={preset.type}
+                    institutionCode={preset.code}
+                    size="sm"
+                  />
+                  <span>{preset.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div>
             <span className="mb-1.5 block text-xs font-medium text-muted-foreground">
               Jenis Akun

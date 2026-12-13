@@ -306,19 +306,31 @@ export interface ParsedBankNotif {
 }
 
 const BANK_KEYWORDS: Array<{ name: string; keys: string[] }> = [
+  { name: "blu by BCA", keys: ["blu by bca", "blubca"] },
   { name: "BCA", keys: ["bca", "mybca", "m-bca", "flazz"] },
   { name: "Mandiri", keys: ["mandiri", "livin"] },
   { name: "BRI", keys: ["bri", "brimo"] },
   { name: "BNI", keys: ["bni", "wondr"] },
   { name: "BSI", keys: ["bsi", "byond"] },
-  { name: "SeaBank", keys: ["seabank"] },
+  { name: "SeaBank", keys: ["seabank", "sea bank"] },
   { name: "Bank Jago", keys: ["jago"] },
   { name: "CIMB Niaga", keys: ["cimb", "octo"] },
+  { name: "Jenius", keys: ["jenius", "btpn"] },
+  { name: "HSBC", keys: ["hsbc"] },
+  { name: "Maybank", keys: ["maybank"] },
+  { name: "Permata", keys: ["permata"] },
+  { name: "Danamon", keys: ["danamon"] },
+  { name: "OCBC", keys: ["ocbc"] },
+  { name: "BTN", keys: ["btn"] },
+  { name: "Allo Bank", keys: ["allo"] },
   { name: "GoPay", keys: ["gopay", "gojek"] },
   { name: "OVO", keys: ["ovo"] },
   { name: "DANA", keys: ["dana"] },
   { name: "ShopeePay", keys: ["shopeepay", "shopee"] },
-  { name: "LinkAja", keys: ["linkaja"] },
+  { name: "LinkAja", keys: ["linkaja", "link aja"] },
+  { name: "DOKU", keys: ["doku"] },
+  { name: "AstraPay", keys: ["astrapay"] },
+  { name: "Flip", keys: ["flip"] },
 ];
 
 const INCOME_NOTIF_HINTS = [

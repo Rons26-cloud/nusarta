@@ -8,9 +8,11 @@ import '../../core/security/secure_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/labels.dart';
 import '../../data/models/account.dart';
+import '../../data/models/institution.dart';
 import '../../data/repositories/balance_repository.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/finance_providers.dart';
+import '../../widgets/account_brand_badge.dart';
 import '../../widgets/cash_flow_chart.dart';
 import '../../widgets/finance_load_state.dart';
 import '../../widgets/finance_overview.dart';
@@ -199,6 +201,18 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                                 if (active.isEmpty) {
                                   return const Text('Belum ada akun keuangan.');
                                 }
+                                final institutions = ref
+                                        .watch(institutionsProvider)
+                                        .valueOrNull ??
+                                    const <Institution>[];
+                                Institution? instFor(Account a) {
+                                  if (a.institutionId == null) return null;
+                                  for (final i in institutions) {
+                                    if (i.id == a.institutionId) return i;
+                                  }
+                                  return null;
+                                }
+
                                 return Column(
                                   children: [
                                     for (final account in active)
@@ -207,21 +221,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                                             vertical: 7),
                                         child: Row(
                                           children: [
-                                            CircleAvatar(
-                                              backgroundColor: AppColors.primary
-                                                  .withAlpha(22),
-                                              child: Icon(
-                                                account.type == AccountType.bank
-                                                    ? Icons
-                                                        .account_balance_outlined
-                                                    : account.type ==
-                                                            AccountType.ewallet
-                                                        ? Icons
-                                                            .phone_android_outlined
-                                                        : Icons
-                                                            .payments_outlined,
-                                                color: AppColors.brandEmerald,
-                                              ),
+                                            AccountBrandBadge(
+                                              account: account,
+                                              institution: instFor(account),
+                                              size: 40,
+                                              borderRadius: 11,
                                             ),
                                             const SizedBox(width: 10),
                                             Expanded(

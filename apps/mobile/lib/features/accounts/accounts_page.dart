@@ -12,10 +12,10 @@ import '../../data/models/institution.dart';
 import '../../data/models/transaction.dart';
 import '../../data/repositories/balance_repository.dart';
 import '../../providers/finance_providers.dart';
+import '../../widgets/account_brand_badge.dart';
 import '../../widgets/account_status_badge.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/finance_load_state.dart';
-import '../../widgets/institution_logo.dart';
 import '../../widgets/transaction_tile.dart';
 import '../dashboard/connected_accounts_section.dart';
 import 'add_account_sheet.dart';
@@ -239,13 +239,6 @@ class _AccountTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final typeIcon = switch (account.type) {
-      AccountType.cash => Icons.payments_outlined,
-      AccountType.bank => Icons.account_balance_outlined,
-      AccountType.ewallet => Icons.phone_android,
-      AccountType.custom => Icons.category_outlined,
-    };
-
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Card(
@@ -259,16 +252,11 @@ class _AccountTile extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                if (institution != null)
-                  InstitutionLogo(
-                      code: institution!.code,
-                      name: institution!.name,
-                      size: 40)
-                else
-                  CircleAvatar(
-                      radius: 22,
-                      backgroundColor: AppColors.primary.withAlpha(26),
-                      child: Icon(typeIcon, color: AppColors.brandEmerald)),
+                AccountBrandBadge(
+                  account: account,
+                  institution: institution,
+                  size: 44,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -453,13 +441,6 @@ class _AccountDetailsSheetState extends ConsumerState<_AccountDetailsSheet> {
             .where((t) => t.accountId == account.id)
             .toList();
 
-    final icon = switch (account.type) {
-      AccountType.cash => Icons.payments_outlined,
-      AccountType.bank => Icons.account_balance_outlined,
-      AccountType.ewallet => Icons.phone_android,
-      AccountType.custom => Icons.category_outlined,
-    };
-
     final institutionName = institution?.name ??
         (account.type == AccountType.cash ? 'Kas / Tunai' : '—');
     final lastSynced = account.lastSyncedAt == null
@@ -482,10 +463,11 @@ class _AccountDetailsSheetState extends ConsumerState<_AccountDetailsSheet> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      CircleAvatar(
-                        radius: 24,
-                        backgroundColor: AppColors.primary.withAlpha(26),
-                        child: Icon(icon, color: AppColors.brandEmerald),
+                      AccountBrandBadge(
+                        account: account,
+                        institution: institution,
+                        size: 48,
+                        borderRadius: 14,
                       ),
                       const SizedBox(width: 12),
                       Expanded(

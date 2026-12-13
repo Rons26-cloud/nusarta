@@ -213,6 +213,34 @@ class BankNotificationAutoSync {
           // Best-effort cloud sync when v2 SQL migration is applied.
         }
 
+        // If the bank/e-wallet notification explicitly reports the real
+        // remaining balance ("Saldo akhir Rp X"), reconcile the account's
+        // balance automatically so NUSARTA reflects the live bank balance.
+        if (item.detectedBalance != null && item.detectedBalance! >= 0) {
+          try {
+            final row = await SupabaseConfig.client
+                .from('accounts')
+                .select('balance, opening_balance')
+                .eq('id', target.id)
+                .maybeSingle();
+            if (row != null) {
+              final currentBal = (row['balance'] as num?)?.toDouble() ?? 0;
+              final openingBal =
+                  (row['opening_balance'] as num?)?.toDouble() ?? 0;
+              final delta = item.detectedBalance! - currentBal;
+              if (delta.abs() >= 1) {
+                await SupabaseConfig.client.from('accounts').update({
+                  'opening_balance': openingBal + delta,
+                  'balance': item.detectedBalance,
+                  'last_synced_at': DateTime.now().toIso8601String(),
+                }).eq('id', target.id);
+              }
+            }
+          } catch (_) {
+            // Keep ledger balance if direct reconciliation is restricted.
+          }
+        }
+
         recorded.add(
           AutoRecordedNotifEntry(
             institution: item.institution,

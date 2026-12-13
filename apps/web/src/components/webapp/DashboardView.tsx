@@ -15,6 +15,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { formatCompactIdr, formatDateId, formatIdr } from "@/lib/finance-api";
+import { InstitutionBadge } from "./InstitutionBadge";
 import { useWorkspace } from "./WorkspaceContext";
 
 export function DashboardView() {
@@ -46,6 +47,10 @@ export function DashboardView() {
   const categoryMap = useMemo(
     () => new Map(data.categories.map((c) => [c.id, c])),
     [data.categories],
+  );
+  const institutionMap = useMemo(
+    () => new Map(data.institutions.map((i) => [i.id, i])),
+    [data.institutions],
   );
 
   const { monthIncome, monthExpense, monthlySeries } = useMemo(() => {
@@ -317,28 +322,40 @@ export function DashboardView() {
           </div>
         ) : (
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {activeAccounts.slice(0, 4).map((acc) => (
-              <div
-                key={acc.id}
-                className="rounded-2xl border border-border bg-background p-4 transition-colors hover:border-brand/50"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-lg bg-nusa-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand">
-                    {acc.type}
-                  </span>
-                  {acc.is_primary && (
-                    <Star className="h-3.5 w-3.5 fill-nusa-gold text-nusa-gold" aria-label="Akun utama" />
+            {activeAccounts.slice(0, 4).map((acc) => {
+              const inst = acc.institution_id ? institutionMap.get(acc.institution_id) : null;
+              return (
+                <div
+                  key={acc.id}
+                  className="rounded-2xl border border-border bg-background p-4 transition-colors hover:border-brand/50"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <InstitutionBadge
+                      name={acc.display_name || acc.name}
+                      type={acc.type}
+                      institutionCode={inst?.code}
+                      size="sm"
+                    />
+                    {acc.is_primary ? (
+                      <Star className="h-3.5 w-3.5 fill-nusa-gold text-nusa-gold" aria-label="Akun utama" />
+                    ) : (
+                      <span className="rounded-full bg-nusa-primary/10 px-2 py-0.5 text-[10px] font-semibold text-brand">
+                        {acc.last_synced_at ? "Auto-Sync" : "Manual"}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-2.5 truncate text-sm font-semibold text-foreground">
+                    {acc.display_name || acc.name}
+                  </p>
+                  {acc.masked_account_number && (
+                    <p className="text-[11px] text-muted-foreground">{acc.masked_account_number}</p>
                   )}
+                  <p className="mt-2 font-display text-lg font-bold text-foreground">
+                    {masked(formatIdr(acc.balance, acc.currency_code))}
+                  </p>
                 </div>
-                <p className="mt-2.5 truncate text-sm font-semibold text-foreground">{acc.name}</p>
-                {acc.masked_account_number && (
-                  <p className="text-[11px] text-muted-foreground">{acc.masked_account_number}</p>
-                )}
-                <p className="mt-2 font-display text-lg font-bold text-foreground">
-                  {masked(formatIdr(acc.balance, acc.currency_code))}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

@@ -46,6 +46,7 @@ export interface Account {
   is_primary: boolean;
   connection_type: string;
   connection_status: string;
+  last_synced_at?: string | null;
   created_at: string;
   updated_at: string;
 }
