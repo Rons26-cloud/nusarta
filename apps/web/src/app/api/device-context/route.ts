@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 export const dynamic = "force-dynamic";
 
@@ -97,12 +98,28 @@ export function GET(request: NextRequest) {
   const ua = request.headers.get("user-agent") ?? "";
   const parsed = parseDeviceFromUserAgent(ua);
 
-  // Cloudflare Workers populates cf-* headers automatically at the edge (zero GPS permission needed).
-  const city = cleanHeader(request.headers.get("cf-ipcity"));
-  const region = cleanHeader(request.headers.get("cf-region"));
-  const countryCode = cleanHeader(request.headers.get("cf-ipcountry"))?.toUpperCase() ?? null;
+  // Prefer Cloudflare Workers native `cf` geo object (city, region, country, timezone)
+  // with fallback to `cf-*` headers. Zero GPS permission needed.
+  type CfGeo = {
+    city?: string;
+    region?: string;
+    country?: string;
+    timezone?: string;
+  };
+  let cfGeo: CfGeo | undefined;
+  try {
+    const ctx = getCloudflareContext() as { cf?: CfGeo } | undefined;
+    cfGeo = ctx?.cf;
+  } catch {
+    cfGeo = undefined;
+  }
+
+  const city = cleanHeader(cfGeo?.city ?? request.headers.get("cf-ipcity"));
+  const region = cleanHeader(cfGeo?.region ?? request.headers.get("cf-region"));
+  const countryCode =
+    cleanHeader(cfGeo?.country ?? request.headers.get("cf-ipcountry"))?.toUpperCase() ?? null;
   const country = countryCode ? (COUNTRY_NAMES_ID[countryCode] ?? countryCode) : null;
-  const timezone = cleanHeader(request.headers.get("cf-timezone"));
+  const timezone = cleanHeader(cfGeo?.timezone ?? request.headers.get("cf-timezone"));
   const rawIp =
     request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for") ?? null;
   const ipMasked = maskIpAddress(rawIp);

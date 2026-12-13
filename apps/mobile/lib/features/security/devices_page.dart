@@ -147,7 +147,7 @@ class DevicesPage extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.location_on_outlined,
                     size: 14,
                     color: AppColors.brandEmerald,
