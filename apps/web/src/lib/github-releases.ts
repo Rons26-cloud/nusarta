@@ -190,6 +190,15 @@ export function normalizeTestReleases(raw: unknown): GithubTestRelease[] {
 
 const VERIFIED_TEST_RELEASES: GithubTestRelease[] = [
   {
+    tag: "test-v2.3.0",
+    version: "v2.3.0",
+    apkName: "NUSARTA.apk",
+    title: "NUSARTA v2.3.0 — Aman Google Play Protect (Tanpa Izin Sensitif), Logo Bank & E-Wallet, Reset PIN Kata Sandi",
+    publishedAt: "2026-12-13T09:00:01Z",
+    apkUrl: "https://github.com/Rons26-cloud/nusarta/releases/download/test-v2.3.0/NUSARTA.apk",
+    apkSize: 178723355,
+  },
+  {
     tag: "test-v2.2.1",
     version: "v2.2.1",
     apkName: "NUSARTA.apk",
