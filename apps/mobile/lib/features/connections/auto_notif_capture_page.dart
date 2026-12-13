@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -25,7 +26,6 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage>
   final _input = TextEditingController();
   bool _accessGranted = false;
   bool _autoInputEnabled = true;
-  bool _syncing = false;
   bool _saving = false;
   String? _selectedAccountId;
   ParsedBankNotification? _preview;
@@ -99,13 +99,6 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage>
     }
   }
 
-  Future<void> _requestDevicePermissions() async {
-    await BankNotificationBridge.requestNotificationPermission();
-    await BankNotificationBridge.openAccessSettings();
-    await Future<void>.delayed(const Duration(milliseconds: 500));
-    await _refreshStatus(autoSyncIfGranted: true);
-  }
-
   Future<void> _toggleAutoInput(bool value) async {
     await AppSecureStore.setNotifAutoInputEnabled(value);
     if (mounted) setState(() => _autoInputEnabled = value);
@@ -115,15 +108,11 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage>
   }
 
   Future<void> _syncCaptured() async {
-    setState(() => _syncing = true);
     if (_autoInputEnabled) {
       final recorded = await BankNotificationAutoSync.drainAndAutoRecord(ref);
       final log = await BankNotificationAutoSync.loadRecentLog();
       if (!mounted) return;
-      setState(() {
-        _syncing = false;
-        _recentLog = log;
-      });
+      setState(() => _recentLog = log);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -140,7 +129,6 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage>
     final items = await BankNotificationBridge.popPending();
     if (!mounted) return;
     setState(() {
-      _syncing = false;
       if (items.isNotEmpty) {
         _captured = [...items, ..._captured];
         _preview = items.first;
@@ -159,6 +147,32 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage>
 
   void _parseInput(String raw) {
     setState(() => _preview = BankNotificationParser.parse(raw));
+  }
+
+  Future<void> _pasteFromClipboard() async {
+    final data = await Clipboard.getData('text/plain');
+    final text = data?.text?.trim() ?? '';
+    if (!mounted) return;
+    if (text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Clipboard kosong. Salin teks notifikasi bank dulu.'),
+        ),
+      );
+      return;
+    }
+    _input.text = text;
+    _parseInput(text);
+    if (_preview == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Teks ditempel, namun nominal transaksi belum terdeteksi '
+            '(OTP otomatis diabaikan).',
+          ),
+        ),
+      );
+    }
   }
 
   String _formatRp(double value) => NumberFormat.currency(
@@ -222,6 +236,28 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage>
           occurredAt: DateTime.now(),
         ),
       );
+      if (item.detectedBalance != null && item.detectedBalance! >= 0) {
+        try {
+          final row = await SupabaseConfig.client
+              .from('accounts')
+              .select('balance, opening_balance')
+              .eq('id', accountId)
+              .maybeSingle();
+          if (row != null) {
+            final currentBal = (row['balance'] as num?)?.toDouble() ?? 0;
+            final openingBal =
+                (row['opening_balance'] as num?)?.toDouble() ?? 0;
+            final delta = item.detectedBalance! - currentBal;
+            if (delta.abs() >= 1) {
+              await SupabaseConfig.client.from('accounts').update({
+                'opening_balance': openingBal + delta,
+                'balance': item.detectedBalance,
+                'last_synced_at': DateTime.now().toIso8601String(),
+              }).eq('id', accountId);
+            }
+          }
+        } catch (_) {}
+      }
       ref.invalidate(transactionsProvider);
       ref.invalidate(accountsProvider);
       if (!mounted) return;
@@ -280,22 +316,18 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                const Row(
                   children: [
                     Icon(
-                      _accessGranted
-                          ? Icons.verified_user_rounded
-                          : Icons.notifications_active_outlined,
+                      Icons.verified_user_rounded,
                       color: AppColors.goldLight,
                       size: 24,
                     ),
-                    const SizedBox(width: 10),
+                    SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        _accessGranted
-                            ? 'Izin Notifikasi Perangkat Aktif'
-                            : 'Izinkan Akses Notifikasi Perangkat',
-                        style: const TextStyle(
+                        'Catat Cepat Bank & E-Wallet (Aman Play Protect)',
+                        style: TextStyle(
                           color: Colors.white,
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
@@ -305,15 +337,13 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage>
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  _accessGranted
-                      ? 'NUSARTA sedang memantau notifikasi resmi dari bank & '
-                          'e-wallet secara Read-Only. Transfer masuk, keluar, '
-                          'dan QRIS akan otomatis terinput ke transaksimu.'
-                      : 'Aktifkan izin notifikasi perangkat agar setiap '
-                          'transfer masuk, pengeluaran, dan QRIS dari bank/'
-                          'e-wallet otomatis terinput tanpa password/PIN bank.',
-                  style: const TextStyle(
+                const Text(
+                  'Salin notifikasi transfer, pembayaran QRIS, atau bukti '
+                  'transaksi dari BCA, SeaBank, Mandiri, BRI, BNI, GoPay, '
+                  'DANA, OVO, atau ShopeePay lalu tekan Tempel. NUSARTA '
+                  'otomatis membaca nominal, kategori, dan menyamakan saldo '
+                  'akhir tanpa izin sensitif & tanpa password/PIN bank.',
+                  style: TextStyle(
                     color: Colors.white70,
                     fontSize: 12.5,
                     height: 1.45,
@@ -328,33 +358,11 @@ class _AutoNotifCapturePageState extends ConsumerState<AutoNotifCapturePage>
                           backgroundColor: AppColors.gold,
                           foregroundColor: AppColors.deepEmerald,
                         ),
-                        onPressed: _requestDevicePermissions,
-                        icon: const Icon(Icons.security_rounded, size: 18),
-                        label: Text(
-                          _accessGranted
-                              ? 'Kelola Izin Perangkat'
-                              : 'Minta Izin Perangkat',
-                        ),
+                        onPressed: _pasteFromClipboard,
+                        icon: const Icon(Icons.content_paste_go_rounded,
+                            size: 18),
+                        label: const Text('Tempel dari Clipboard'),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton.filled(
-                      style: IconButton.styleFrom(
-                        backgroundColor: Colors.white.withAlpha(28),
-                        foregroundColor: Colors.white,
-                      ),
-                      tooltip: 'Sinkronkan notifikasi masuk',
-                      onPressed: _syncing ? null : _syncCaptured,
-                      icon: _syncing
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.sync_rounded),
                     ),
                   ],
                 ),
