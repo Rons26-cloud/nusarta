@@ -33,6 +33,31 @@ export function isBlockedSecurityHeader(getHeader: (name: string) => string | nu
   return false;
 }
 
+const ATTACK_QUERY_PATTERNS: RegExp[] = [
+  /(?:union(?:\s+all)?\s+select|select\s+.+\s+from|drop\s+table|insert\s+into|waitfor\s+delay|benchmark\s*\(|pg_sleep\s*\(|sleep\s*\(\s*\d)/i,
+  /(?:<script|javascript:|vbscript:|on(?:error|load|click|mouseover)\s*=|document\.cookie|window\.location)/i,
+  /(?:\/etc\/passwd|\/etc\/shadow|cmd\.exe|powershell(?:\.exe)?\s+-|;?\s*cat\s+\/etc)/i,
+];
+
+const OFFENSIVE_SCANNER_UA =
+  /\b(sqlmap|nikto|acunetix|nessus|masscan|zgrab|gobuster|dirbuster|wfuzz|hydra|nuclei|wpscan|havij|arachni|netsparker|appscan)\b/i;
+
+export function isBlockedAttackQuery(search: string): boolean {
+  if (!search || search.length < 3) return false;
+  let decoded = search;
+  try {
+    decoded = decodeURIComponent(search);
+  } catch {
+    decoded = search;
+  }
+  return ATTACK_QUERY_PATTERNS.some((pattern) => pattern.test(decoded));
+}
+
+export function isBlockedScannerUserAgent(userAgent: string | null): boolean {
+  if (!userAgent) return false;
+  return OFFENSIVE_SCANNER_UA.test(userAgent);
+}
+
 const FORMULA_INJECTION_PREFIX = /^[=+\-@\t\r]/;
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 

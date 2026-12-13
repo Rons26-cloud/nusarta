@@ -55,10 +55,14 @@ interface WorkspaceContextValue {
   unlock: () => void;
   hideBalance: boolean;
   setHideBalance: (hidden: boolean) => void;
+  privacyCurtainEnabled: boolean;
+  setPrivacyCurtainEnabled: (enabled: boolean) => void;
+  privacyShieldActive: boolean;
   activeTab: AppTab;
   setActiveTab: (tab: AppTab) => void;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
+  signOutAllDevices: () => Promise<void>;
   openAddTransaction: (defaultKind?: "expense" | "income" | "transfer") => void;
   openAddAccount: () => void;
   txModalOpen: boolean;
@@ -100,6 +104,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [pinConfigured, setPinConfigured] = useState(false);
   const [pinSetupModalOpen, setPinSetupModalOpen] = useState(false);
   const [hideBalance, setHideBalanceState] = useState(false);
+  const [privacyCurtainEnabled, setPrivacyCurtainEnabledState] = useState(true);
+  const [privacyShieldActive, setPrivacyShieldActive] = useState(false);
   const [activeTab, setActiveTab] = useState<AppTab>("dashboard");
   const [txModalOpen, setTxModalOpen] = useState(false);
   const [txModalDefaultKind, setTxModalDefaultKind] = useState<
@@ -112,6 +118,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     try {
       const saved = window.localStorage.getItem("nusarta.hideBalance");
       if (saved === "1") setHideBalanceState(true);
+      const savedCurtain = window.localStorage.getItem("nusarta.privacyCurtain");
+      if (savedCurtain === "0") setPrivacyCurtainEnabledState(false);
     } catch {
       /* ignore */
     }
@@ -119,7 +127,82 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     if (shouldAutoLock()) {
       setLocked(true);
     }
+    // Banking-grade Anti-Self-XSS warning in DevTools console
+    try {
+      // eslint-disable-next-line no-console
+      console.log(
+        "%cBERHENTI! — KEAMANAN NUSARTA",
+        "color:#D9383A;font-size:20px;font-weight:900;",
+      );
+      // eslint-disable-next-line no-console
+      console.log(
+        "%cJangan pernah menempelkan kode apa pun di sini. Pelaku penipuan dapat mencuri sesi akun keuangan NUSARTA kamu (Self-XSS).",
+        "color:#06523C;font-size:13px;font-weight:600;",
+      );
+    } catch {
+      /* ignore */
+    }
   }, []);
+
+  // Banking Privacy Curtain: blur financial screen immediately on tab switch / blur
+  useEffect(() => {
+    if (!user || !privacyCurtainEnabled) {
+      setPrivacyShieldActive(false);
+      return;
+    }
+    const hideCurtain = () => setPrivacyShieldActive(false);
+    const showCurtain = () => setPrivacyShieldActive(true);
+    const onVisChange = () => {
+      if (document.visibilityState === "hidden") showCurtain();
+      else hideCurtain();
+    };
+    window.addEventListener("blur", showCurtain);
+    window.addEventListener("focus", hideCurtain);
+    document.addEventListener("visibilitychange", onVisChange);
+    return () => {
+      window.removeEventListener("blur", showCurtain);
+      window.removeEventListener("focus", hideCurtain);
+      document.removeEventListener("visibilitychange", onVisChange);
+    };
+  }, [user, privacyCurtainEnabled]);
+
+  // Multi-Tab Instant Sign-Out Sync (BroadcastChannel + storage event fallback)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleRemoteSignOut = () => {
+      clearPinAndSecurity();
+      setData(EMPTY_DATA);
+      setUser(null);
+      setLocked(false);
+      bootstrappedUid.current = null;
+      router.replace("/login");
+    };
+    let channel: BroadcastChannel | null = null;
+    try {
+      if ("BroadcastChannel" in window) {
+        channel = new BroadcastChannel("nusarta.auth.sync");
+        channel.onmessage = (evt) => {
+          if (evt.data === "SIGN_OUT") handleRemoteSignOut();
+        };
+      }
+    } catch {
+      /* ignore */
+    }
+    const onStorage = (evt: StorageEvent) => {
+      if (evt.key === "nusarta.auth.signout_at" && evt.newValue) {
+        handleRemoteSignOut();
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      try {
+        channel?.close();
+      } catch {
+        /* ignore */
+      }
+    };
+  }, [router]);
 
   // Auto-lock inactivity check
   useEffect(() => {
@@ -152,6 +235,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setHideBalanceState(hidden);
     try {
       window.localStorage.setItem("nusarta.hideBalance", hidden ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const setPrivacyCurtainEnabled = useCallback((enabled: boolean) => {
+    setPrivacyCurtainEnabledState(enabled);
+    if (!enabled) setPrivacyShieldActive(false);
+    try {
+      window.localStorage.setItem("nusarta.privacyCurtain", enabled ? "1" : "0");
     } catch {
       /* ignore */
     }
@@ -236,15 +329,60 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     await loadForUser(user, false);
   }, [loadForUser, user]);
 
+  const broadcastSignOut = useCallback(() => {
+    try {
+      if ("BroadcastChannel" in window) {
+        const ch = new BroadcastChannel("nusarta.auth.sync");
+        ch.postMessage("SIGN_OUT");
+        ch.close();
+      }
+      window.localStorage.setItem("nusarta.auth.signout_at", String(Date.now()));
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
   const signOut = useCallback(async () => {
     clearPinAndSecurity();
     setPinConfigured(false);
     setPinSetupModalOpen(false);
     setLocked(false);
+    broadcastSignOut();
     const client = getSupabaseClient();
-    if (client) await client.auth.signOut();
+    if (client) {
+      try {
+        await client.rpc("log_security_event", {
+          p_event_type: "logout",
+          p_metadata: { platform: "web" },
+        });
+      } catch {
+        /* best-effort audit */
+      }
+      await client.auth.signOut();
+    }
     router.replace("/login");
-  }, [router]);
+  }, [broadcastSignOut, router]);
+
+  const signOutAllDevices = useCallback(async () => {
+    clearPinAndSecurity();
+    setPinConfigured(false);
+    setPinSetupModalOpen(false);
+    setLocked(false);
+    broadcastSignOut();
+    const client = getSupabaseClient();
+    if (client) {
+      try {
+        await client.rpc("log_security_event", {
+          p_event_type: "global_session_revoked",
+          p_metadata: { platform: "web" },
+        });
+      } catch {
+        /* best-effort audit */
+      }
+      await client.auth.signOut({ scope: "global" });
+    }
+    router.replace("/login");
+  }, [broadcastSignOut, router]);
 
   const refreshPinStatus = useCallback(() => {
     setPinConfigured(isPinConfigured());
@@ -301,10 +439,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         unlock,
         hideBalance,
         setHideBalance,
+        privacyCurtainEnabled,
+        setPrivacyCurtainEnabled,
+        privacyShieldActive,
         activeTab,
         setActiveTab,
         refresh,
         signOut,
+        signOutAllDevices,
         openAddTransaction,
         openAddAccount,
         txModalOpen,

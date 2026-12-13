@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import {
   CheckCircle2,
+  EyeOff,
   Fingerprint,
   Flag,
   Laptop,
   Lock,
+  LogOut,
   Shield,
   ShieldCheck,
   Smartphone,
@@ -30,8 +32,18 @@ import { getSupabaseClient } from "@/lib/supabase";
 import { useWorkspace } from "./WorkspaceContext";
 
 export function SecurityCenterView() {
-  const { user, data, lockNow, refresh, refreshPinStatus } = useWorkspace();
+  const {
+    user,
+    data,
+    lockNow,
+    refresh,
+    refreshPinStatus,
+    privacyCurtainEnabled,
+    setPrivacyCurtainEnabled,
+    signOutAllDevices,
+  } = useWorkspace();
   const [pinSet, setPinSet] = useState(() => isPinConfigured());
+  const [revokingAll, setRevokingAll] = useState(false);
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
   const [pinMessage, setPinMessage] = useState<string | null>(null);
@@ -113,11 +125,115 @@ export function SecurityCenterView() {
     }
   }
 
+  const securityChecks = [
+    { label: "TLS 1.3 + Edge WAF + Supabase RLS Aktif", done: true },
+    { label: "PIN 6 Digit (PBKDF2-SHA256 100.000 iterasi)", done: pinSet },
+    { label: "Kunci Otomatis ≤ 5 Menit", done: pinSet && autoLockMin > 0 && autoLockMin <= 5 },
+    { label: "Tirai Privasi Layar (Anti-Intip Pindah Tab)", done: privacyCurtainEnabled },
+    { label: "Biometrik Perangkat (WebAuthn)", done: bioActive },
+  ];
+  const securityScore = Math.round(
+    (securityChecks.filter((c) => c.done).length / securityChecks.length) * 100,
+  );
+
+  async function handleRevokeAllSessions() {
+    if (
+      !window.confirm(
+        "Cabut SEMUA sesi login di seluruh HP dan browser lain? Kamu harus masuk kembali di semua perangkat.",
+      )
+    ) {
+      return;
+    }
+    setRevokingAll(true);
+    try {
+      await signOutAllDevices();
+    } finally {
+      setRevokingAll(false);
+    }
+  }
+
   const inputClass =
     "w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-brand";
 
   return (
     <div className="space-y-6">
+      {/* Banking-Grade Security Posture Banner */}
+      <section className="rounded-3xl border border-nusa-gold/30 bg-gradient-to-br from-[#042A21] via-[#063E30] to-[#085742] p-6 text-white shadow-md">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-nusa-gold/40 bg-nusa-gold/15 px-3 py-1 text-[11px] font-bold text-nusa-goldlight">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Keamanan Tingkat Perbankan · OWASP ASVS &amp; RLS
+            </span>
+            <h2 className="mt-2.5 font-display text-xl font-extrabold text-white">
+              Skor Perlindungan Akun: {securityScore}%
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-[#CFE0D7]">
+              Dilindungi Edge WAF (SQLi/XSS/Scanner/CVE Shield), enkripsi TLS 1.3 + HSTS Preload,
+              audit log tidak dapat dihapus, kunci PIN PBKDF2-SHA256, dan sinkronisasi logout
+              lintas tab secara instan.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={revokingAll}
+            onClick={() => void handleRevokeAllSessions()}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-red-300/40 bg-red-500/20 px-4 py-2.5 text-xs font-bold text-red-100 transition-colors hover:bg-red-500/35 disabled:opacity-50"
+          >
+            <LogOut className="h-4 w-4" />
+            {revokingAll ? "Mencabut Semua Sesi..." : "Cabut Semua Sesi (Semua Perangkat)"}
+          </button>
+        </div>
+
+        <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/15">
+          <div
+            className="h-full rounded-full bg-nusa-gold transition-all duration-300"
+            style={{ width: `${securityScore}%` }}
+          />
+        </div>
+
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {securityChecks.map((item) => (
+            <div
+              key={item.label}
+              className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-xs"
+            >
+              <CheckCircle2
+                className={`h-4 w-4 shrink-0 ${item.done ? "text-[#7ADFA8]" : "text-white/30"}`}
+              />
+              <span className={item.done ? "text-white" : "text-white/60"}>{item.label}</span>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/15 bg-black/20 px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <EyeOff className="h-4 w-4 shrink-0 text-nusa-goldlight" />
+            <div>
+              <p className="text-xs font-bold text-white">Tirai Privasi Layar (Anti-Intip)</p>
+              <p className="text-[11px] text-[#B7CBBF]">
+                Otomatis memburamkan saldo saat kamu berpindah tab atau jendela browser tidak aktif.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={privacyCurtainEnabled}
+            onClick={() => setPrivacyCurtainEnabled(!privacyCurtainEnabled)}
+            className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
+              privacyCurtainEnabled ? "bg-nusa-gold" : "bg-white/25"
+            }`}
+          >
+            <span
+              className={`inline-block h-5 w-5 rounded-full bg-nusa-deepest shadow transition-transform ${
+                privacyCurtainEnabled ? "translate-x-6" : "translate-x-1"
+              }`}
+            />
+          </button>
+        </div>
+      </section>
+
       {/* PIN 6 Digit + Biometric */}
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">

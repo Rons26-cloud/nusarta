@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   evaluatePasswordSecurity,
   isAllowedWebMethod,
+  isBlockedAttackQuery,
   isBlockedProbePath,
+  isBlockedScannerUserAgent,
   isBlockedSecurityHeader,
   sanitizeCsvCell,
 } from "../security-guard";
@@ -63,5 +65,21 @@ describe("web cybersecurity hardening guards", () => {
     expect(evaluatePasswordSecurity("Nusarta2026!").ok).toBe(true);
     expect(evaluatePasswordSecurity("Nusarta2026!").strength).toBe("strong");
     expect(evaluatePasswordSecurity("kopi2026").ok).toBe(true);
+  });
+
+  it("blocks SQLi, XSS, command-injection queries and offensive pentest scanners", () => {
+    expect(isBlockedAttackQuery("?q=1%20UNION%20SELECT%20password%20FROM%20users")).toBe(true);
+    expect(isBlockedAttackQuery("?next=<script>alert(1)</script>")).toBe(true);
+    expect(isBlockedAttackQuery("?file=/etc/passwd")).toBe(true);
+    expect(isBlockedAttackQuery("?code=abc123&type=recovery")).toBe(false);
+
+    expect(isBlockedScannerUserAgent("sqlmap/1.8.2#stable")).toBe(true);
+    expect(isBlockedScannerUserAgent("Nikto/2.1.6")).toBe(true);
+    expect(isBlockedScannerUserAgent("Nuclei - Open-source project")).toBe(true);
+    expect(
+      isBlockedScannerUserAgent(
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/128.0.0.0",
+      ),
+    ).toBe(false);
   });
 });

@@ -76,6 +76,7 @@ export function AppShell() {
     error,
     configured,
     locked,
+    privacyShieldActive,
     pinConfigured,
     pinSetupModalOpen,
     closePinSetup,
@@ -415,6 +416,18 @@ export function AppShell() {
 
       <AddTransactionModal />
       <AddAccountModal />
+      {privacyShieldActive && !locked && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#04241B]/85 text-white backdrop-blur-xl transition-opacity"
+        >
+          <ShieldCheck className="h-12 w-12 text-nusa-goldlight" />
+          <p className="mt-3 font-display text-lg font-bold">Mode Privasi Perbankan Aktif</p>
+          <p className="mt-1 text-xs text-[#CFE0D7]">
+            Saldo disembunyikan otomatis saat jendela tidak aktif.
+          </p>
+        </div>
+      )}
       {locked && (
         <PinLockOverlay
           userEmail={user.email}

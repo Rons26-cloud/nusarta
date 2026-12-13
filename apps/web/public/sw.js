@@ -1,7 +1,7 @@
 // NUSARTA Web-APK (PWA) Service Worker
 // Always fetches fresh app updates automatically without reinstalling.
 // Never caches authenticated Supabase API calls or sensitive auth/app HTML.
-const CACHE_NAME = "nusarta-webapk-v7";
+const CACHE_NAME = "nusarta-webapk-v8";
 const STATIC_ASSETS = [
   "/site.webmanifest",
   "/nusarta02.webp",

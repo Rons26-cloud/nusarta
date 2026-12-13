@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
   isAllowedWebMethod,
+  isBlockedAttackQuery,
   isBlockedProbePath,
+  isBlockedScannerUserAgent,
   isBlockedSecurityHeader,
 } from "@/lib/security-guard";
 
@@ -32,12 +34,25 @@ export function middleware(request: NextRequest) {
     return new NextResponse("Forbidden", { status: 403 });
   }
 
-  // 3. Reject oversized query strings (DoS / reflection probe protection).
+  // 3. Block known offensive vulnerability scanners & automated exploit tools.
+  if (isBlockedScannerUserAgent(request.headers.get("user-agent"))) {
+    return new NextResponse("Forbidden", { status: 403 });
+  }
+
+  // 4. Reject oversized query strings (DoS / reflection probe protection).
   if (search.length > MAX_QUERY_LENGTH) {
     return new NextResponse("URI Too Long", { status: 414 });
   }
 
-  // 4. Instantly reject automated exploit scanner probes (.env, .git, wp-login, *.php, ..).
+  // 5. Block SQLi / XSS / command-injection payloads in query parameters.
+  if (isBlockedAttackQuery(search)) {
+    return new NextResponse("Forbidden", {
+      status: 403,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+
+  // 6. Instantly reject automated exploit scanner probes (.env, .git, wp-login, *.php, ..).
   if (isBlockedProbePath(pathname)) {
     return new NextResponse("Not Found", {
       status: 404,
@@ -47,8 +62,17 @@ export function middleware(request: NextRequest) {
 
   const response = NextResponse.next();
 
-  // 5. Prevent search indexing and proxy caching of auth/app pages.
-  if (SENSITIVE_NO_INDEX_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+  // 7. Attach per-request forensic trace ID for banking-grade audit correlation.
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    response.headers.set("X-Request-Id", crypto.randomUUID());
+  }
+
+  // 8. Prevent search indexing and proxy caching of auth/app pages.
+  if (
+    SENSITIVE_NO_INDEX_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+    )
+  ) {
     response.headers.set("Cache-Control", "private, no-store, max-age=0, must-revalidate");
     response.headers.set("Pragma", "no-cache");
     response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
