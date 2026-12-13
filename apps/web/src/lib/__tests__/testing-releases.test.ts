@@ -44,14 +44,14 @@ describe("Android testing releases", () => {
   });
   it.each([403, 429, 500])("uses the verified testing release on HTTP %s", async (status) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, {status})));
-    expect((await getGithubTestRelease())?.apkUrl).toContain("test-v2.0.0/NUSARTA.apk");
+    expect((await getGithubTestRelease())?.apkUrl).toContain("test-v2.1.0/NUSARTA.apk");
   });
-  it("handles offline, malformed responses and releases without APKs", async ( ) => {
+  it("handles offline, malformed responses and releases without APKs", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValueOnce(new Error("offline"))
       .mockResolvedValueOnce(Response.json({message: "error"}))
       .mockResolvedValueOnce(Response.json([{...release("test-v1.0.2"), assets: []}])));
-    expect((await getGithubTestRelease())?.apkUrl).toContain("test-v2.0.0/NUSARTA.apk");
-    expect((await getGithubTestRelease())?.apkUrl).toContain("test-v2.0.0/NUSARTA.apk");
-    expect((await getGithubTestRelease())?.apkUrl).toContain("test-v2.0.0/NUSARTA.apk");
+    expect((await getGithubTestRelease())?.apkUrl).toContain("test-v2.1.0/NUSARTA.apk");
+    expect((await getGithubTestRelease())?.apkUrl).toContain("test-v2.1.0/NUSARTA.apk");
+    expect((await getGithubTestRelease())?.apkUrl).toContain("test-v2.1.0/NUSARTA.apk");
   });
 });

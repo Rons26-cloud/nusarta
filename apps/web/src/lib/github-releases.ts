@@ -190,6 +190,15 @@ export function normalizeTestReleases(raw: unknown): GithubTestRelease[] {
 
 const VERIFIED_TEST_RELEASES: GithubTestRelease[] = [
   {
+    tag: "test-v2.1.0",
+    version: "v2.1.0",
+    apkName: "NUSARTA.apk",
+    title: "NUSARTA v2.1.0 — Face Unlock (Wajah & Sidik Jari), Auth OTP Modern & Bank Auto-Notif",
+    publishedAt: "2026-12-13T05:36:34Z",
+    apkUrl: "https://github.com/Rons26-cloud/nusarta/releases/download/test-v2.1.0/NUSARTA.apk",
+    apkSize: 178716643,
+  },
+  {
     tag: "test-v2.0.0",
     version: "v2.0.0",
     apkName: "NUSARTA.apk",
