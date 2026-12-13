@@ -1,0 +1,81 @@
+name: Mobile Google Play Store AAB
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Play Store release label (e.g. v2.3.0-playstore)'
+        required: false
+        default: 'v2.3.0-playstore'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-playstore-aab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-playstore-aab:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.2'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Verify mobile tests
+        run: flutter test
+
+      - name: Configure release signing if secrets are present
+        id: signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+            cat <<EOF > android/key.properties
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=upload-keystore.jks
+          EOF
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "Notice: Keystore secrets not set; building preview AAB with debug signing."
+          fi
+
+      - name: Build Android App Bundle (AAB)
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://ogdccbbwfktrvhnkorvt.supabase.co' }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY || 'sb_publishable_869sxohZEwcWNhQs6a0zRg_GUcjljNG' }}
+        run: |
+          flutter build appbundle --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+          mkdir -p dist
+          cp build/app/outputs/bundle/release/app-release.aab dist/NUSARTA-playstore.aab
+          sha256sum dist/NUSARTA-playstore.aab > dist/SHA256SUMS.txt
+
+      - name: Upload Play Store AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nusarta-playstore-aab-${{ inputs.release_version }}
+          path: |
+            apps/mobile/dist/NUSARTA-playstore.aab
+            apps/mobile/dist/SHA256SUMS.txt
+          retention-days: 30

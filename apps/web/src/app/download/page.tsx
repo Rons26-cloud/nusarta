@@ -3,12 +3,12 @@ import { canonicalMetadata } from "@/lib/site";
 import Link from "next/link";
 import Image from "next/image";
 import {
+  BellRing,
   Download,
   ShieldCheck,
   FileCheck,
   Smartphone,
   Calendar,
-
 } from "lucide-react";
 import { currentRelease } from "@nusarta/config";
 import { PageHero } from "@/components/PageHero";
@@ -40,6 +40,7 @@ export default async function DownloadPage() {
   const archivedTestReleases = testRelease && !latestRelease
     ? testHistory.filter((item) => item.tag !== testRelease.tag)
     : [];
+  const autoNotifRelease = archivedTestReleases.find((item) => item.tag === "test-v2.2.1") ?? null;
   const androidRelease = latestRelease ?? testRelease;
   const downloadUrl = androidRelease?.apkUrl;
   const androidFileName = "NUSARTA.apk";
@@ -90,7 +91,7 @@ export default async function DownloadPage() {
                   </div>
 
                   <p className="mt-4 text-sm text-muted-foreground">Nama file: <span className="font-medium text-foreground">{androidFileName}</span></p>
-                  <p className="mt-1 text-sm text-muted-foreground">Platform: Android <span aria-hidden="true">&middot;</span> Format: APK</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Platform: Android <span aria-hidden="true">&middot;</span> Format: APK <span aria-hidden="true">&middot;</span> Aman Google Play Protect (Instal Langsung)</p>
                   <dl className="mt-8 grid grid-cols-1 gap-x-6 gap-y-5 text-sm sm:grid-cols-2">
                     <div className="flex items-center gap-2.5">
                       <Calendar aria-hidden="true" className="h-4 w-4 shrink-0 text-accent-foreground" />
@@ -171,6 +172,67 @@ export default async function DownloadPage() {
                   ) : null}
                 </div>
               </Reveal>
+
+              {autoNotifRelease && (
+                <section
+                  aria-labelledby="auto-notif-edition-heading"
+                  className="rounded-3xl border border-nusa-primary/35 bg-gradient-to-br from-nusa-deepest via-nusa-dark to-[#063426] p-5 text-white shadow-md sm:p-8"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-nusa-gold/40 bg-nusa-gold/15 px-3 py-1 text-xs font-semibold text-nusa-goldlight">
+                      <BellRing aria-hidden="true" className="h-3.5 w-3.5" />
+                      Tangkap Otomatis Notif Bank &amp; E-Wallet
+                    </span>
+                    <span className="text-xs font-medium text-[#B7CBBF]">
+                      {autoNotifRelease.version} &middot; {apkSize(autoNotifRelease.apkSize)}
+                    </span>
+                  </div>
+                  <h2
+                    id="auto-notif-edition-heading"
+                    className="mt-3 font-display text-xl font-bold text-white sm:text-2xl"
+                  >
+                    NUSARTA Edisi Auto-Notif ({autoNotifRelease.version})
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-[#CFE0D7]">
+                    Otomatis mencatat setiap transfer masuk, pengeluaran, QRIS, dan menyamakan saldo
+                    akhir dari BCA, SeaBank, Mandiri, BRI, BNI, BSI, Bank Jago, GoPay, DANA, OVO,
+                    dan ShopeePay di latar belakang (100% Read-Only, tanpa PIN bank, kode OTP
+                    otomatis diabaikan).
+                  </p>
+                  <div className="mt-5 flex flex-wrap items-center gap-3">
+                    <a
+                      href={autoNotifRelease.apkUrl}
+                      download={autoNotifRelease.apkName}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-nusa-gold px-5 py-3 text-sm font-bold text-nusa-deepest shadow-md transition-colors hover:bg-nusa-goldlight"
+                    >
+                      <Download aria-hidden="true" className="h-5 w-5" />
+                      Download Edisi Auto-Notif ({autoNotifRelease.version})
+                    </a>
+                  </div>
+                  <div className="mt-5 rounded-2xl border border-white/15 bg-black/25 p-4 text-xs leading-relaxed text-[#CFE0D7]">
+                    <p className="font-semibold text-nusa-goldlight">
+                      Cara Pasang Edisi Auto-Notif di Android (Bebas Blokir Play Protect):
+                    </p>
+                    <ol className="mt-2 list-decimal space-y-1.5 pl-4">
+                      <li>
+                        Buka <strong>Google Play Store → Foto Profil → Play Protect → Pengaturan (⚙️)</strong>,
+                        matikan sementara <em>&ldquo;Pindai aplikasi dengan Play Protect&rdquo;</em> saat instalasi.
+                      </li>
+                      <li>
+                        Instal <strong>NUSARTA.apk ({autoNotifRelease.version})</strong>, lalu buka
+                        aplikasi dan aktifkan izin <strong>NUSARTA Auto-Catat Notifikasi Bank</strong>.
+                      </li>
+                      <li>
+                        Khusus Android 13–16 jika tombol izin abu-abu: buka{" "}
+                        <strong>Pengaturan HP → Aplikasi → NUSARTA → titik tiga (⋮) → Izinkan setelan yang dibatasi</strong>,
+                        lalu aktifkan kembali izin notifikasi. Setelah terpasang, Play Protect boleh dinyalakan lagi.
+                      </li>
+                    </ol>
+                  </div>
+                </section>
+              )}
 
               <section aria-labelledby="android-test-heading" className="rounded-2xl border border-amber-300/60 bg-amber-50/60 p-5 shadow-sm dark:bg-amber-950/20 sm:p-8">
                 <p className="text-xs font-semibold uppercase tracking-widest text-amber-800 dark:text-amber-300">Versi Pengujian Android</p>
