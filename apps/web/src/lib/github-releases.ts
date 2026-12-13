@@ -190,6 +190,15 @@ export function normalizeTestReleases(raw: unknown): GithubTestRelease[] {
 
 const VERIFIED_TEST_RELEASES: GithubTestRelease[] = [
   {
+    tag: "test-v2.2.1",
+    version: "v2.2.1",
+    apkName: "NUSARTA.apk",
+    title: "NUSARTA v2.2.1 — Reset PIN Instan Kata Sandi, Logo Resmi Bank & E-Wallet, Tampilan Web-APK 1:1",
+    publishedAt: "2026-12-13T07:01:05Z",
+    apkUrl: "https://github.com/Rons26-cloud/nusarta/releases/download/test-v2.2.1/NUSARTA.apk",
+    apkSize: 178725943,
+  },
+  {
     tag: "test-v2.2.0",
     version: "v2.2.0",
     apkName: "NUSARTA.apk",
