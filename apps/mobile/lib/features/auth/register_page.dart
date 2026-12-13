@@ -272,12 +272,15 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     color: AppColors.brandEmerald,
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    'Data kamu aman dan terenkripsi',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: AppColors.textSecondary,
-                      fontWeight: FontWeight.w500,
+                  Flexible(
+                    child: Text(
+                      'Data kamu aman dan terenkripsi',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],
