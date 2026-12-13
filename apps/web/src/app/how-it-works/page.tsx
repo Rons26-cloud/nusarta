@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { canonicalMetadata } from "@/lib/site";
 import { Fingerprint, ShieldCheck, Smartphone, Lock } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
+import { AutoNotifInstallTutorial } from "@/components/AutoNotifInstallTutorial";
 import { InteractiveTutorialPlayer } from "@/components/InteractiveTutorialPlayer";
 import { SectionHeading } from "@/components/SectionHeading";
 import { Reveal } from "@/components/Reveal";
@@ -39,6 +40,19 @@ export default function HowItWorksPage() {
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-14">
             <InteractiveTutorialPlayer />
+          </div>
+          <div className="mb-14 rounded-3xl border border-nusa-primary/35 bg-gradient-to-br from-nusa-deepest via-nusa-dark to-[#063426] p-5 text-white shadow-md sm:p-8">
+            <p className="text-xs font-semibold uppercase tracking-widest text-nusa-goldlight">
+              Panduan Instalasi Android · Edisi Auto-Notif (v2.2.1)
+            </p>
+            <h2 className="mt-2 font-display text-xl font-bold text-white sm:text-2xl">
+              Cara Pasang Edisi Auto-Notif (Bebas Blokir Play Protect)
+            </h2>
+            <p className="mt-1.5 text-sm text-[#CFE0D7]">
+              Ikuti 6 langkah bergambar berikut agar NUSARTA otomatis mencatat notifikasi uang masuk
+              dan keluar dari bank &amp; e-wallet di HP Android kamu.
+            </p>
+            <AutoNotifInstallTutorial />
           </div>
           <div className="grid gap-10 lg:grid-cols-2">
             {howItWorksSteps.map((step, i) => {

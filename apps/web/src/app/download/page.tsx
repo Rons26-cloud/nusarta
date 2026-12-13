@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { currentRelease } from "@nusarta/config";
 import { PageHero } from "@/components/PageHero";
+import { AutoNotifInstallTutorial } from "@/components/AutoNotifInstallTutorial";
 import { PwaInstallButton } from "@/components/PwaInstallButton";
 import { Reveal } from "@/components/Reveal";
 import { CTASection } from "@/components/CTASection";
@@ -231,6 +232,7 @@ export default async function DownloadPage() {
                       </li>
                     </ol>
                   </div>
+                  <AutoNotifInstallTutorial />
                 </section>
               )}
 
