@@ -262,6 +262,26 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                   ],
                 ),
               ),
+              const SizedBox(height: 6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.verified_user_rounded,
+                    size: 15,
+                    color: AppColors.brandEmerald,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Data kamu aman dan terenkripsi',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),

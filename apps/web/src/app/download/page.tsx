@@ -18,7 +18,7 @@ import { CTASection } from "@/components/CTASection";
 import { releaseChannels } from "@/lib/data";
 
 import { playStoreUrl } from "@/lib/site";
-import { getGithubReleaseCatalog, getGithubTestRelease, apkSize, releaseDate, RELEASES_URL } from "@/lib/github-releases";
+import { getGithubReleaseCatalog, getGithubTestRelease, getGithubTestReleaseHistory, apkSize, releaseDate, RELEASES_URL } from "@/lib/github-releases";
 import { ReleaseCard, ReleaseChecksum, ReleaseNotes } from "@/components/ReleaseCard";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +36,10 @@ export default async function DownloadPage() {
     getGithubTestRelease(),
   ]);
   const [latestRelease, ...previousReleases] = releases;
+  const testHistory = testRelease && !latestRelease ? await getGithubTestReleaseHistory() : [];
+  const archivedTestReleases = testRelease && !latestRelease
+    ? testHistory.filter((item) => item.tag !== testRelease.tag)
+    : [];
   const androidRelease = latestRelease ?? testRelease;
   const downloadUrl = androidRelease?.apkUrl;
   const androidFileName = "NUSARTA.apk";
@@ -268,9 +272,9 @@ export default async function DownloadPage() {
                     <ReleaseNotes release={latestRelease} />
                   ) : testRelease ? (
                     <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
-                      <li>Build Android fungsional ({testRelease.version}) dengan tampilan modern dan panduan cara pakai terbaru.</li>
+                      <li>Build Android terbaru ({testRelease.version}) — mendukung Buka Kunci Wajah (Face Unlock) &amp; Sidik Jari, Login Google, Pusat Keamanan, Transaksi Berulang, serta Auto-Catat Notifikasi 27+ Bank &amp; E-Wallet.</li>
                       <li>1 akun tersinkronisasi penuh dengan NUSARTA Web-APK melalui backend Supabase resmi.</li>
-                      <li>Lengkap dengan PIN 6 digit, biometrik, reset PIN aman, dan pemulihan kata sandi.</li>
+                      <li>Nama file unduhan bersih <strong>NUSARTA.apk</strong> — versi sebelumnya tersedia di menu Versi Lainnya di bawah.</li>
                     </ul>
                   ) : (
                     <p className="mt-4 text-sm text-muted-foreground">Catatan rilis belum tersedia.</p>
@@ -333,8 +337,53 @@ export default async function DownloadPage() {
       <section aria-labelledby="previous-releases" className="pb-16 lg:pb-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <h2 id="previous-releases" className="font-display text-3xl font-bold text-foreground">Versi Lainnya</h2>
-          <p className="mt-3 text-muted-foreground">Unduh versi sebelumnya dan lihat catatan perubahannya.</p>
-          {previousReleases.length > 0 ? <div className="mt-8 grid gap-6 lg:grid-cols-2">{previousReleases.map((release) => <ReleaseCard key={release.tag} release={release} />)}</div> : <p className="mt-6 rounded-2xl border border-border bg-card p-6 text-muted-foreground">{status === "unavailable" ? "Riwayat versi belum dapat dimuat. Silakan coba lagi nanti." : "Belum ada versi sebelumnya yang tersedia."}</p>}
+          <p className="mt-3 text-muted-foreground">Versi lama NUSARTA yang dapat diunduh sebagai arsip beserta tanggal rilis dan ukurannya.</p>
+          {previousReleases.length > 0 ? (
+            <div className="mt-8 grid gap-6 lg:grid-cols-2">
+              {previousReleases.map((release) => <ReleaseCard key={release.tag} release={release} />)}
+            </div>
+          ) : archivedTestReleases.length > 0 ? (
+            <div className="mt-8 grid gap-4 md:grid-cols-2">
+              {archivedTestReleases.map((item) => (
+                <article
+                  key={item.tag}
+                  className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-display text-lg font-bold text-foreground">
+                        NUSARTA {item.version}
+                      </h3>
+                      <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+                        Versi Lama
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Dirilis {releaseDate(item.publishedAt)} &middot; {apkSize(item.apkSize)} &middot; {item.apkName}
+                    </p>
+                  </div>
+                  <div>
+                    <a
+                      href={item.apkUrl}
+                      download={item.apkName}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+                    >
+                      <Download aria-hidden="true" className="h-4 w-4 text-brand" />
+                      Download {item.version}
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-6 rounded-2xl border border-border bg-card p-6 text-muted-foreground">
+              {status === "unavailable"
+                ? "Riwayat versi belum dapat dimuat. Silakan coba lagi nanti."
+                : "Belum ada versi sebelumnya yang tersedia."}
+            </p>
+          )}
         </div>
       </section>
       <CTASection directDownload release={latestRelease ?? null} />

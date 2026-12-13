@@ -126,6 +126,14 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                             setState(() => _hideBalance = !_hideBalance);
                             await AppSecureStore.setHideBalance(_hideBalance);
                           }),
+                      if (data != null) ...[
+                        const SizedBox(height: 10),
+                        _QuickCashflowStrip(
+                          income: data.income,
+                          expense: data.expense,
+                          hidden: _hideBalance,
+                        ),
+                      ],
                       if ((accounts.valueOrNull ?? const <Account>[])
                           .any((a) => a.isConnected)) ...[
                         const SizedBox(height: 14),
@@ -800,6 +808,86 @@ class _AutoCaptureCard extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ),
+      );
+}
+
+class _QuickCashflowStrip extends StatelessWidget {
+  const _QuickCashflowStrip({
+    required this.income,
+    required this.expense,
+    required this.hidden,
+  });
+
+  final double income;
+  final double expense;
+  final bool hidden;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pemasukan',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    MoneyValue(
+                      income,
+                      hidden: hidden,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.income,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                width: 1,
+                height: 32,
+                color: AppColors.border,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pengeluaran',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    MoneyValue(
+                      expense,
+                      hidden: hidden,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.expense,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       );

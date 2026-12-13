@@ -192,7 +192,7 @@ class _SecurityCenterPageState extends ConsumerState<SecurityCenterPage> {
                       color: AppColors.primary,
                     ),
                     title: const Text(
-                      'Biometrik',
+                      'Biometrik (Wajah & Sidik Jari)',
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                     trailing: Row(

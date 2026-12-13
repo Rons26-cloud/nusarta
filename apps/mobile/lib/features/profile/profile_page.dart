@@ -5,12 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/data/supabase_client.dart';
+import '../../core/security/biometric_service.dart';
 import '../../core/security/pin_service.dart';
 import '../../core/security/secure_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/finance_providers.dart';
-import '../../providers/lock_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../widgets/profile_avatar.dart';
@@ -26,6 +26,59 @@ class ProfilePage extends ConsumerStatefulWidget {
 
 class _ProfilePageState extends ConsumerState<ProfilePage> {
   bool _brankasTestSubmitted = false;
+  bool _biometricEnabled = false;
+  bool _biometricBusy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBiometric();
+  }
+
+  Future<void> _loadBiometric() async {
+    final enabled = await BiometricService.isEnabled;
+    if (mounted) setState(() => _biometricEnabled = enabled);
+  }
+
+  Future<void> _toggleBiometric(bool value) async {
+    if (_biometricBusy) return;
+    setState(() => _biometricBusy = true);
+    try {
+      if (value) {
+        final ok = await BiometricService.enable();
+        if (!mounted) return;
+        if (ok) {
+          setState(() => _biometricEnabled = true);
+          ref
+              .read(authControllerProvider)
+              .logSecurityEvent('biometric_enabled');
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Buka kunci Wajah / Sidik Jari diaktifkan.'),
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Pastikan PIN sudah diatur dan Wajah / Sidik Jari aktif '
+                'di pengaturan HP kamu.',
+              ),
+            ),
+          );
+        }
+      } else {
+        await BiometricService.setEnabled(false);
+        if (!mounted) return;
+        setState(() => _biometricEnabled = false);
+        ref
+            .read(authControllerProvider)
+            .logSecurityEvent('biometric_disabled');
+      }
+    } finally {
+      if (mounted) setState(() => _biometricBusy = false);
+    }
+  }
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
@@ -87,14 +140,16 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 'Aktif',
                 'Belum diatur',
                 '/settings?section=pin'),
-            _statusItem(
-                context,
-                Icons.fingerprint,
-                'Biometrik',
-                ref.read(lockControllerProvider).isBiometricEnabled(),
-                'Aktif',
-                'Nonaktif',
-                '/settings?section=biometric'),
+            SwitchListTile(
+              secondary: const Icon(
+                Icons.face_retouching_natural_rounded,
+                color: AppColors.primary,
+              ),
+              title: const Text('Biometrik (Wajah & Sidik Jari)'),
+              subtitle: Text(_biometricEnabled ? 'Aktif' : 'Nonaktif'),
+              value: _biometricEnabled,
+              onChanged: _biometricBusy ? null : _toggleBiometric,
+            ),
             _item(context, Icons.lock_clock_outlined, 'Kunci Otomatis',
                 'Atur durasi penguncian', '/settings?section=auto-lock'),
             _item(context, Icons.lock_reset_rounded, 'Lupa / Reset PIN',

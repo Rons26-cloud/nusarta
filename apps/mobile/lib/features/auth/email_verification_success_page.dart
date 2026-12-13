@@ -10,39 +10,94 @@ class EmailVerificationSuccessPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final surface = Theme.of(context).colorScheme.surface;
     return NusartaAuthScaffold(
       artworkAsset: 'assets/brand/email_verifikasi.png',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(Icons.verified_rounded, color: AppColors.gold, size: 48),
-          const SizedBox(height: 14),
-          Text(
-            'Email Berhasil Diverifikasi!',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+          Container(
+            padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
+            decoration: BoxDecoration(
+              color: surface,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: AppColors.border),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(12),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
                 ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 84,
+                    height: 84,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withAlpha(28),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColors.gold.withAlpha(120),
+                        width: 2,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      color: AppColors.primaryDark,
+                      size: 46,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  'Email Berhasil Diverifikasi!',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Akun kamu sekarang aktif.\n'
+                  'Lanjutkan untuk membuat PIN keamanan.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                NusartaPrimaryButton(
+                  label: 'Lanjutkan',
+                  onPressed: onContinue ?? () => context.go('/pin-setup'),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 10),
-          Text(
-            'Akun kamu sekarang aktif. Lanjutkan untuk membuat PIN keamanan.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.neutral, height: 1.4),
-          ),
-          const SizedBox(height: 26),
-          NusartaPrimaryButton(
-            label: 'Lanjutkan',
-            onPressed: onContinue ?? () => context.go('/pin-setup'),
-          ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 22),
           const Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              _TrustItem(icon: Icons.shield_outlined, label: 'Aman'),
-              _TrustItem(icon: Icons.touch_app_outlined, label: 'Mudah'),
-              _TrustItem(icon: Icons.verified_outlined, label: 'Terpercaya'),
+              _TrustItem(
+                icon: Icons.shield_outlined,
+                label: 'Aman',
+                caption: 'Data terlindungi',
+              ),
+              _TrustItem(
+                icon: Icons.bolt_rounded,
+                label: 'Mudah',
+                caption: 'Proses cepat',
+              ),
+              _TrustItem(
+                icon: Icons.eco_outlined,
+                label: 'Terpercaya',
+                caption: 'Untuk masa depanmu',
+              ),
             ],
           ),
         ],
@@ -52,18 +107,42 @@ class EmailVerificationSuccessPage extends StatelessWidget {
 }
 
 class _TrustItem extends StatelessWidget {
-  const _TrustItem({required this.icon, required this.label});
+  const _TrustItem({
+    required this.icon,
+    required this.label,
+    required this.caption,
+  });
   final IconData icon;
   final String label;
+  final String caption;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Icon(icon, size: 20, color: AppColors.brandEmerald),
-        const SizedBox(height: 4),
-        Text(label, style: TextStyle(fontSize: 12, color: AppColors.neutral)),
-      ],
+    return Expanded(
+      child: Column(
+        children: [
+          CircleAvatar(
+            radius: 18,
+            backgroundColor: AppColors.primary.withAlpha(22),
+            child: Icon(icon, size: 18, color: AppColors.brandEmerald),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            caption,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
+          ),
+        ],
+      ),
     );
   }
 }

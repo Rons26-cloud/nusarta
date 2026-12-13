@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/data/supabase_client.dart';
+import '../../core/security/biometric_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/auth_error.dart';
 import '../../core/utils/email_validation.dart';
@@ -55,6 +57,35 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     FocusScope.of(context).unfocus();
     if (kDebugMode) debugPrint('FORGOT_PASSWORD_NAVIGATE_START');
     await context.push('/forgot-password', extra: _email.text.trim());
+  }
+
+  Future<void> _signInWithBiometric() async {
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final hasSession = SupabaseConfig.isInitialized &&
+          SupabaseConfig.client.auth.currentSession != null;
+      if (!hasSession) {
+        setState(
+          () => _error = 'Masuk dengan email atau Google dulu sekali untuk '
+              'mengaktifkan masuk cepat Wajah / Sidik Jari.',
+        );
+        return;
+      }
+      final ok = await BiometricService.authenticateForLogin();
+      if (ok && mounted) {
+        context.go('/');
+      } else if (mounted) {
+        setState(
+          () => _error = 'Verifikasi wajah / sidik jari dibatalkan.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   Future<void> _signInWithGoogle() async {
@@ -150,7 +181,33 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 label: 'Masuk',
                 onPressed: _loading ? null : _submit,
                 loading: _loading),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(child: Divider(color: AppColors.border)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Text(
+                    'atau',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                Expanded(child: Divider(color: AppColors.border)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _loading ? null : _signInWithBiometric,
+              icon: const Icon(Icons.face_retouching_natural_rounded, size: 20),
+              label: const Text('Masuk dengan Biometrik (Wajah / Sidik Jari)'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
+            ),
+            const SizedBox(height: 10),
             OutlinedButton(
               onPressed: _loading ? null : _signInWithGoogle,
               style: OutlinedButton.styleFrom(
@@ -198,7 +255,53 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           _loading ? null : () => context.push('/register'),
                       child: const Text('Daftar'))
                 ])),
+            const SizedBox(height: 14),
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _LoginTrustBadge(
+                  icon: Icons.verified_user_outlined,
+                  label: 'Aman\nTerenkripsi',
+                ),
+                _LoginTrustBadge(
+                  icon: Icons.bar_chart_rounded,
+                  label: 'Mudah\nDipantau',
+                ),
+                _LoginTrustBadge(
+                  icon: Icons.eco_outlined,
+                  label: 'Untuk Masa\nDepanmu',
+                ),
+              ],
+            ),
           ]),
         ),
+      );
+}
+
+class _LoginTrustBadge extends StatelessWidget {
+  const _LoginTrustBadge({required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        children: [
+          CircleAvatar(
+            radius: 17,
+            backgroundColor: AppColors.primary.withAlpha(20),
+            child: Icon(icon, size: 17, color: AppColors.brandEmerald),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 10.5,
+              height: 1.25,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
       );
 }

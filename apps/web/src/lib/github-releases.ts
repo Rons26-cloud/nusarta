@@ -188,36 +188,83 @@ export function normalizeTestReleases(raw: unknown): GithubTestRelease[] {
   return releases.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
 }
 
-const CURRENT_TEST_RELEASE: GithubTestRelease = {
-  tag: "test-v2.0.0",
-  version: "v2.0.0",
-  apkName: "NUSARTA.apk",
-  title: "NUSARTA v2.0.0",
-  publishedAt: "2026-12-12T15:43:32Z",
-  apkUrl: "https://github.com/Rons26-cloud/nusarta/releases/download/test-v2.0.0/NUSARTA.apk",
-  apkSize: 178702751,
-};
+const VERIFIED_TEST_RELEASES: GithubTestRelease[] = [
+  {
+    tag: "test-v2.0.0",
+    version: "v2.0.0",
+    apkName: "NUSARTA.apk",
+    title: "NUSARTA v2.0.0 — Desain Baru, Login Google & Pusat Keamanan",
+    publishedAt: "2026-12-12T15:43:32Z",
+    apkUrl: "https://github.com/Rons26-cloud/nusarta/releases/download/test-v2.0.0/NUSARTA.apk",
+    apkSize: 178702751,
+  },
+  {
+    tag: "test-v1.3.0",
+    version: "v1.3.0",
+    apkName: "NUSARTA.apk",
+    title: "NUSARTA v1.3.0 — Izin Notifikasi Perangkat & Auto-Input Bank",
+    publishedAt: "2026-12-12T15:05:17Z",
+    apkUrl: "https://github.com/Rons26-cloud/nusarta/releases/download/test-v1.3.0/NUSARTA.apk",
+    apkSize: 178687279,
+  },
+  {
+    tag: "test-v1.2.0",
+    version: "v1.2.0",
+    apkName: "NUSARTA.apk",
+    title: "NUSARTA v1.2.0 — Tema Bersih & Catat Notifikasi Bank",
+    publishedAt: "2026-12-12T14:26:30Z",
+    apkUrl: "https://github.com/Rons26-cloud/nusarta/releases/download/test-v1.2.0/NUSARTA.apk",
+    apkSize: 178666319,
+  },
+  {
+    tag: "test-v1.1.0",
+    version: "v1.1.0",
+    apkName: "NUSARTA-TEST-v1.1.0.apk",
+    title: "NUSARTA v1.1.0 — Sinkronisasi Web-APK & Pemulihan Akun",
+    publishedAt: "2026-12-12T08:40:15Z",
+    apkUrl: "https://github.com/Rons26-cloud/nusarta/releases/download/test-v1.1.0/NUSARTA-TEST-v1.1.0.apk",
+    apkSize: 178638671,
+  },
+  {
+    tag: "test-v1.0.3",
+    version: "v1.0.3",
+    apkName: "NUSARTA-TEST-v1.0.3.apk",
+    title: "NUSARTA v1.0.3",
+    publishedAt: "2026-09-12T12:51:07Z",
+    apkUrl: "https://github.com/Rons26-cloud/nusarta/releases/download/test-v1.0.3/NUSARTA-TEST-v1.0.3.apk",
+    apkSize: 200085835,
+  },
+];
 
-export async function getGithubTestRelease(): Promise<GithubTestRelease | null> {
+const CURRENT_TEST_RELEASE: GithubTestRelease = VERIFIED_TEST_RELEASES[0];
+
+export async function getGithubTestReleaseHistory(): Promise<GithubTestRelease[]> {
   try {
     const raw: unknown[] = [];
     const signal = AbortSignal.timeout(10000);
     for (let page = 1; page <= 100; page++) {
-      // Keep the testing channel live so a newly published prerelease is visible without waiting for a stale framework data-cache entry.
       const response = await fetch(endpoint + "?per_page=100&page=" + page + "&channel=testing-v1", {
         cache: "no-store", signal,
         headers: { Accept: "application/vnd.github+json", "User-Agent": "NUSARTA-Release-Website", "X-GitHub-Api-Version": "2022-11-28" },
       });
-      if (!response.ok) return CURRENT_TEST_RELEASE;
+      if (!response.ok) return VERIFIED_TEST_RELEASES;
       const items: unknown = await response.json();
-      if (!Array.isArray(items)) return CURRENT_TEST_RELEASE;
+      if (!Array.isArray(items)) return VERIFIED_TEST_RELEASES;
       raw.push(...items);
-      if (!response.headers.get("link")?.includes('rel="next"')) return normalizeTestReleases(raw)[0] ?? CURRENT_TEST_RELEASE;
+      if (!response.headers.get("link")?.includes('rel="next"')) {
+        const normalized = normalizeTestReleases(raw);
+        return normalized.length > 0 ? normalized : VERIFIED_TEST_RELEASES;
+      }
     }
-    return CURRENT_TEST_RELEASE;
+    return VERIFIED_TEST_RELEASES;
   } catch {
-    return CURRENT_TEST_RELEASE;
+    return VERIFIED_TEST_RELEASES;
   }
+}
+
+export async function getGithubTestRelease(): Promise<GithubTestRelease | null> {
+  const list = await getGithubTestReleaseHistory();
+  return list[0] ?? CURRENT_TEST_RELEASE;
 }
 
 export function releaseDate(value: string): string {

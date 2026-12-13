@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       release_version:
-        description: 'Version label to publish to Testing channel (e.g. v2.0.0)'
+        description: 'Version label to publish to Testing channel (e.g. v2.1.0)'
         required: false
-        default: 'v2.0.0'
+        default: 'v2.1.0'
       publish_release:
         description: 'Publish as GitHub Prerelease (visible live on /download)'
         required: false
@@ -100,7 +100,7 @@ jobs:
 
       - name: Package APK and SHA-256 checksum
         env:
-          RELEASE_VERSION: ${{ inputs.release_version || 'v2.0.0' }}
+          RELEASE_VERSION: ${{ inputs.release_version || 'v2.1.0' }}
         run: |
           APK_NAME="NUSARTA.apk"
           cp "$BUILT_APK" "$APK_NAME"
@@ -130,12 +130,11 @@ jobs:
           prerelease: true
           make_latest: false
           body: |
-            ## NUSARTA ${{ inputs.release_version || 'v2.0.0' }} — Sistem Lengkap Baru, Login Google & Auto-Input Notifikasi Bank
+            ## NUSARTA ${{ inputs.release_version || 'v2.1.0' }} — Face Unlock (Wajah & Sidik Jari), Auth OTP Modern & Sinkronisasi Penuh Bank/E-Wallet
 
-            - **Desain Baru Menyeluruh**: AppBar Emerald Nusantara seragam di seluruh layar, sapaan personal di Beranda, PIN & Biometrik elegan, Budget & Tujuan Keuangan bergaya ikon modern, dan **Pusat Keamanan** (`Keamanan` + *Aktivitas Keamanan* live dari Supabase).
-            - **Login dengan Google** aktif untuk APK Android (deep link `com.nusarta.app://login-callback/`) dan Web-APK (`/auth/callback`).
-            - **Transaksi Berulang**: simpan transaksi rutin harian/mingguan/bulanan/tahunan + deskripsi lengkap.
-            - **Izin Notifikasi Perangkat & Auto-Input Otomatis** untuk 27+ bank & e-wallet Indonesia (100% Read-Only, tanpa password/PIN bank, abaikan OTP).
+            - **Buka Kunci Wajah (Face Unlock) & Sidik Jari Penuh**: Mendukung Class 2 Face Unlock Android (Samsung, Xiaomi, Oppo, Vivo, Realme) + Sidik Jari di layar kunci PIN, tombol *Masuk dengan Biometrik*, serta sakelar langsung di **Profil & Pengaturan**.
+            - **Desain Auth & OTP Lengkap**: Halaman Daftar, Masuk, Kode Verifikasi OTP 6 digit, dan Email Berhasil Diverifikasi bergaya kartu bersih dengan lencana keamanan NUSARTA.
+            - **Dashboard & Keuangan Lengkap**: Strip cepat Pemasukan & Pengeluaran di Beranda, progress bar Total Budget, ikon tujuan keuangan modern, **Pusat Keamanan (`/security`)**, **Transaksi Berulang**, **Login dengan Google**, dan **Auto-Input Notifikasi 27+ Bank & E-Wallet Indonesia (Read-Only)**.
             - Nama file unduhan bersih **`NUSARTA.apk`**.
           fail_on_unmatched_files: true
           files: |

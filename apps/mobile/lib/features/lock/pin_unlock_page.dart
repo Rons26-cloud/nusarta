@@ -378,7 +378,7 @@ class _PinUnlockPageState extends ConsumerState<PinUnlockPage> {
                       builder: (context, snapshot) {
                         final enabled = snapshot.data ?? false;
                         return Text(
-                          enabled ? 'atau gunakan biometrik' : '',
+                          enabled ? 'atau gunakan wajah / sidik jari' : '',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                               color: AppColors.accentLight.withAlpha(230),

@@ -4,15 +4,30 @@ import 'pin_service.dart';
 import 'secure_store.dart';
 
 class BiometricCapability {
-  const BiometricCapability(
-      {this.supported = false, this.canCheck = false, this.types = const []});
+  const BiometricCapability({
+    this.supported = false,
+    this.canCheck = false,
+    this.types = const [],
+  });
+
   final bool supported;
   final bool canCheck;
   final List<BiometricType> types;
-  bool get available => supported && canCheck && types.isNotEmpty;
-  bool get fingerprint => types.contains(BiometricType.fingerprint);
-  bool get face => types.contains(BiometricType.face);
+
+  bool get available => supported && (canCheck || types.isNotEmpty);
+  bool get fingerprint =>
+      types.contains(BiometricType.fingerprint) ||
+      types.contains(BiometricType.strong);
+  bool get face =>
+      types.contains(BiometricType.face) || types.contains(BiometricType.weak);
   bool get generic => available && !fingerprint && !face;
+
+  String get displayLabel {
+    if (face && fingerprint) return 'Wajah & Sidik Jari';
+    if (face) return 'Pengenalan Wajah';
+    if (fingerprint) return 'Sidik Jari / Biometrik';
+    return 'Wajah / Sidik Jari';
+  }
 }
 
 class BiometricService {
@@ -37,18 +52,24 @@ class BiometricService {
   static Future<bool> canAuthenticate() async => (await capability()).available;
   static Future<bool> get isEnabled => AppSecureStore.isBiometricEnabled;
 
-  static Future<bool> _authenticate() async {
-    if (_authenticating ||
-        !await PinService.isSet ||
-        !await canAuthenticate()) {
-      return false;
-    }
+  /// Uses `sensitiveTransaction: false` so Android Class 2 Face Unlock
+  /// (Samsung, Xiaomi, Oppo, Vivo, Realme) works alongside Fingerprint.
+  static Future<bool> _authenticate({
+    String reason = 'Gunakan wajah atau sidik jari untuk membuka NUSARTA',
+    bool requirePinSet = true,
+  }) async {
+    if (_authenticating) return false;
+    if (requirePinSet && !await PinService.isSet) return false;
+    if (!await canAuthenticate()) return false;
     _authenticating = true;
     try {
       return await _auth.authenticate(
-        localizedReason: 'Verifikasi identitas untuk membuka NUSARTA',
-        options:
-            const AuthenticationOptions(stickyAuth: true, biometricOnly: true),
+        localizedReason: reason,
+        options: const AuthenticationOptions(
+          stickyAuth: true,
+          biometricOnly: true,
+          sensitiveTransaction: false,
+        ),
       );
     } catch (_) {
       return false;
@@ -64,8 +85,21 @@ class BiometricService {
     return ok;
   }
 
+  static Future<bool> authenticateForLogin() async {
+    final ok = await _authenticate(
+      reason: 'Verifikasi wajah atau sidik jari untuk masuk ke NUSARTA',
+      requirePinSet: false,
+    );
+    if (ok) await AutoLockService.recordActivity();
+    return ok;
+  }
+
   static Future<bool> enable() async {
-    if (!await _authenticate()) return false;
+    if (!await _authenticate(
+      reason: 'Aktifkan buka kunci wajah & sidik jari untuk NUSARTA',
+    )) {
+      return false;
+    }
     await setEnabled(true);
     return true;
   }

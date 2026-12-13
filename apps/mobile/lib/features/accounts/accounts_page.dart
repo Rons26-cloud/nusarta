@@ -45,7 +45,19 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Akun Keuangan')),
+      appBar: AppBar(
+        title: const Text('Akun Keuangan'),
+        actions: [
+          IconButton(
+            tooltip: 'Auto-Catat Notifikasi Bank & E-Wallet',
+            onPressed: () => context.push('/auto-capture'),
+            icon: const Icon(
+              Icons.notifications_active_outlined,
+              color: AppColors.goldLight,
+            ),
+          ),
+        ],
+      ),
       body: accounts.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => FinanceLoadError(

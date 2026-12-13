@@ -359,6 +359,66 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
                           : _remaining > 0
                               ? 'Kirim ulang dalam 00:${_remaining.toString().padLeft(2, '0')}'
                               : 'Kirim ulang kode')),
+                  const SizedBox(height: 12),
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _OtpTrustBadge(
+                        icon: Icons.shield_outlined,
+                        label: 'Aman',
+                        caption: 'Data terlindungi',
+                      ),
+                      _OtpTrustBadge(
+                        icon: Icons.bolt_rounded,
+                        label: 'Mudah',
+                        caption: 'Proses cepat',
+                      ),
+                      _OtpTrustBadge(
+                        icon: Icons.eco_outlined,
+                        label: 'Terpercaya',
+                        caption: 'Untuk masa depanmu',
+                      ),
+                    ],
+                  ),
                 ])));
   }
+}
+
+class _OtpTrustBadge extends StatelessWidget {
+  const _OtpTrustBadge({
+    required this.icon,
+    required this.label,
+    required this.caption,
+  });
+
+  final IconData icon;
+  final String label;
+  final String caption;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Column(
+          children: [
+            CircleAvatar(
+              radius: 16,
+              backgroundColor: AppColors.primary.withAlpha(22),
+              child: Icon(icon, size: 16, color: AppColors.brandEmerald),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            Text(
+              caption,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
+            ),
+          ],
+        ),
+      );
 }

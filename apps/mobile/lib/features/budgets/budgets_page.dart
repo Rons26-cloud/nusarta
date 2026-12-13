@@ -65,6 +65,9 @@ class _BudgetsPageState extends ConsumerState<BudgetsPage> {
           final total = visible.fold<double>(0, (sum, b) => sum + b.amount);
           final spentTotal = visible.fold<double>(
               0, (sum, b) => sum + _spentFor(b, transactions));
+          final totalPct = total <= 0
+              ? '0'
+              : ((spentTotal / total) * 100).clamp(0, 999).toStringAsFixed(0);
           return ListView.separated(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
             itemCount: visible.length + 1,
@@ -90,6 +93,39 @@ class _BudgetsPageState extends ConsumerState<BudgetsPage> {
                             ('Terpakai', spentTotal),
                             ('Sisa', total - spentTotal)
                           ]),
+                      if (total > 0) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(6),
+                                child: LinearProgressIndicator(
+                                  value: (spentTotal / total).clamp(0, 1),
+                                  backgroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHighest,
+                                  color: spentTotal >= total
+                                      ? AppColors.expense
+                                      : AppColors.primary,
+                                  minHeight: 8,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              '$totalPct%',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12.5,
+                                color: spentTotal >= total
+                                    ? AppColors.expense
+                                    : AppColors.brandEmerald,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                       if (visible.isEmpty)
                         const Padding(
                             padding: EdgeInsets.all(16),
