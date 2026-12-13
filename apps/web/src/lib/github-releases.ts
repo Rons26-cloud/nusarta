@@ -190,6 +190,15 @@ export function normalizeTestReleases(raw: unknown): GithubTestRelease[] {
 
 const VERIFIED_TEST_RELEASES: GithubTestRelease[] = [
   {
+    tag: "test-v2.2.0",
+    version: "v2.2.0",
+    apkName: "NUSARTA.apk",
+    title: "NUSARTA v2.2.0 — Logo Resmi Bank & E-Wallet (BCA, SeaBank, GoPay, DANA, OVO) & Sinkron Saldo Otomatis",
+    publishedAt: "2026-12-13T06:21:36Z",
+    apkUrl: "https://github.com/Rons26-cloud/nusarta/releases/download/test-v2.2.0/NUSARTA.apk",
+    apkSize: 178725027,
+  },
+  {
     tag: "test-v2.1.0",
     version: "v2.1.0",
     apkName: "NUSARTA.apk",
