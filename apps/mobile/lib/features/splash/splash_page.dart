@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -33,21 +32,12 @@ class _SplashPageState extends State<SplashPage> {
   bool _continueScheduled = false;
   bool _artworkLoading = false;
   int _messageIndex = 0;
-  Timer? _messageTimer;
 
   @override
   void initState() {
     super.initState();
     SystemChrome.setSystemUIOverlayStyle(splashSystemUi);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    if (widget.autoContinue) {
-      _messageTimer = Timer.periodic(const Duration(milliseconds: 950), (_) {
-        if (!mounted) return;
-        setState(() {
-          _messageIndex = (_messageIndex + 1) % _splashMessages.length;
-        });
-      });
-    }
   }
 
   @override
@@ -59,12 +49,6 @@ class _SplashPageState extends State<SplashPage> {
     precacheImage(const AssetImage('assets/brand/splash_screen.png'), context)
         .then((_) => _onArtworkFrame())
         .onError((_, __) => _onArtworkFrame());
-  }
-
-  @override
-  void dispose() {
-    _messageTimer?.cancel();
-    super.dispose();
   }
 
   void _onArtworkFrame() {
@@ -86,7 +70,12 @@ class _SplashPageState extends State<SplashPage> {
       SupabaseConfig.log(
           'initialization failed; continuing to recoverable route');
     }
-    await Future<void>.delayed(const Duration(milliseconds: 1800));
+    for (var i = 1; i < _splashMessages.length; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 340));
+      if (!mounted) return;
+      setState(() => _messageIndex = i);
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 180));
     SupabaseConfig.log('STARTUP_6_ROUTER_READY');
     if (mounted) context.go('/');
   }
@@ -108,7 +97,8 @@ class _SplashPageState extends State<SplashPage> {
                 fit: BoxFit.cover,
                 alignment: Alignment.center,
                 frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-                  if (frame != null || wasSynchronouslyLoaded) _onArtworkFrame();
+                  if (frame != null || wasSynchronouslyLoaded)
+                    _onArtworkFrame();
                   return child;
                 },
                 semanticLabel: 'NUSARTA. Keuanganmu, Dalam Kendalimu. '
@@ -126,12 +116,21 @@ class _SplashPageState extends State<SplashPage> {
                       child: SizedBox(
                         width: 156,
                         height: 3.5,
-                        child: LinearProgressIndicator(
-                          value: widget.autoContinue ? null : 0.45,
-                          backgroundColor:
-                              Colors.white.withValues(alpha: 0.16),
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            Color(0xFFF1C75B),
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween<double>(
+                            begin: 0.12,
+                            end: widget.autoContinue ? 1.0 : 0.45,
+                          ),
+                          duration: const Duration(milliseconds: 1150),
+                          curve: Curves.easeInOut,
+                          builder: (context, value, _) =>
+                              LinearProgressIndicator(
+                            value: value,
+                            backgroundColor:
+                                Colors.white.withValues(alpha: 0.16),
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                              Color(0xFFF1C75B),
+                            ),
                           ),
                         ),
                       ),
@@ -150,12 +149,12 @@ class _SplashPageState extends State<SplashPage> {
                         ),
                       ),
                       child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 320),
+                        duration: const Duration(milliseconds: 260),
                         transitionBuilder: (child, anim) => FadeTransition(
                           opacity: anim,
                           child: SlideTransition(
                             position: Tween<Offset>(
-                              begin: const Offset(0, 0.28),
+                              begin: const Offset(0, 0.25),
                               end: Offset.zero,
                             ).animate(anim),
                             child: child,
