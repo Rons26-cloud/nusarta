@@ -6,7 +6,6 @@ import {
   Globe,
   Laptop,
   MapPin,
-  ShieldCheck,
   Smartphone,
   Trash2,
   UserCheck,
@@ -73,17 +72,12 @@ export function DevicesListCard() {
         <div>
           <h2 className="flex items-center gap-2 font-display text-base font-bold text-foreground">
             <Laptop className="h-4 w-4 text-brand" />
-            Perangkat &amp; Wilayah Daftar / Login ({data.devices.length})
+            Perangkat Terdaftar ({data.devices.length})
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Pantau setiap HP Android &amp; browser tempat akun NUSARTA kamu terdaftar atau pernah
-            masuk beserta wilayahnya.
+            Daftar perangkat dan wilayah tempat akunmu pernah masuk.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-nusa-primary/10 px-3 py-1 text-[11px] font-semibold text-brand">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          Deteksi Otomatis Edge
-        </span>
       </div>
 
       {/* Live Current Device & Region Banner */}

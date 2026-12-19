@@ -355,8 +355,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 TextField(
                     enabled: false,
                     controller: email,
-                    decoration: const InputDecoration(
-                        labelText: 'Email (dikelola Supabase)')),
+                    decoration: const InputDecoration(labelText: 'Email')),
                 if (user.emailConfirmedAt == null) ...[
                   const SizedBox(height: 12),
                   Text(
@@ -464,8 +463,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       isScrollControlled: true,
       useSafeArea: true,
       builder: (sheetCtx) => _SearchablePickerSheet<WorldCountryOption>(
-        title: 'Pilih Negara (${worldCountries.length}+ Dunia)',
-        searchHint: 'Cari negara (Indonesia, Japan, USA, Saudi...)',
+        title: 'Pilih Negara',
+        searchHint: 'Cari negara...',
         items: worldCountries,
         selectedMatch: (c) =>
             c.code == ref.read(localePrefsProvider).countryCode,
@@ -498,8 +497,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       isScrollControlled: true,
       useSafeArea: true,
       builder: (sheetCtx) => _SearchablePickerSheet<WorldCurrencyOption>(
-        title: 'Pilih Mata Uang (${worldCurrencies.length}+ ISO-4217)',
-        searchHint: 'Cari kode atau nama (IDR, USD, EUR, SAR, JPY...)',
+        title: 'Pilih Mata Uang',
+        searchHint: 'Cari mata uang...',
         items: worldCurrencies,
         selectedMatch: (c) =>
             c.code == ref.read(localePrefsProvider).currencyCode,
@@ -544,8 +543,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       isScrollControlled: true,
       useSafeArea: true,
       builder: (sheetCtx) => _SearchablePickerSheet<WorldLanguageOption>(
-        title: 'Pilih Bahasa (${worldLanguages.length} Bahasa Dunia)',
-        searchHint: 'Cari bahasa (Indonesia, English, Arabic, Japanese...)',
+        title: 'Pilih Bahasa',
+        searchHint: 'Cari bahasa...',
         items: worldLanguages,
         selectedMatch: (l) =>
             l.code == ref.read(localePrefsProvider).languageCode,

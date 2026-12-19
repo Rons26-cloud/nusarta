@@ -108,7 +108,7 @@ class _SmartWealthHubPageState extends ConsumerState<SmartWealthHubPage> {
                       const SizedBox(width: 8),
                       const Expanded(
                         child: Text(
-                          'Status Keamanan Perangkat (OWASP MASVS)',
+                          'Status Keamanan Perangkat',
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,

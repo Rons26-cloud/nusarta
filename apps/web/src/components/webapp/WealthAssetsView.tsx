@@ -229,7 +229,7 @@ export function WealthAssetsView() {
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-nusa-gold/40 bg-nusa-gold/15 px-3 py-1 text-xs font-semibold text-nusa-goldlight">
               <Gem className="h-3.5 w-3.5" />
-              Total Kekayaan Bersih (Net Worth)
+              Total Kekayaan Bersih
             </span>
             <p className="mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
               {masked(formatIdr(summary.netWorth))}

@@ -5,7 +5,7 @@ import { AppShell } from "@/components/webapp/AppShell";
 export const metadata: Metadata = {
   title: "Web App",
   description:
-    "Ruang kerja NUSARTA untuk mencatat pemasukan, pengeluaran, akun, budget, tujuan keuangan, dan laporan dengan sinkronisasi Supabase.",
+    "Ruang kerja NUSARTA untuk mencatat pemasukan, pengeluaran, akun, budget, tujuan keuangan, dan laporan.",
   robots: { index: false, follow: false },
 };
 

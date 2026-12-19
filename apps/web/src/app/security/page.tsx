@@ -15,9 +15,9 @@ export const metadata: Metadata = {
 
 const technicalPoints = [
   {
-    title: "Supabase Auth",
+    title: "Autentikasi Aman",
     description:
-      "Manajemen sesi dan autentikasi dikelola melalui Supabase Auth dengan token sesi yang aman.",
+      "Sesi masuk dikelola dengan verifikasi akun dan token sesi yang aman.",
   },
   {
     title: "PIN NUSARTA",
@@ -35,9 +35,9 @@ const technicalPoints = [
       "Detail sensitif disimpan menggunakan penyimpanan aman perangkat (Android Keystore / iOS Keychain).",
   },
   {
-    title: "Row Level Security",
+    title: "Isolasi Akses Per Akun",
     description:
-      "Setiap kueri database dibatasi oleh policy yang hanya mengizinkan akses ke data milik akun yang sedang masuk.",
+      "Setiap akses data dibatasi ketat sehingga hanya pemilik akun yang dapat melihat datanya sendiri.",
   },
   {
     title: "Secure session",

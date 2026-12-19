@@ -750,7 +750,7 @@ export function PinLockOverlay({
 
         <p className="mt-4 flex items-center justify-center gap-1 text-[11px] text-[#8AA598]">
           <ShieldCheck className="h-3.5 w-3.5 text-nusa-goldlight" />
-          PIN di-hash PBKDF2-SHA256 secara lokal
+          PIN tersimpan terenkripsi di perangkat ini
         </p>
       </div>
     </div>

@@ -128,7 +128,7 @@ const TUTORIAL_STEPS: TutorialStep[] = [
     bullets: [
       "Lihat perbandingan pemasukan vs pengeluaran dan rasio tabungan",
       "Login dengan email yang sama di Android maupun Web-APK browser",
-      "Data aman dilindungi enkripsi transport & Row Level Security (RLS)",
+      "Data terlindungi enkripsi dan akses terbatas hanya untuk akunmu",
     ],
     ctaLabel: "Download Android / Web-APK",
     ctaHref: "/download",

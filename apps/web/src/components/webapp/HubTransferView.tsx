@@ -178,18 +178,16 @@ export function HubTransferView() {
             </span>
             <div>
               <h2 className="font-display text-base font-bold text-white sm:text-lg">
-                Catat Otomatis dari Notifikasi Bank &amp; E-Wallet (Read-Only)
+                Catat dari Notifikasi Bank &amp; E-Wallet
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-[#CFE0D7]">
-                Tempel notifikasi transfer masuk, pembayaran QRIS, atau pengeluaran dari BCA,
-                Mandiri, BRI, BNI, SeaBank, GoPay, OVO, DANA — NUSARTA otomatis membaca nominal,
-                kategori, dan memperbarui saldo akunmu tanpa password bank. Di APK Android, ini
-                berjalan otomatis lewat Izin Notifikasi.
+                Tempel notifikasi transaksi BCA, Mandiri, BRI, BNI, SeaBank, GoPay, OVO, atau DANA
+                untuk langsung dicatat.
               </p>
             </div>
           </div>
           <span className="rounded-full border border-nusa-gold/40 bg-nusa-gold/15 px-3 py-1 text-[11px] font-semibold text-nusa-goldlight">
-            100% Read-Only · Tanpa PIN Bank
+            Tanpa PIN Bank
           </span>
         </div>
 
@@ -362,11 +360,10 @@ export function HubTransferView() {
             className="rounded-3xl border border-border bg-card p-6 shadow-sm"
           >
             <h2 className="font-display text-base font-bold text-foreground">
-              Simpan Penerima Transfer (V1.5 / V3 Foundation)
+              Simpan Penerima
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Nomor rekening/HP otomatis disamarkan (hanya 4 digit terakhir yang ditampilkan) demi
-              privasi data.
+              Hanya 4 digit terakhir nomor rekening yang ditampilkan.
             </p>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -530,12 +527,12 @@ export function HubTransferView() {
               <Info className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
               <div>
                 <h2 className="font-display text-base font-bold text-foreground">
-                  Status Integrasi Bank &amp; E-Wallet Resmi (V2 / V3)
+                  Koneksi Bank &amp; E-Wallet
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                   {liveLinkEnabled
-                    ? "Koneksi akun terbuka diaktifkan melalui gerbang fitur server."
-                    : "Saat ini koneksi otomatis ke rekening bank/e-wallet resmi belum diaktifkan (menunggu integrasi provider berizin BI-SNAP / Open Finance). Seluruh katalog institusi di bawah tetap bisa dipakai untuk akun manual & impor CSV."}
+                    ? "Koneksi rekening aktif."
+                    : "Koneksi otomatis ke bank sedang disiapkan. Semua bank dan e-wallet di bawah dapat dipakai untuk akun manual."}
                 </p>
               </div>
             </div>
@@ -570,11 +567,8 @@ export function HubTransferView() {
           <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
             <h3 className="flex items-center gap-2 font-display text-base font-bold text-foreground">
               <Building2 className="h-4 w-4 text-brand" />
-              Katalog Institusi Indonesia ({data.institutions.length})
+              Daftar Bank &amp; E-Wallet ({data.institutions.length})
             </h3>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Data langsung dari tabel <code className="rounded bg-muted px-1">public.institutions</code>.
-            </p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {data.institutions.map((inst) => {
                 const live = Boolean(inst.provider_support?.integration_available);
@@ -614,20 +608,20 @@ export function HubTransferView() {
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-nusa-gold" />
               <div>
                 <h2 className="font-display text-base font-bold text-foreground">
-                  Transfer Eksternal &amp; Konfirmasi Aman (V3 Connected Finance)
+                  Transfer Antar Bank
                 </h2>
                 <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                   {liveTransfersEnabled
-                    ? "Flag transfer eksternal aktif di database. Eksekusi payout tetap divalidasi oleh Edge Function server."
-                    : "Transfer uang asli antar bank/e-wallet dinonaktifkan hingga integrasi payment rail berizin dan otorisasi server terverifikasi aktif. Untuk memindahkan saldo antar catatan akunmu sendiri, gunakan tombol Pindah Saldo Internal."}
+                    ? "Transfer antar bank aktif."
+                    : "Untuk memindahkan saldo antar akunmu sendiri, gunakan tombol Pindah Saldo Internal."}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2 text-xs">
                   <span className="inline-flex items-center gap-1 rounded-full bg-positive/15 px-3 py-1 font-semibold text-positive">
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    Pindah Saldo Internal (Aktif)
+                    Pindah Saldo Internal
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1 font-semibold text-muted-foreground">
-                    Transfer Bank/E-Wallet Resmi ({liveTransfersEnabled ? "Aktif" : "Terjaga Flag OFF"})
+                    Transfer Bank ({liveTransfersEnabled ? "Aktif" : "Segera Hadir"})
                   </span>
                 </div>
               </div>

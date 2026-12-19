@@ -244,7 +244,7 @@ export function AppShell() {
                 NUS<span className="text-nusa-goldlight">A</span>RT
                 <span className="text-nusa-goldlight">A</span>
               </span>
-              <p className="text-[10px] text-[#9EB8AC]">Web App · Cloud Sync</p>
+              <p className="text-[10px] text-[#9EB8AC]">Keuangan Pribadi</p>
             </div>
           </Link>
         </div>
@@ -513,9 +513,9 @@ export function AppShell() {
           className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#04241B]/85 text-white backdrop-blur-xl transition-opacity"
         >
           <ShieldCheck className="h-12 w-12 text-nusa-goldlight" />
-          <p className="mt-3 font-display text-lg font-bold">Mode Privasi Perbankan Aktif</p>
+          <p className="mt-3 font-display text-lg font-bold">Saldo Disembunyikan</p>
           <p className="mt-1 text-xs text-[#CFE0D7]">
-            Saldo disembunyikan otomatis saat jendela tidak aktif.
+            Kembali ke halaman ini untuk melihat saldo.
           </p>
         </div>
       )}

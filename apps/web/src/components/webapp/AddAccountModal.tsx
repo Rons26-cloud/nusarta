@@ -227,7 +227,7 @@ export function AddAccountModal() {
               htmlFor="acc-currency"
               className="mb-1.5 block text-xs font-medium text-muted-foreground"
             >
-              Mata Uang Rekening ({worldCurrencies.length}+ Dunia)
+              Mata Uang
             </label>
             <select
               id="acc-currency"

@@ -231,7 +231,7 @@ export function AccountsView() {
             {masked(formatIdr(totalActive))}
           </p>
           <p className="mt-1 text-xs text-[#CFE0D7]">
-            Tersinkronisasi otomatis antara Android APK &amp; Web-APK via Supabase.
+            Tersinkronisasi otomatis di Web &amp; Android.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -285,21 +285,17 @@ export function AccountsView() {
               </span>
               <div>
                 <h2 className="font-display text-base font-bold text-foreground">
-                  Hubungkan &amp; Sinkronkan Saldo Bank / E-Wallet (Read-Only)
+                  Sinkron Saldo dari Notifikasi Bank &amp; E-Wallet
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  Di <strong>APK Android NUSARTA</strong>, cukup aktifkan{" "}
-                  <strong>Izin Akses Notifikasi</strong> agar setiap mutasi &amp; sisa saldo dari
-                  BCA, SeaBank, Mandiri, BRI, BNI, GoPay, DANA, OVO, dan ShopeePay langsung
-                  memperbarui saldo akunmu secara otomatis (dan langsung tampil di Web-APK). Di Web,
-                  kamu juga bisa tempel notifikasi bank/e-wallet di bawah untuk sinkron saldo
-                  instan tanpa password/PIN bank.
+                  Tempel notifikasi bank atau e-wallet di bawah untuk memperbarui saldo tanpa
+                  memasukkan PIN bank.
                 </p>
               </div>
             </div>
             <span className="inline-flex items-center gap-1 rounded-full bg-nusa-primary/10 px-3 py-1 text-[11px] font-semibold text-brand">
               <ShieldCheck className="h-3.5 w-3.5" />
-              Read-Only · OTP Diabaikan
+              Tanpa PIN Bank
             </span>
           </div>
 

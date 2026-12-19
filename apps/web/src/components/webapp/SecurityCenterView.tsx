@@ -6,7 +6,6 @@ import {
   Download,
   EyeOff,
   Fingerprint,
-  Flag,
   KeyRound,
   Lock,
   LogOut,
@@ -134,7 +133,7 @@ export function SecurityCenterView() {
       setMfaQrCode(null);
       setMfaSecret(null);
       setMfaCode("");
-      setMfaMsg("2FA Authenticator (TOTP) aktif! Akunmu kini terlindungi standar bank digital.");
+      setMfaMsg("Verifikasi 2 langkah aktif.");
       try {
         await client.rpc("log_security_event", {
           p_event_type: "mfa_totp_enabled",
@@ -152,7 +151,7 @@ export function SecurityCenterView() {
   async function handleDisableMfa() {
     const client = getSupabaseClient();
     if (!client || !mfaFactorId) return;
-    if (!window.confirm("Nonaktifkan 2FA Authenticator (TOTP) pada akun NUSARTA?")) return;
+    if (!window.confirm("Nonaktifkan verifikasi 2 langkah pada akun ini?")) return;
     setMfaErr(null);
     setMfaEnrolling(true);
     try {
@@ -226,7 +225,7 @@ export function SecurityCenterView() {
       refreshPinStatus();
       setNewPin("");
       setConfirmPin("");
-      setPinMessage("PIN 6 digit berhasil disimpan (PBKDF2-SHA256 + salt).");
+      setPinMessage("PIN 6 digit berhasil disimpan.");
     } catch (err) {
       setPinError(err instanceof Error ? err.message : "Gagal menyimpan PIN.");
     }
@@ -276,12 +275,12 @@ export function SecurityCenterView() {
   }
 
   const securityChecks = [
-    { label: "TLS 1.3 + Edge WAF + Rate-Limit + RLS", done: true },
-    { label: "PIN 6 Digit Kuat (PBKDF2-SHA256)", done: pinSet },
-    { label: "Kunci Otomatis ≤ 5 Menit", done: pinSet && autoLockMin > 0 && autoLockMin <= 5 },
-    { label: "Tirai Privasi Layar (Anti-Intip)", done: privacyCurtainEnabled },
-    { label: "Biometrik Perangkat (WebAuthn)", done: bioActive },
-    { label: "2FA Aplikasi Autentikator (TOTP)", done: Boolean(mfaFactorId) },
+    { label: "Koneksi terenkripsi", done: true },
+    { label: "PIN 6 digit", done: pinSet },
+    { label: "Kunci otomatis ≤ 5 menit", done: pinSet && autoLockMin > 0 && autoLockMin <= 5 },
+    { label: "Sembunyikan saldo otomatis", done: privacyCurtainEnabled },
+    { label: "Biometrik perangkat", done: bioActive },
+    { label: "Verifikasi 2 langkah", done: Boolean(mfaFactorId) },
   ];
   const securityScore = Math.round(
     (securityChecks.filter((c) => c.done).length / securityChecks.length) * 100,
@@ -314,16 +313,11 @@ export function SecurityCenterView() {
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-nusa-gold/40 bg-nusa-gold/15 px-3 py-1 text-[11px] font-bold text-nusa-goldlight">
               <ShieldCheck className="h-3.5 w-3.5" />
-              Keamanan Tingkat Perbankan · OWASP ASVS &amp; RLS
+              Keamanan Akun
             </span>
             <h2 className="mt-2.5 font-display text-xl font-extrabold text-white">
-              Skor Perlindungan Akun: {securityScore}%
+              Perlindungan Akun: {securityScore}%
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-[#CFE0D7]">
-              Dilindungi Edge WAF (SQLi/XSS/Scanner/CVE Shield), enkripsi TLS 1.3 + HSTS Preload,
-              audit log tidak dapat dihapus, kunci PIN PBKDF2-SHA256, dan sinkronisasi logout
-              lintas tab secara instan.
-            </p>
           </div>
           <button
             type="button"
@@ -332,7 +326,7 @@ export function SecurityCenterView() {
             className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-red-300/40 bg-red-500/20 px-4 py-2.5 text-xs font-bold text-red-100 transition-colors hover:bg-red-500/35 disabled:opacity-50"
           >
             <LogOut className="h-4 w-4" />
-            {revokingAll ? "Mencabut Semua Sesi..." : "Cabut Semua Sesi (Semua Perangkat)"}
+            {revokingAll ? "Keluar dari semua perangkat..." : "Keluar Semua Perangkat"}
           </button>
         </div>
 
@@ -361,9 +355,9 @@ export function SecurityCenterView() {
           <div className="flex items-center gap-2.5">
             <EyeOff className="h-4 w-4 shrink-0 text-nusa-goldlight" />
             <div>
-              <p className="text-xs font-bold text-white">Tirai Privasi Layar (Anti-Intip)</p>
+              <p className="text-xs font-bold text-white">Sembunyikan Saldo Otomatis</p>
               <p className="text-[11px] text-[#B7CBBF]">
-                Otomatis memburamkan saldo saat kamu berpindah tab atau jendela browser tidak aktif.
+                Buramkan layar saat berpindah tab atau jendela tidak aktif.
               </p>
             </div>
           </div>
@@ -402,8 +396,7 @@ export function SecurityCenterView() {
             </span>
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-            Kunci ruang kerja NUSARTA dengan PIN 6 digit (di-hash PBKDF2-SHA256 + salt, proteksi
-            lockout 5 kali gagal).
+            Kunci aplikasi dengan PIN 6 digit agar saldo tetap aman.
           </p>
 
           <form onSubmit={handleSavePin} className="mt-4 space-y-3">
@@ -502,16 +495,14 @@ export function SecurityCenterView() {
             </span>
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-            Gunakan sidik jari, Face ID, atau Windows Hello (WebAuthn Platform Authenticator) untuk
-            membuka kunci aplikasi lebih cepat. Jika biometrik gagal, PIN 6 digit selalu tersedia
-            sebagai cadangan.
+            Gunakan sidik jari, Face ID, atau kunci perangkat untuk membuka aplikasi lebih cepat.
           </p>
 
           <div className="mt-5 rounded-2xl border border-border bg-background p-4 text-xs">
             <p className="font-semibold text-foreground">
-              Status dukungan perangkat:{" "}
+              Perangkat:{" "}
               <span className={bioSupported ? "text-positive" : "text-muted-foreground"}>
-                {bioSupported ? "Didukung (WebAuthn tersedia)" : "Tidak terdeteksi di browser ini"}
+                {bioSupported ? "Didukung" : "Tidak tersedia di browser ini"}
               </span>
             </p>
             {bioMessage && <p className="mt-2 text-muted-foreground">{bioMessage}</p>}
@@ -534,7 +525,7 @@ export function SecurityCenterView() {
           <div className="flex items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 font-display text-base font-bold text-foreground">
               <KeyRound className="h-4 w-4 text-brand" />
-              2FA Authenticator (TOTP · Standar Bank)
+              Verifikasi 2 Langkah
             </h2>
             <span
               className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${
@@ -545,8 +536,8 @@ export function SecurityCenterView() {
             </span>
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-            Tambahkan lapisan verifikasi kode 6 digit dari <strong>Google Authenticator</strong>{" "}
-            atau <strong>Authy</strong> agar akun tetap aman meski kata sandi bocor.
+            Gunakan kode 6 digit dari <strong>Google Authenticator</strong> atau{" "}
+            <strong>Authy</strong> saat masuk.
           </p>
 
           {mfaErr && (
@@ -637,13 +628,11 @@ export function SecurityCenterView() {
           <div>
             <h2 className="flex items-center gap-2 font-display text-base font-bold text-foreground">
               <Download className="h-4 w-4 text-brand" />
-              Kepatuhan UU PDP &amp; Portabilitas Data
+              Unduh Data Akun
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-              Sesuai <strong>UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP)</strong>{" "}
-              dan kebijakan Google Play Data Safety, kamu memiliki kendali penuh untuk mengunduh
-              salinan lengkap seluruh data akunmu (profil, akun, transaksi, budget, tujuan, perangkat)
-              dalam format JSON. Setiap ekspor dicatat ke log audit keamanan.
+              Unduh salinan lengkap data profil, akun, transaksi, budget, dan tujuanmu dalam format
+              JSON.
             </p>
           </div>
           <button
@@ -652,7 +641,7 @@ export function SecurityCenterView() {
             className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-brand/40 bg-nusa-primary/10 px-4 py-2.5 text-xs font-bold text-brand hover:bg-nusa-primary/15"
           >
             <Download className="h-4 w-4" />
-            Unduh Arsip Data Pribadi (JSON)
+            Unduh Arsip Data (JSON)
           </button>
         </section>
       </div>
@@ -660,77 +649,40 @@ export function SecurityCenterView() {
       {/* Devices & Regions */}
       <DevicesListCard />
 
-      {/* Feature Flags + Security/Audit Log */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
-          <h2 className="flex items-center gap-2 font-display text-base font-bold text-foreground">
-            <Flag className="h-4 w-4 text-brand" />
-            Gerbang Fitur (Feature Flags)
-          </h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Dikendalikan dari server Supabase (<code className="rounded bg-muted px-1">public.feature_flags</code>).
-          </p>
-          <ul className="mt-4 divide-y divide-border">
-            {data.featureFlags.map((flag) => (
-              <li key={flag.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
+      {/* Security Activity */}
+      <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+        <h2 className="flex items-center gap-2 font-display text-base font-bold text-foreground">
+          <Shield className="h-4 w-4 text-brand" />
+          Aktivitas Keamanan
+        </h2>
+        {data.securityEvents.length === 0 && data.auditEvents.length === 0 ? (
+          <div className="mt-4 flex items-center gap-2 rounded-2xl bg-muted/40 p-4 text-xs text-muted-foreground">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-positive" />
+            Belum ada aktivitas mencurigakan.
+          </div>
+        ) : (
+          <ul className="mt-4 divide-y divide-border text-xs">
+            {data.securityEvents.map((ev) => (
+              <li key={`sec-${ev.id}`} className="flex items-center justify-between gap-2 py-2.5">
                 <div>
-                  <p className="font-semibold text-foreground">{flag.id}</p>
-                  {flag.description && (
-                    <p className="text-muted-foreground">{flag.description}</p>
-                  )}
+                  <p className="font-semibold text-foreground">{ev.event_type}</p>
+                  <p className="text-muted-foreground">{ev.event_category}</p>
                 </div>
-                <span
-                  className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                    flag.enabled
-                      ? "bg-positive/15 text-positive"
-                      : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {flag.enabled ? "ON" : "OFF"}
-                </span>
+                <span className="text-muted-foreground">{formatDateTimeId(ev.created_at)}</span>
+              </li>
+            ))}
+            {data.auditEvents.map((ev) => (
+              <li key={`aud-${ev.id}`} className="flex items-center justify-between gap-2 py-2.5">
+                <div>
+                  <p className="font-semibold text-foreground">{ev.event_type}</p>
+                  <p className="text-muted-foreground">{ev.event_category ?? "akun"}</p>
+                </div>
+                <span className="text-muted-foreground">{formatDateTimeId(ev.created_at)}</span>
               </li>
             ))}
           </ul>
-        </section>
-
-        <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
-          <h2 className="flex items-center gap-2 font-display text-base font-bold text-foreground">
-            <Shield className="h-4 w-4 text-brand" />
-            Audit &amp; Aktivitas Keamanan
-          </h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Catatan <code className="rounded bg-muted px-1">security_events</code> &amp;{" "}
-            <code className="rounded bg-muted px-1">audit_events</code> akunmu.
-          </p>
-          {data.securityEvents.length === 0 && data.auditEvents.length === 0 ? (
-            <div className="mt-5 flex items-center gap-2 rounded-2xl bg-muted/40 p-4 text-xs text-muted-foreground">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-positive" />
-              Tidak ada peringatan keamanan tercatat. Semua akses dilindungi RLS.
-            </div>
-          ) : (
-            <ul className="mt-4 divide-y divide-border text-xs">
-              {data.securityEvents.map((ev) => (
-                <li key={`sec-${ev.id}`} className="flex items-center justify-between gap-2 py-2.5">
-                  <div>
-                    <p className="font-semibold text-foreground">{ev.event_type}</p>
-                    <p className="text-muted-foreground">Kategori: {ev.event_category}</p>
-                  </div>
-                  <span className="text-muted-foreground">{formatDateTimeId(ev.created_at)}</span>
-                </li>
-              ))}
-              {data.auditEvents.map((ev) => (
-                <li key={`aud-${ev.id}`} className="flex items-center justify-between gap-2 py-2.5">
-                  <div>
-                    <p className="font-semibold text-foreground">{ev.event_type}</p>
-                    <p className="text-muted-foreground">Audit · {ev.event_category ?? "system"}</p>
-                  </div>
-                  <span className="text-muted-foreground">{formatDateTimeId(ev.created_at)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+        )}
+      </section>
     </div>
   );
 }

@@ -80,7 +80,7 @@ class _ShellScaffoldState extends ConsumerState<_ShellScaffold>
     if (!mounted || status == null || !status.hasRisk) return;
     final reason = status.isDebuggerAttached
         ? 'Debugger aktif terdeteksi pada perangkat ini.'
-        : 'Perangkat terdeteksi dalam kondisi Root / dimodifikasi (Magisk/su).';
+        : 'Perangkat terdeteksi dalam kondisi Root / dimodifikasi.';
     if (SupabaseConfig.isInitialized) {
       try {
         await SupabaseConfig.client.rpc('log_security_event', params: {

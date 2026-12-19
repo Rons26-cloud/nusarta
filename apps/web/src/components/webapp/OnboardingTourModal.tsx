@@ -86,10 +86,9 @@ export function OnboardingTourModal() {
 
   const slides = [
     {
-      badge: "Langkah 1 dari 5 · Mulai Cepat",
-      title: `Panduan Cepat Pengguna Baru (${doneCount}/3 selesai)`,
-      description:
-        "Selesaikan 3 langkah singkat berikut untuk mulai mengelola keuanganmu di NUSARTA.",
+      badge: "1 / 5",
+      title: `Panduan Cepat (${doneCount}/3 selesai)`,
+      description: "Lengkapi 3 langkah awal berikut.",
       icon: Sparkles,
       accent: "from-[#042A21] via-[#064534] to-[#0B664A]",
       content: (
@@ -153,27 +152,24 @@ export function OnboardingTourModal() {
       ),
     },
     {
-      badge: "Langkah 2 dari 5 · Multi-Akun Global",
-      title: "Akun Bank, E-Wallet & 160+ Mata Uang",
-      description:
-        "Tambahkan BCA, BRI, Mandiri, SeaBank, DANA, GoPay, OVO, atau rekening luar negeri dengan mata uang berbeda untuk tiap akun.",
+      badge: "2 / 5",
+      title: "Akun Bank, E-Wallet & Mata Uang",
+      description: "Kelola rekening bank, dompet digital, dan uang tunai dalam satu tempat.",
       icon: Landmark,
       accent: "from-[#063E30] via-[#0B5D45] to-[#117A5A]",
       content: (
         <div className="space-y-3 text-xs text-muted-foreground">
           <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-2xl border border-border bg-background p-3">
-              <p className="font-bold text-foreground">Pilih Cepat Logo Bank</p>
+              <p className="font-bold text-foreground">Bank &amp; E-Wallet</p>
               <p className="mt-1 leading-relaxed">
-                Ketuk preset BCA, BRI, Mandiri, SeaBank, DANA, GoPay, atau OVO untuk membuat akun
-                dalam 5 detik.
+                Pilih cepat BCA, BRI, Mandiri, SeaBank, DANA, GoPay, atau OVO.
               </p>
             </div>
             <div className="rounded-2xl border border-border bg-background p-3">
-              <p className="font-bold text-foreground">160+ Mata Uang Dunia</p>
+              <p className="font-bold text-foreground">Multi Mata Uang</p>
               <p className="mt-1 leading-relaxed">
-                Setiap rekening mendukung IDR, USD, EUR, SAR, JPY, SGD, MYR, hingga seluruh mata
-                uang ISO-4217.
+                Mendukung Rupiah dan mata uang negara lain untuk tiap rekening.
               </p>
             </div>
           </div>
@@ -192,10 +188,9 @@ export function OnboardingTourModal() {
       ),
     },
     {
-      badge: "Langkah 3 dari 5 · Catat & Struk",
-      title: "Catat Transaksi, Foto Struk & Impor Cepat",
-      description:
-        "Gunakan tombol + Catat kapan saja, lampirkan foto struk terenkripsi, tempel notifikasi QRIS/bank, atau pulihkan data di Tong Sampah 30 hari.",
+      badge: "3 / 5",
+      title: "Catat Transaksi & Struk",
+      description: "Catat cepat, lampirkan foto struk, atau tempel notifikasi bank.",
       icon: FileSpreadsheet,
       accent: "from-[#074435] via-[#0C664C] to-[#147F60]",
       content: (
@@ -204,14 +199,13 @@ export function OnboardingTourModal() {
             <div className="rounded-2xl border border-border bg-background p-3">
               <p className="font-bold text-foreground">Tempel Struk &amp; CSV</p>
               <p className="mt-1 leading-relaxed">
-                Tempel teks mutasi/QRIS dari BCA, GoPay, DANA, atau Mandiri agar nominal &amp;
-                kategori terisi otomatis.
+                Nominal dan kategori terisi otomatis dari teks struk atau file CSV.
               </p>
             </div>
             <div className="rounded-2xl border border-border bg-background p-3">
               <p className="font-bold text-foreground">Tong Sampah 30 Hari</p>
               <p className="mt-1 leading-relaxed">
-                Salah hapus transaksi? Buka tab Transaksi lalu pulihkan kapan saja dalam 30 hari.
+                Transaksi yang terhapus bisa dipulihkan kembali dalam 30 hari.
               </p>
             </div>
           </div>
@@ -230,10 +224,9 @@ export function OnboardingTourModal() {
       ),
     },
     {
-      badge: "Langkah 4 dari 5 · Analitik & Bisnis",
-      title: "Laporan PDF, Budget, UMKM & Kalkulator",
-      description:
-        "Pantau kekayaan bersih, kalender arus kas, pembukuan laba rugi UMKM, dompet keluarga bersama, serta kalkulator Zakat, Dana Darurat & KPR.",
+      badge: "4 / 5",
+      title: "Laporan, Budget & Usaha",
+      description: "Pantau pengeluaran, target tabungan, kas usaha, dan cetak laporan PDF.",
       icon: BarChart3,
       accent: "from-[#042A21] via-[#084D3A] to-[#0E6D51]",
       content: (
@@ -242,14 +235,13 @@ export function OnboardingTourModal() {
             <div className="rounded-2xl border border-border bg-background p-3">
               <p className="font-bold text-foreground">Ekspor PDF &amp; CSV</p>
               <p className="mt-1 leading-relaxed">
-                Cetak laporan keuangan bulanan &amp; laba rugi UMKM profesional dalam 1 ketukan.
+                Simpan laporan bulanan dan laporan usaha kapan saja.
               </p>
             </div>
             <div className="rounded-2xl border border-border bg-background p-3">
-              <p className="font-bold text-foreground">Cari Cepat (Ctrl+K)</p>
+              <p className="font-bold text-foreground">Cari Cepat</p>
               <p className="mt-1 leading-relaxed">
-                Tekan Ctrl+K atau tombol Cari di atas untuk melompat cepat ke transaksi, akun, atau
-                fitur apa pun.
+                Gunakan kolom Cari di atas untuk menemukan transaksi atau menu dengan cepat.
               </p>
             </div>
           </div>
@@ -268,10 +260,9 @@ export function OnboardingTourModal() {
       ),
     },
     {
-      badge: "Langkah 5 dari 5 · Keamanan & Global",
-      title: "Keamanan Tingkat Bank & 17 Bahasa Dunia",
-      description:
-        "Dilindungi PIN 6 digit (PBKDF2 210k), Biometrik, 2FA Authenticator, Tirai Privasi anti-intip, dan pemilih 195+ negara & 17 bahasa di bar atas.",
+      badge: "5 / 5",
+      title: "Keamanan & Bahasa",
+      description: "Atur PIN 6 digit, biometrik, verifikasi 2 langkah, dan bahasa pilihanmu.",
       icon: ShieldCheck,
       accent: "from-[#031F18] via-[#064232] to-[#0A6248]",
       content: (
@@ -280,19 +271,19 @@ export function OnboardingTourModal() {
             <div className="rounded-2xl border border-border bg-background p-3">
               <p className="flex items-center gap-1.5 font-bold text-foreground">
                 <ShieldCheck className="h-3.5 w-3.5 text-brand" />
-                PIN, Biometrik &amp; 2FA
+                PIN &amp; Biometrik
               </p>
               <p className="mt-1 leading-relaxed">
-                Pantau perangkat aktif &amp; aktifkan 2FA TOTP kapan saja di Pusat Keamanan.
+                Kunci aplikasi dan pantau perangkat aktif di menu Keamanan.
               </p>
             </div>
             <div className="rounded-2xl border border-border bg-background p-3">
               <p className="flex items-center gap-1.5 font-bold text-foreground">
                 <Globe className="h-3.5 w-3.5 text-brand" />
-                17 Bahasa &amp; 195+ Negara
+                Bahasa &amp; Mata Uang
               </p>
               <p className="mt-1 leading-relaxed">
-                Ketuk ikon bendera di header untuk langsung ganti bahasa, negara, atau mata uang.
+                Ketuk bendera di bar atas untuk mengganti negara, mata uang, atau bahasa.
               </p>
             </div>
           </div>

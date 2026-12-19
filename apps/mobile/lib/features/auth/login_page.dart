@@ -105,7 +105,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         final msg = e.toString().toLowerCase();
         setState(() {
           _error = msg.contains('provider is not enabled')
-              ? 'Provider Google belum diaktifkan di Supabase Auth.'
+              ? 'Login dengan Google belum aktif saat ini.'
               : authErrorMessage(e);
         });
       }

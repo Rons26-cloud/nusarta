@@ -100,8 +100,8 @@ export function GlobalLocaleSwitcher() {
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        aria-label="Pilih Negara, Mata Uang & Bahasa"
-        title="Negara, Mata Uang (160+) & Bahasa (17)"
+        aria-label="Mata Uang, Negara & Bahasa"
+        title="Mata Uang, Negara & Bahasa"
         className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 text-xs font-semibold text-[#E5F2EB] transition-colors hover:bg-white/20 hover:text-white"
       >
         <span aria-hidden="true">{countryCodeToFlag(localePrefs.country)}</span>
@@ -121,7 +121,7 @@ export function GlobalLocaleSwitcher() {
             <div className="flex items-center justify-between gap-2">
               <p className="flex items-center gap-1.5 font-display text-xs font-bold text-foreground">
                 <Globe className="h-3.5 w-3.5 text-brand" />
-                Global · 195+ Negara · 160+ Mata Uang · 17 Bahasa
+                Mata Uang, Negara &amp; Bahasa
               </p>
             </div>
             <div className="mt-2.5 grid grid-cols-3 gap-1 rounded-xl bg-background p-1 text-[11px] font-semibold">

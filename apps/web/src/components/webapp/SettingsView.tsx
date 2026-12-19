@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Bell, Check, Globe, Loader2, Plus, ShieldAlert, Trash2 } from "lucide-react";
+import { Bell, Check, Loader2, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import {
   createCategory,
   deleteCategory,
@@ -180,7 +180,7 @@ export function SettingsView() {
           </div>
           <div>
             <label htmlFor="prof-lang" className="mb-1 block text-xs text-muted-foreground">
-              Bahasa Aplikasi ({WORLD_LANGUAGES.length} Bahasa Dunia)
+              Bahasa
             </label>
             <select
               id="prof-lang"
@@ -202,13 +202,13 @@ export function SettingsView() {
           </div>
           <div>
             <label htmlFor="prof-country" className="mb-1 block text-xs text-muted-foreground">
-              Negara ({allCountries.length}+ Negara Dunia)
+              Negara
             </label>
             <input
               type="text"
               value={countryFilter}
               onChange={(e) => setCountryFilter(e.target.value)}
-              placeholder="Cari negara (Indonesia, Japan, USA, Saudi...)"
+              placeholder="Cari negara..."
               className={`${inputClass} mb-2 text-xs`}
             />
             <select
@@ -242,13 +242,13 @@ export function SettingsView() {
           </div>
           <div>
             <label htmlFor="prof-cur" className="mb-1 block text-xs text-muted-foreground">
-              Mata Uang Utama ({allCurrencies.length}+ ISO-4217 Dunia)
+              Mata Uang
             </label>
             <input
               type="text"
               value={currencyFilter}
               onChange={(e) => setCurrencyFilter(e.target.value)}
-              placeholder="Cari mata uang (IDR, USD, EUR, SAR, JPY...)"
+              placeholder="Cari mata uang..."
               className={`${inputClass} mb-2 text-xs`}
             />
             <select
@@ -268,13 +268,6 @@ export function SettingsView() {
                 </option>
               ))}
             </select>
-          </div>
-          <div className="sm:col-span-2 rounded-2xl border border-border/70 bg-muted/40 px-3.5 py-2.5 text-xs text-muted-foreground flex items-center gap-2">
-            <Globe className="h-4 w-4 shrink-0 text-brand" />
-            <span>
-              Memilih negara otomatis menyesuaikan mata uang &amp; bahasa bawaannya, namun kamu
-              tetap bebas mengganti mata uang dan bahasa secara terpisah kapan saja.
-            </span>
           </div>
           <div className="flex items-center gap-3 sm:col-span-2">
             <button

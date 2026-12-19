@@ -264,9 +264,9 @@ export default async function DownloadPage() {
                   NUSARTA Web-APK (PWA)
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  Pasang NUSARTA langsung dari browser ke layar utama Android, iPhone, maupun
-                  laptop tanpa unduh file APK besar. Akun dan seluruh data keuanganmu tersinkronisasi
-                  real-time dengan aplikasi Android melalui 1 backend Supabase yang sama.
+                  Pasang NUSARTA langsung dari browser ke layar utama Android, iPhone, atau
+                  laptop tanpa unduh file APK. Akun dan data keuanganmu tetap tersinkronisasi di
+                  semua perangkat.
                 </p>
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                   <PwaInstallButton />
@@ -337,7 +337,7 @@ export default async function DownloadPage() {
                   ) : testRelease ? (
                     <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
                       <li>Build Android terbaru ({testRelease.version}) — mendukung Buka Kunci Wajah (Face Unlock) &amp; Sidik Jari, Login Google, Pusat Keamanan, serta pilihan edisi <strong>Input Manual</strong> (Aman Play Protect) dan <strong>Auto-Input Notifikasi</strong> Bank &amp; E-Wallet.</li>
-                      <li>1 akun tersinkronisasi penuh dengan NUSARTA Web-APK melalui backend Supabase resmi.</li>
+                      <li>1 akun tersinkronisasi penuh antara Android dan Web.</li>
                       <li>Nama file unduhan bersih <strong>NUSARTA.apk</strong> — versi lama dikunci demi keamanan agar seluruh pengguna memakai rilis terbaru.</li>
                     </ul>
                   ) : (
