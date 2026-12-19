@@ -1,9 +1,16 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/data/supabase_client.dart';
 
-const splashBackground = Color(0xff063b2f);
+const splashBackground = Color(0xff042a20);
+const _splashMessages = <String>[
+  'Memuat ruang kerja NUSARTA...',
+  'Menyelaraskan saldo & akun keuanganmu...',
+  'Memeriksa perlindungan keamanan sesi...',
+  'Hampir siap, keuanganmu dalam kendalimu...',
+];
 const splashSystemUi = SystemUiOverlayStyle(
   statusBarColor: Colors.transparent,
   systemNavigationBarColor: Colors.transparent,
@@ -25,12 +32,22 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage> {
   bool _continueScheduled = false;
   bool _artworkLoading = false;
+  int _messageIndex = 0;
+  Timer? _messageTimer;
 
   @override
   void initState() {
     super.initState();
     SystemChrome.setSystemUIOverlayStyle(splashSystemUi);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    if (widget.autoContinue) {
+      _messageTimer = Timer.periodic(const Duration(milliseconds: 950), (_) {
+        if (!mounted) return;
+        setState(() {
+          _messageIndex = (_messageIndex + 1) % _splashMessages.length;
+        });
+      });
+    }
   }
 
   @override
@@ -46,6 +63,7 @@ class _SplashPageState extends State<SplashPage> {
 
   @override
   void dispose() {
+    _messageTimer?.cancel();
     super.dispose();
   }
 
@@ -68,7 +86,7 @@ class _SplashPageState extends State<SplashPage> {
       SupabaseConfig.log(
           'initialization failed; continuing to recoverable route');
     }
-    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    await Future<void>.delayed(const Duration(milliseconds: 1800));
     SupabaseConfig.log('STARTUP_6_ROUTER_READY');
     if (mounted) context.go('/');
   }
@@ -78,22 +96,90 @@ class _SplashPageState extends State<SplashPage> {
         value: splashSystemUi,
         child: Scaffold(
           backgroundColor: splashBackground,
-          body: SizedBox.expand(
-            child: Image.asset(
-              'assets/brand/splash_screen.png',
-              // The native Android splash is icon-only; the complete approved
-              // composition is rendered here as the first Flutter frame.
-              // Cover preserves the artwork's aspect ratio while filling the
-              // viewport, avoiding a small letterboxed image after launch.
-              fit: BoxFit.cover,
-              alignment: Alignment.center,
-              frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-                if (frame != null || wasSynchronouslyLoaded) _onArtworkFrame();
-                return child;
-              },
-              semanticLabel: 'NUSARTA. Keuanganmu, Dalam Kendalimu. '
-                  'Dari Nusantara, untuk masa depan yang lebih baik.',
-            ),
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(
+                'assets/brand/splash_screen.png',
+                // The native Android splash is icon-only; the complete approved
+                // composition is rendered here as the first Flutter frame.
+                // Cover preserves the artwork's aspect ratio while filling the
+                // viewport, avoiding a small letterboxed image after launch.
+                fit: BoxFit.cover,
+                alignment: Alignment.center,
+                frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                  if (frame != null || wasSynchronouslyLoaded) _onArtworkFrame();
+                  return child;
+                },
+                semanticLabel: 'NUSARTA. Keuanganmu, Dalam Kendalimu. '
+                    'Dari Nusantara, untuk masa depan yang lebih baik.',
+              ),
+              Positioned(
+                left: 24,
+                right: 24,
+                bottom: MediaQuery.sizeOf(context).height * 0.125,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: SizedBox(
+                        width: 156,
+                        height: 3.5,
+                        child: LinearProgressIndicator(
+                          value: widget.autoContinue ? null : 0.45,
+                          backgroundColor:
+                              Colors.white.withValues(alpha: 0.16),
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            Color(0xFFF1C75B),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xBF032219),
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(
+                          color: const Color(0x40F1C75B),
+                        ),
+                      ),
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 320),
+                        transitionBuilder: (child, anim) => FadeTransition(
+                          opacity: anim,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: const Offset(0, 0.28),
+                              end: Offset.zero,
+                            ).animate(anim),
+                            child: child,
+                          ),
+                        ),
+                        child: Text(
+                          _splashMessages[_messageIndex],
+                          key: ValueKey<int>(_messageIndex),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Color(0xFFF4E7C0),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       );

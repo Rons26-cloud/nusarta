@@ -52,6 +52,14 @@
   :where(svg) { flex-shrink: 0; }
 }
 @layer utilities { .text-balance { text-wrap: balance; } }
+@keyframes nusarta-splash-shimmer {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(280%); }
+}
+@keyframes nusarta-splash-breathe {
+  0%, 100% { opacity: 0.72; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

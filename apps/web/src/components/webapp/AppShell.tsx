@@ -18,7 +18,6 @@ import {
   HelpCircle,
   Home,
   Landmark,
-  Loader2,
   Lock,
   LogOut,
   Moon,
@@ -59,6 +58,7 @@ import { GlobalSearchModal } from "./GlobalSearchModal";
 import { GlobalLocaleSwitcher } from "./GlobalLocaleSwitcher";
 import { AutoTranslateBoundary } from "./AutoTranslateBoundary";
 import { OnboardingTourModal } from "./OnboardingTourModal";
+import { WorkspaceSplashScreen } from "./WorkspaceSplashScreen";
 import { PwaInstallButton } from "@/components/PwaInstallButton";
 
 const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: typeof Home }> = [
@@ -131,7 +131,12 @@ export function AppShell() {
   const [isOffline, setIsOffline] = useState(false);
   const [pendingOfflineCount, setPendingOfflineCount] = useState(0);
   const [syncingOffline, setSyncingOffline] = useState(false);
+  const [splashHold, setSplashHold] = useState(true);
   useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSplashHold(false), 1800);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -239,13 +244,8 @@ export function AppShell() {
     );
   }
 
-  if (loading || !user) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-foreground">
-        <Loader2 className="h-8 w-8 animate-spin text-brand" />
-        <p className="text-sm text-muted-foreground">Memuat ruang kerja NUSARTA...</p>
-      </div>
-    );
+  if (loading || !user || splashHold) {
+    return <WorkspaceSplashScreen />;
   }
 
   const displayName =
