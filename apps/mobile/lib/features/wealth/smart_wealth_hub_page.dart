@@ -70,12 +70,12 @@ class _SmartWealthHubPageState extends ConsumerState<SmartWealthHubPage> {
     final monthlyExp = _parseNum(_monthlyExpCtrl.text, fallback: 4500000);
     final efMonths = _dependents == 0 ? 6 : (_dependents <= 2 ? 9 : 12);
     final efTarget = monthlyExp * efMonths;
-    final efPct =
-        efTarget > 0 ? (liquidCash / efTarget).clamp(0.0, 1.0) : 0.0;
+    final efPct = efTarget > 0 ? (liquidCash / efTarget).clamp(0.0, 1.0) : 0.0;
 
     final principal = _parseNum(_loanPrincipalCtrl.text, fallback: 350000000);
     final annualRate = _parseNum(_loanRateCtrl.text, fallback: 8.5) / 100 / 12;
-    final months = math.max(1, _parseNum(_loanYearsCtrl.text, fallback: 15).round() * 12);
+    final months =
+        math.max(1, _parseNum(_loanYearsCtrl.text, fallback: 15).round() * 12);
     final monthlyLoan = annualRate == 0
         ? principal / months
         : (principal * (annualRate * math.pow(1 + annualRate, months))) /
@@ -120,11 +120,15 @@ class _SmartWealthHubPageState extends ConsumerState<SmartWealthHubPage> {
                   const SizedBox(height: 10),
                   _statusRow(
                     'Anti-Screenshot & Screen Recording',
-                    _integrity?.screenCaptureBlocked == true ? 'Aktif' : 'Standar',
+                    _integrity?.screenCaptureBlocked == true
+                        ? 'Aktif'
+                        : 'Standar',
                   ),
                   _statusRow(
                     'Anti-Tapjacking & Overlay Malware',
-                    _integrity?.tapjackingProtected == true ? 'Aktif' : 'Standar',
+                    _integrity?.tapjackingProtected == true
+                        ? 'Aktif'
+                        : 'Standar',
                   ),
                   _statusRow(
                     'Pemeriksaan Root / Debugger',
@@ -213,9 +217,12 @@ class _SmartWealthHubPageState extends ConsumerState<SmartWealthHubPage> {
                       isDense: true,
                     ),
                     items: const [
-                      DropdownMenuItem(value: 0, child: Text('0 Tanggungan (6 bulan)')),
-                      DropdownMenuItem(value: 1, child: Text('1–2 Tanggungan (9 bulan)')),
-                      DropdownMenuItem(value: 3, child: Text('3+ Tanggungan (12 bulan)')),
+                      DropdownMenuItem(
+                          value: 0, child: Text('0 Tanggungan (6 bulan)')),
+                      DropdownMenuItem(
+                          value: 1, child: Text('1–2 Tanggungan (9 bulan)')),
+                      DropdownMenuItem(
+                          value: 3, child: Text('3+ Tanggungan (12 bulan)')),
                     ],
                     onChanged: (v) => setState(() => _dependents = v ?? 0),
                   ),
