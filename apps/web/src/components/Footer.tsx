@@ -55,7 +55,13 @@ export function Footer() {
           <FooterColumn title="Produk" links={footerNav.product} />
           <FooterColumn title="Perusahaan" links={footerNav.company} />
           <FooterColumn title="Bantuan" links={footerNav.support} />
-          <FooterColumn title="Legal" links={footerNav.legal} />
+          <FooterColumn
+            title="Legal"
+            links={[
+              ...footerNav.legal,
+              { label: "Hapus Akun & Data", href: "/delete-account" },
+            ]}
+          />
         </div>
         <div className="mt-10 grid gap-3 border-t border-border pt-6 text-xs leading-relaxed text-muted-foreground lg:grid-cols-2">
           <p>© {new Date().getFullYear()} NUSARTA. Dari Nusantara, Untuk Masa Depan yang Lebih Baik.</p>

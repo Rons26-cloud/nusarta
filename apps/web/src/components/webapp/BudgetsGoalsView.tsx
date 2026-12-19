@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, Loader2, Plus, Target, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, Plus, Sparkles, Target, Trash2 } from "lucide-react";
 import {
   createBudget,
   createGoal,
@@ -35,6 +35,9 @@ export function BudgetsView() {
   const [threshold, setThreshold] = useState("80");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [salaryInput, setSalaryInput] = useState("");
+  const [applyingTemplate, setApplyingTemplate] = useState(false);
+  const [templateMsg, setTemplateMsg] = useState<string | null>(null);
 
   const expenseCategories = data.categories.filter(
     (c) => !c.is_archived && c.kind === "expense",
@@ -73,6 +76,47 @@ export function BudgetsView() {
     }
   }
 
+  async function handleApply503020() {
+    const income = Number(salaryInput.replace(/[^0-9.]/g, "")) || 0;
+    if (income <= 0) {
+      setError("Masukkan pemasukan bulanan untuk membuat template 50/30/20.");
+      return;
+    }
+    const client = getSupabaseClient();
+    if (!client || !user) return;
+    setApplyingTemplate(true);
+    setError(null);
+    setTemplateMsg(null);
+    try {
+      const needsBudget = Math.round(income * 0.5);
+      const wantsBudget = Math.round(income * 0.3);
+      const findCat = (re: RegExp) =>
+        expenseCategories.find((c) => re.test(c.name))?.id ?? null;
+
+      await createBudget(client, user.id, {
+        categoryId: findCat(/makan|kebutuhan|belanja|tagihan|grocer|food/i),
+        amount: needsBudget,
+        period: "monthly",
+        alertThreshold: 80,
+      });
+      await createBudget(client, user.id, {
+        categoryId: findCat(/hiburan|gaya hidup|jajan|transport|entertain|shop/i),
+        amount: wantsBudget,
+        period: "monthly",
+        alertThreshold: 80,
+      });
+      await refresh();
+      setSalaryInput("");
+      setTemplateMsg(
+        `Budget bulanan 50/30/20 dibuat (Kebutuhan ${formatIdr(needsBudget)}, Keinginan ${formatIdr(wantsBudget)}, sisihkan ${formatIdr(Math.round(income * 0.2))} untuk tabungan).`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal menerapkan template budget.");
+    } finally {
+      setApplyingTemplate(false);
+    }
+  }
+
   async function handleDelete(id: string) {
     const client = getSupabaseClient();
     if (!client || !user) return;
@@ -83,8 +127,73 @@ export function BudgetsView() {
   const inputClass =
     "w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-brand";
 
+  const parsedSalary = Number(salaryInput.replace(/[^0-9.]/g, "")) || 0;
+
   return (
     <div className="space-y-6">
+      {/* 1-Click 50/30/20 Smart Budget Template */}
+      <section className="rounded-3xl border border-nusa-gold/30 bg-gradient-to-br from-[#042A21] via-[#063E30] to-[#08523F] p-5 text-white shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="inline-flex items-center gap-1.5 text-xs font-bold text-nusa-goldlight">
+              <Sparkles className="h-3.5 w-3.5" />
+              Template Budget Otomatis 50 / 30 / 20
+            </p>
+            <p className="mt-1 text-xs text-[#CFE0D7]">
+              Masukkan gaji bulanan untuk membagi otomatis Kebutuhan (50%), Keinginan (30%), dan
+              Tabungan (20%).
+            </p>
+          </div>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <input
+              type="number"
+              min="1"
+              value={salaryInput}
+              onChange={(e) => setSalaryInput(e.target.value)}
+              placeholder="Gaji bulanan (mis. 6000000)"
+              className="min-w-[190px] flex-1 rounded-xl border border-white/20 bg-black/25 px-3.5 py-2 text-xs text-white placeholder:text-[#9EB8AC] outline-none focus:border-nusa-gold"
+            />
+            <button
+              type="button"
+              disabled={applyingTemplate || parsedSalary <= 0}
+              onClick={() => void handleApply503020()}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-nusa-gold px-4 py-2 text-xs font-bold text-nusa-deepest hover:bg-nusa-goldlight disabled:opacity-45"
+            >
+              {applyingTemplate && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              Terapkan 50/30/20
+            </button>
+          </div>
+        </div>
+        {parsedSalary > 0 && (
+          <div className="mt-4 grid grid-cols-3 gap-2.5 text-xs">
+            <div className="rounded-2xl bg-white/10 p-3">
+              <p className="text-[#CFE0D7]">Kebutuhan (50%)</p>
+              <p className="mt-1 font-display text-sm font-bold text-white">
+                {formatIdr(Math.round(parsedSalary * 0.5))}
+              </p>
+            </div>
+            <div className="rounded-2xl bg-white/10 p-3">
+              <p className="text-[#CFE0D7]">Keinginan (30%)</p>
+              <p className="mt-1 font-display text-sm font-bold text-white">
+                {formatIdr(Math.round(parsedSalary * 0.3))}
+              </p>
+            </div>
+            <div className="rounded-2xl bg-white/10 p-3">
+              <p className="text-[#CFE0D7]">Tabungan (20%)</p>
+              <p className="mt-1 font-display text-sm font-bold text-nusa-goldlight">
+                {formatIdr(Math.round(parsedSalary * 0.2))}
+              </p>
+            </div>
+          </div>
+        )}
+        {templateMsg && (
+          <p className="mt-3 flex items-center gap-1.5 rounded-xl bg-emerald-500/20 px-3 py-2 text-xs font-medium text-[#86DDB0]">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            {templateMsg}
+          </p>
+        )}
+      </section>
+
       <form
         onSubmit={handleAddBudget}
         className="rounded-3xl border border-border bg-card p-6 shadow-sm"
