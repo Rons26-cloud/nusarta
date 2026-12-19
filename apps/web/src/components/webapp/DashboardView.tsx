@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import {
+  AlertTriangle,
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
@@ -12,11 +13,13 @@ import {
   Lock,
   PieChart,
   Plus,
+  Sparkles,
   Star,
   Target,
   Wallet,
 } from "lucide-react";
 import { formatCompactIdr, formatDateId, formatIdr } from "@/lib/finance-api";
+import { computeBudgetAlerts, computeMonthlyInsight } from "@/lib/smart-features";
 import { InstitutionBadge } from "./InstitutionBadge";
 import { useWorkspace } from "./WorkspaceContext";
 
@@ -105,6 +108,14 @@ export function DashboardView() {
 
   const recentTransactions = data.transactions.slice(0, 6);
   const activeGoals = data.goals.filter((g) => !g.is_archived).slice(0, 3);
+  const budgetAlerts = useMemo(
+    () => computeBudgetAlerts(data.budgets, data.transactions, data.categories),
+    [data.budgets, data.transactions, data.categories],
+  );
+  const monthlyInsight = useMemo(
+    () => computeMonthlyInsight(data.transactions, data.categories),
+    [data.transactions, data.categories],
+  );
   const masked = (val: string) => (hideBalance ? "Rp ••••••••" : val);
 
   return (
@@ -141,6 +152,88 @@ export function DashboardView() {
               Nanti Saja
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Real-time Budget 80% / 100% Warnings & Monthly Smart Insight */}
+      {(budgetAlerts.length > 0 || monthlyInsight.currentMonthExpense > 0) && (
+        <div className="space-y-3">
+          {budgetAlerts.slice(0, 2).map((alert) => (
+            <div
+              key={alert.budgetId}
+              className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs ${
+                alert.level === "exceeded"
+                  ? "border-red-500/35 bg-red-500/10 text-negative"
+                  : "border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200"
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <p className="font-medium">
+                  <strong>
+                    {alert.level === "exceeded"
+                      ? `Budget ${alert.categoryName} Melebihi Batas (${alert.percent}%)`
+                      : `Budget ${alert.categoryName} Hampir Penuh (${alert.percent}%)`}
+                  </strong>{" "}
+                  — Terpakai {masked(formatIdr(alert.spent))} dari batas{" "}
+                  {masked(formatIdr(alert.limit))}.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab("budgets")}
+                className="shrink-0 font-bold underline"
+              >
+                Atur Budget
+              </button>
+            </div>
+          ))}
+
+          {monthlyInsight.currentMonthExpense > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-nusa-primary/25 bg-nusa-primary/5 px-4 py-3 text-xs text-foreground">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Sparkles className="h-4 w-4 shrink-0 text-brand" />
+                <p>
+                  <strong>Ringkasan Pintar:</strong>{" "}
+                  {monthlyInsight.deltaPercent !== null ? (
+                    monthlyInsight.isSavingMore ? (
+                      <>
+                        Pengeluaran bulan ini{" "}
+                        <strong className="text-positive">
+                          {Math.abs(monthlyInsight.deltaPercent)}% lebih hemat
+                        </strong>{" "}
+                        dibanding bulan lalu.
+                      </>
+                    ) : (
+                      <>
+                        Pengeluaran bulan ini{" "}
+                        <strong className="text-negative">
+                          naik {monthlyInsight.deltaPercent}%
+                        </strong>{" "}
+                        dibanding bulan lalu.
+                      </>
+                    )
+                  ) : (
+                    <>Total pengeluaran bulan ini {masked(formatIdr(monthlyInsight.currentMonthExpense))}.</>
+                  )}
+                  {monthlyInsight.topCategoryName && (
+                    <>
+                      {" "}
+                      Pos terbesar: <strong>{monthlyInsight.topCategoryName}</strong> (
+                      {masked(formatIdr(monthlyInsight.topCategoryAmount))}).
+                    </>
+                  )}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab("reports")}
+                className="shrink-0 font-semibold text-brand hover:underline"
+              >
+                Detail Laporan
+              </button>
+            </div>
+          )}
         </div>
       )}
 

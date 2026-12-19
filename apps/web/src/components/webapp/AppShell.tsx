@@ -8,7 +8,9 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   BarChart3,
-  Bell,
+  CalendarClock,
+  Eye,
+  EyeOff,
   FileSpreadsheet,
   Home,
   Landmark,
@@ -30,6 +32,7 @@ import { type AppTab, useWorkspace } from "./WorkspaceContext";
 import { DashboardView } from "./DashboardView";
 import { AccountsView } from "./AccountsView";
 import { TransactionsView } from "./TransactionsView";
+import { DebtsBillsView } from "./DebtsBillsView";
 import { SmartImportView } from "./SmartImportView";
 import { HubTransferView } from "./HubTransferView";
 import { BudgetsView, GoalsView } from "./BudgetsGoalsView";
@@ -39,13 +42,15 @@ import { SettingsView } from "./SettingsView";
 import { AddTransactionModal } from "./AddTransactionModal";
 import { AddAccountModal } from "./AddAccountModal";
 import { PinLockOverlay } from "./PinLockOverlay";
+import { NotificationPopover } from "./NotificationPopover";
 import { PwaInstallButton } from "@/components/PwaInstallButton";
 
 const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: typeof Home }> = [
   { id: "dashboard", label: "Beranda", icon: Home },
   { id: "accounts", label: "Akun", icon: Landmark },
   { id: "transactions", label: "Transaksi", icon: Wallet },
-  { id: "import", label: "Impor CSV", icon: FileSpreadsheet },
+  { id: "debts", label: "Hutang & Tagihan", icon: CalendarClock },
+  { id: "import", label: "Impor & Struk", icon: FileSpreadsheet },
   { id: "hub", label: "Transfer & Hub", icon: ArrowLeftRight },
   { id: "budgets", label: "Budget", icon: PieChart },
   { id: "goals", label: "Tujuan", icon: Target },
@@ -58,11 +63,12 @@ const TAB_TITLES: Record<AppTab, string> = {
   dashboard: "Ringkasan Keuangan",
   accounts: "Akun Keuangan",
   transactions: "Catatan Transaksi",
-  import: "Smart Impor CSV & Kategori Otomatis",
+  debts: "Hutang, Piutang & Tagihan Rutin",
+  import: "Impor CSV, Struk & Notifikasi Bank",
   hub: "Transfer, Penerima & Koneksi Bank",
   budgets: "Budget & Batas Pengeluaran",
   goals: "Tujuan Keuangan",
-  reports: "Laporan & Analitik",
+  reports: "Laporan, Analitik & Ekspor PDF",
   security: "Keamanan, PIN, Biometrik & Perangkat",
   settings: "Pengaturan & Profil",
 };
@@ -83,6 +89,8 @@ export function AppShell() {
     refreshPinStatus,
     lockNow,
     unlock,
+    hideBalance,
+    setHideBalance,
     activeTab,
     setActiveTab,
     refresh,
@@ -93,8 +101,6 @@ export function AppShell() {
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-
-  const unreadCount = data.notifications.filter((n) => !n.is_read).length;
 
   if (!configured) {
     return (
@@ -268,6 +274,16 @@ export function AppShell() {
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => setHideBalance(!hideBalance)}
+                aria-label={hideBalance ? "Tampilkan semua saldo" : "Sembunyikan semua saldo"}
+                title={hideBalance ? "Tampilkan saldo" : "Sembunyikan saldo (Mode Privasi)"}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#E5F2EB] transition-colors hover:bg-white/20 hover:text-white"
+              >
+                {hideBalance ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+
               {pinConfigured && (
                 <button
                   type="button"
@@ -290,19 +306,7 @@ export function AppShell() {
                 <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
               </button>
 
-              <button
-                type="button"
-                onClick={() => setActiveTab("settings")}
-                aria-label="Notifikasi"
-                className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#E5F2EB] transition-colors hover:bg-white/20 hover:text-white"
-              >
-                <Bell className="h-4 w-4" />
-                {unreadCount > 0 && (
-                  <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-nusa-gold px-1 text-[10px] font-bold text-nusa-deepest">
-                    {unreadCount}
-                  </span>
-                )}
-              </button>
+              <NotificationPopover />
 
               <button
                 type="button"
@@ -364,6 +368,7 @@ export function AppShell() {
           {activeTab === "dashboard" && <DashboardView />}
           {activeTab === "accounts" && <AccountsView />}
           {activeTab === "transactions" && <TransactionsView />}
+          {activeTab === "debts" && <DebtsBillsView />}
           {activeTab === "import" && <SmartImportView />}
           {activeTab === "hub" && <HubTransferView />}
           {activeTab === "budgets" && <BudgetsView />}

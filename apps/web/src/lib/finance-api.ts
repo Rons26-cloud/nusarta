@@ -197,6 +197,26 @@ export async function registerCurrentWebDevice(
     const deviceIdentifier = getOrCreateWebDeviceId();
     const ctx = await fetchCurrentDeviceContext();
     const nowIso = new Date().toISOString();
+
+    // Detect whether this is a brand-new device on an existing account
+    let isNewDeviceAlertNeeded = false;
+    if (action === "login") {
+      try {
+        const { data: existingDevices } = await client
+          .from("devices")
+          .select("device_identifier")
+          .eq("user_id", userId);
+        if (existingDevices && existingDevices.length > 0) {
+          const alreadyKnown = existingDevices.some(
+            (row) => row.device_identifier === deviceIdentifier,
+          );
+          if (!alreadyKnown) isNewDeviceAlertNeeded = true;
+        }
+      } catch {
+        /* ignore pre-check errors */
+      }
+    }
+
     const basePayload = {
       user_id: userId,
       device_identifier: deviceIdentifier,
@@ -230,6 +250,28 @@ export async function registerCurrentWebDevice(
       await client
         .from("devices")
         .upsert(basePayload, { onConflict: "user_id,device_identifier" });
+    }
+
+    if (isNewDeviceAlertNeeded) {
+      try {
+        await client.from("notifications").insert({
+          user_id: userId,
+          type: "security",
+          title: "Login Perangkat Baru Terdeteksi",
+          body: `Akun NUSARTA masuk dari ${ctx.deviceLabel} (${ctx.locationLabel}). Jika ini bukan Anda, buka Keamanan lalu pilih Keluarkan Semua Perangkat.`,
+          is_read: false,
+        });
+        await client.rpc("log_security_event", {
+          p_event_type: "new_device_login",
+          p_metadata: {
+            device: ctx.deviceLabel,
+            location: ctx.locationLabel,
+            platform: "web",
+          },
+        });
+      } catch {
+        /* best-effort security notification */
+      }
     }
   } catch {
     /* best-effort device registration */
@@ -866,6 +908,19 @@ export async function markAllNotificationsRead(
     .update({ is_read: true })
     .eq("user_id", userId)
     .eq("is_read", false);
+  if (error) throw new Error(error.message);
+}
+
+export async function markNotificationRead(
+  client: SupabaseClient,
+  userId: string,
+  notificationId: string,
+): Promise<void> {
+  const { error } = await client
+    .from("notifications")
+    .update({ is_read: true })
+    .eq("id", notificationId)
+    .eq("user_id", userId);
   if (error) throw new Error(error.message);
 }
 

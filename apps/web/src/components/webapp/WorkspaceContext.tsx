@@ -30,6 +30,7 @@ export type AppTab =
   | "dashboard"
   | "accounts"
   | "transactions"
+  | "debts"
   | "import"
   | "hub"
   | "budgets"

@@ -3,15 +3,27 @@
 import { useState } from "react";
 import {
   CheckCircle2,
+  ClipboardPaste,
   Download,
   FileSpreadsheet,
   Loader2,
+  ReceiptText,
   Sparkles,
   Upload,
 } from "lucide-react";
-import { formatDateId, formatIdr, importTransactionsBatch } from "@/lib/finance-api";
+import {
+  calibrateAccountBalance,
+  createTransaction,
+  formatDateId,
+  formatIdr,
+  importTransactionsBatch,
+} from "@/lib/finance-api";
 import { sanitizeCsvCell } from "@/lib/security-guard";
 import { parseCsvTransactions, type ParsedCsvRow } from "@/lib/smart-categorizer";
+import {
+  parseReceiptOrNotificationText,
+  type ParsedReceiptOrNotif,
+} from "@/lib/smart-features";
 import { getSupabaseClient } from "@/lib/supabase";
 import { useWorkspace } from "./WorkspaceContext";
 
@@ -37,6 +49,67 @@ export function SmartImportView() {
   const [importing, setImporting] = useState(false);
   const [importedCount, setImportedCount] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [receiptText, setReceiptText] = useState("");
+  const [parsedReceipt, setParsedReceipt] = useState<ParsedReceiptOrNotif | null>(null);
+  const [savingReceipt, setSavingReceipt] = useState(false);
+  const [receiptSavedMsg, setReceiptSavedMsg] = useState<string | null>(null);
+
+  function handleReceiptTextChange(val: string) {
+    setReceiptText(val);
+    setReceiptSavedMsg(null);
+    setParsedReceipt(parseReceiptOrNotificationText(val, data.categories));
+  }
+
+  async function handlePasteClipboard() {
+    try {
+      const clip = await navigator.clipboard.readText();
+      if (clip.trim()) handleReceiptTextChange(clip);
+    } catch {
+      setError("Izin tempel otomatis ditolak browser. Tempel langsung (Ctrl+V) ke kotak teks.");
+    }
+  }
+
+  async function handleSaveParsedReceipt() {
+    setError(null);
+    setReceiptSavedMsg(null);
+    const client = getSupabaseClient();
+    const targetAcc = accountId || activeAccounts[0]?.id;
+    if (!client || !user || !targetAcc || !parsedReceipt) {
+      setError("Pilih akun tujuan dan pastikan nominal struk/notifikasi terbaca.");
+      return;
+    }
+    setSavingReceipt(true);
+    try {
+      await createTransaction(client, user.id, {
+        accountId: targetAcc,
+        categoryId: parsedReceipt.suggestedCategoryId,
+        kind: parsedReceipt.kind,
+        amount: parsedReceipt.amount,
+        title: parsedReceipt.title,
+        note: `Smart Struk/Notif (${parsedReceipt.institution})`,
+      });
+      if (parsedReceipt.detectedBalance !== null) {
+        await calibrateAccountBalance(
+          client,
+          user.id,
+          targetAcc,
+          parsedReceipt.detectedBalance,
+        );
+      }
+      await refresh();
+      setReceiptSavedMsg(
+        `Berhasil dicatat: ${parsedReceipt.title} (${formatIdr(parsedReceipt.amount)})${
+          parsedReceipt.detectedBalance !== null ? " & saldo akhir disamakan." : "."
+        }`,
+      );
+      setReceiptText("");
+      setParsedReceipt(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal menyimpan hasil scan teks.");
+    } finally {
+      setSavingReceipt(false);
+    }
+  }
 
   function loadCsvText(text: string) {
     setError(null);
@@ -135,6 +208,105 @@ export function SmartImportView() {
 
   return (
     <div className="space-y-6">
+      {/* Smart Paste Bank Notification / QRIS Receipt Card */}
+      <section className="rounded-3xl border border-nusa-primary/30 bg-card p-6 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-nusa-gold/20 px-3 py-1 text-xs font-semibold text-nusa-deepest dark:text-nusa-goldlight">
+              <ReceiptText className="h-3.5 w-3.5" />
+              Catat Cepat 1-Ketuk · Struk QRIS &amp; Notifikasi Bank
+            </span>
+            <h2 className="mt-2.5 font-display text-lg font-bold text-foreground">
+              Tempel Teks Struk Belanja, QRIS, atau Notif Bank/E-Wallet
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Tempel teks notifikasi BCA, Mandiri, BRI, BNI, SeaBank, GoPay, DANA, OVO, atau struk QRIS.
+              Nominal, kategori, dan saldo akhir terbaca otomatis (kode OTP diabaikan).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handlePasteClipboard()}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border bg-muted px-3.5 py-2 text-xs font-semibold text-foreground hover:border-brand"
+          >
+            <ClipboardPaste className="h-4 w-4" />
+            Tempel Clipboard
+          </button>
+        </div>
+
+        <textarea
+          rows={3}
+          value={receiptText}
+          onChange={(e) => handleReceiptTextChange(e.target.value)}
+          placeholder="Contoh: Pembayaran QRIS di Kopi Kenangan sebesar Rp 32.000 melalui SeaBank berhasil. Saldo akhir Rp 2.468.000"
+          className="mt-4 w-full rounded-2xl border border-border bg-background px-4 py-3 text-xs text-foreground placeholder:text-muted-foreground"
+        />
+
+        {receiptSavedMsg && (
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-positive/30 bg-positive/10 px-3.5 py-2.5 text-xs font-medium text-positive">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{receiptSavedMsg}</span>
+          </div>
+        )}
+
+        {parsedReceipt && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-nusa-primary/30 bg-nusa-primary/5 p-4">
+            <div className="min-w-0 space-y-1 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                    parsedReceipt.kind === "income"
+                      ? "bg-positive/15 text-positive"
+                      : "bg-negative/15 text-negative"
+                  }`}
+                >
+                  {parsedReceipt.kind === "income" ? "Pemasukan" : "Pengeluaran"}
+                </span>
+                <span className="rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-semibold text-foreground">
+                  {parsedReceipt.institution}
+                </span>
+              </div>
+              <p className="font-display text-sm font-bold text-foreground">
+                {parsedReceipt.title} &middot;{" "}
+                <span className={parsedReceipt.kind === "income" ? "text-positive" : "text-negative"}>
+                  {formatIdr(parsedReceipt.amount)}
+                </span>
+              </p>
+              {parsedReceipt.detectedBalance !== null && (
+                <p className="text-[11px] text-brand">
+                  Saldo akhir terdeteksi: <strong>{formatIdr(parsedReceipt.detectedBalance)}</strong>{" "}
+                  (otomatis menyamakan saldo akun)
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {activeAccounts.length > 0 && (
+                <select
+                  value={accountId || activeAccounts[0]?.id || ""}
+                  onChange={(e) => setAccountId(e.target.value)}
+                  className="rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
+                >
+                  {activeAccounts.map((acc) => (
+                    <option key={acc.id} value={acc.id}>
+                      {acc.display_name || acc.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button
+                type="button"
+                disabled={savingReceipt || activeAccounts.length === 0}
+                onClick={() => void handleSaveParsedReceipt()}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-nusa-gold px-4 py-2 text-xs font-bold text-nusa-deepest hover:bg-nusa-goldlight disabled:opacity-50"
+              >
+                {savingReceipt ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+                Simpan ke Transaksi
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
       {/* Header banner */}
       <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4">

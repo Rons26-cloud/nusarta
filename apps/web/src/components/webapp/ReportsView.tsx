@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download } from "lucide-react";
+import { Download, Printer } from "lucide-react";
 import { exportTransactionsCsv, formatIdr } from "@/lib/finance-api";
+import { buildPrintableReportHtml } from "@/lib/smart-features";
 import { useWorkspace } from "./WorkspaceContext";
 
 type ReportPeriod = "daily" | "weekly" | "monthly" | "yearly";
@@ -15,7 +16,7 @@ const PERIOD_LABELS: Array<{ id: ReportPeriod; label: string }> = [
 ];
 
 export function ReportsView() {
-  const { data, hideBalance } = useWorkspace();
+  const { user, data, hideBalance } = useWorkspace();
   const [period, setPeriod] = useState<ReportPeriod>("monthly");
   const masked = (val: string) => (hideBalance ? "Rp ••••••••" : val);
 
@@ -80,6 +81,42 @@ export function ReportsView() {
     URL.revokeObjectURL(url);
   }
 
+  function handleExportPdf() {
+    const periodLabel = PERIOD_LABELS.find((p) => p.id === period)?.label ?? "Bulan Ini";
+    const userName =
+      data.profile?.display_name?.trim() ||
+      (typeof user?.user_metadata?.display_name === "string"
+        ? user.user_metadata.display_name
+        : null) ||
+      "Pengguna NUSARTA";
+    const html = buildPrintableReportHtml({
+      userName,
+      userEmail: user?.email ?? "-",
+      periodLabel,
+      totalIncome,
+      totalExpense,
+      net,
+      savingsRate,
+      breakdown,
+      transactions: filtered,
+      accounts: data.accounts,
+      categories: data.categories,
+    });
+    const printWin = window.open("", "_blank", "noopener,noreferrer,width=900,height=720");
+    if (!printWin) return;
+    printWin.document.open();
+    printWin.document.write(html);
+    printWin.document.close();
+    printWin.focus();
+    window.setTimeout(() => {
+      try {
+        printWin.print();
+      } catch {
+        /* user closed preview window */
+      }
+    }, 300);
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-card p-5 shadow-sm">
@@ -99,15 +136,26 @@ export function ReportsView() {
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          disabled={filtered.length === 0}
-          onClick={handleExport}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border bg-muted px-4 py-2 text-xs font-semibold text-foreground hover:border-brand disabled:opacity-40"
-        >
-          <Download className="h-4 w-4" />
-          Unduh CSV
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={filtered.length === 0}
+            onClick={handleExportPdf}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-nusa-gold px-4 py-2 text-xs font-bold text-nusa-deepest hover:bg-nusa-goldlight disabled:opacity-40"
+          >
+            <Printer className="h-4 w-4" />
+            Cetak / Simpan PDF
+          </button>
+          <button
+            type="button"
+            disabled={filtered.length === 0}
+            onClick={handleExport}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border bg-muted px-4 py-2 text-xs font-semibold text-foreground hover:border-brand disabled:opacity-40"
+          >
+            <Download className="h-4 w-4" />
+            Unduh CSV
+          </button>
+        </div>
       </div>
 
       {/* KPI cards */}
