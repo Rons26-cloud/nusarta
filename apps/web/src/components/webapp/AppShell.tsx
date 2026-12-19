@@ -87,7 +87,7 @@ const TAB_TITLES: Record<AppTab, string> = {
   calendar: "Kalender Arus Kas Bulanan",
   debts: "Hutang, Piutang & Tagihan Rutin",
   business: "Mode Usaha UMKM & Dompet Bersama",
-  calculators: "Kalkulator Zakat, Dana Darurat & KPR",
+  calculators: "Kalkulator Lengkap & Kurs Online",
   import: "Impor CSV, Struk & Notifikasi Bank",
   hub: "Transfer, Penerima & Koneksi Bank",
   budgets: "Budget & Batas Pengeluaran",
