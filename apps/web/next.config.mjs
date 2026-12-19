@@ -6,7 +6,7 @@ const CONTENT_SECURITY_POLICY = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https://ogdccbbwfktrvhnkorvt.supabase.co",
-  "connect-src 'self' https://ogdccbbwfktrvhnkorvt.supabase.co wss://ogdccbbwfktrvhnkorvt.supabase.co https://api.github.com",
+  "connect-src 'self' https://ogdccbbwfktrvhnkorvt.supabase.co wss://ogdccbbwfktrvhnkorvt.supabase.co https://api.github.com https://open.er-api.com",
   "worker-src 'self'",
   "child-src 'self'",
   "media-src 'self'",
@@ -33,7 +33,7 @@ const SECURITY_HEADERS = [
   {
     key: "Permissions-Policy",
     value:
-      "accelerometer=(), autoplay=(), bluetooth=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(self), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=()",
+      "accelerometer=(), autoplay=(), bluetooth=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(self), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(self), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=()",
   },
 ];
 

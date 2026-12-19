@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowDownLeft,
@@ -20,6 +20,12 @@ import {
   Wallet,
 } from "lucide-react";
 import { formatCompactIdr, formatDateId, formatIdr } from "@/lib/finance-api";
+import {
+  convertCurrency,
+  getFxRatesSnapshot,
+  refreshLiveFxRates,
+  type FxRateTable,
+} from "@/lib/fx-rates";
 import { getBcp47Locale } from "@/lib/global-locale";
 import { computeBudgetAlerts, computeMonthlyInsight } from "@/lib/smart-features";
 import { InstitutionBadge } from "./InstitutionBadge";
@@ -39,14 +45,23 @@ export function DashboardView() {
     localePrefs,
   } = useWorkspace();
   const [pinBannerDismissed, setPinBannerDismissed] = useState(false);
+  const [fxRates, setFxRates] = useState<FxRateTable>(() => getFxRatesSnapshot());
+
+  useEffect(() => {
+    void refreshLiveFxRates().then(setFxRates);
+  }, []);
 
   const activeAccounts = useMemo(
     () => data.accounts.filter((a) => !a.is_archived),
     [data.accounts],
   );
   const totalBalance = useMemo(
-    () => activeAccounts.reduce((sum, a) => sum + a.balance, 0),
-    [activeAccounts],
+    () =>
+      activeAccounts.reduce(
+        (sum, a) => sum + convertCurrency(a.balance, a.currency_code, localePrefs.currency, fxRates),
+        0,
+      ),
+    [activeAccounts, localePrefs.currency, fxRates],
   );
 
   const accountMap = useMemo(

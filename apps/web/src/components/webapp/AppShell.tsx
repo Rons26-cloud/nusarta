@@ -32,8 +32,10 @@ import {
   Sun,
   Target,
   Wallet,
+  WifiOff,
 } from "lucide-react";
-import { getSupabaseUrl } from "@/lib/supabase";
+import { flushOfflineQueue, loadOfflineQueue } from "@/lib/offline-queue";
+import { getSupabaseClient, getSupabaseUrl } from "@/lib/supabase";
 import { type AppTab, useWorkspace } from "./WorkspaceContext";
 import { DashboardView } from "./DashboardView";
 import { AccountsView } from "./AccountsView";
@@ -126,7 +128,51 @@ export function AppShell() {
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
+  const [pendingOfflineCount, setPendingOfflineCount] = useState(0);
+  const [syncingOffline, setSyncingOffline] = useState(false);
   useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const updateQueueCount = () => {
+      const uid = user?.id;
+      const items = loadOfflineQueue();
+      setPendingOfflineCount(uid ? items.filter((i) => i.userId === uid).length : items.length);
+    };
+    const syncNow = async () => {
+      const client = getSupabaseClient();
+      if (!client || !user || !navigator.onLine) return;
+      const items = loadOfflineQueue().filter((i) => i.userId === user.id);
+      if (items.length === 0) return;
+      setSyncingOffline(true);
+      try {
+        const res = await flushOfflineQueue(client, user.id);
+        setPendingOfflineCount(res.remaining);
+        if (res.synced > 0) await refresh();
+      } finally {
+        setSyncingOffline(false);
+      }
+    };
+    const onOnline = () => {
+      setIsOffline(false);
+      void syncNow();
+    };
+    const onOffline = () => setIsOffline(true);
+
+    setIsOffline(!navigator.onLine);
+    updateQueueCount();
+    if (navigator.onLine) void syncNow();
+
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("nusarta-offline-queue-updated", updateQueueCount);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("nusarta-offline-queue-updated", updateQueueCount);
+    };
+  }, [user, refresh]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -436,6 +482,37 @@ export function AppShell() {
         </div>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          {(isOffline || pendingOfflineCount > 0) && (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200">
+              <span className="flex items-center gap-2 font-medium">
+                <WifiOff className="h-4 w-4 shrink-0" />
+                {isOffline
+                  ? `Mode offline${pendingOfflineCount > 0 ? ` · ${pendingOfflineCount} transaksi menunggu sinkron` : " · Transaksi disimpan di perangkat"}`
+                  : `${pendingOfflineCount} transaksi offline siap disinkronkan`}
+              </span>
+              {!isOffline && pendingOfflineCount > 0 && (
+                <button
+                  type="button"
+                  disabled={syncingOffline}
+                  onClick={async () => {
+                    const client = getSupabaseClient();
+                    if (!client || !user) return;
+                    setSyncingOffline(true);
+                    try {
+                      const res = await flushOfflineQueue(client, user.id);
+                      setPendingOfflineCount(res.remaining);
+                      if (res.synced > 0) await refresh();
+                    } finally {
+                      setSyncingOffline(false);
+                    }
+                  }}
+                  className="rounded-lg bg-amber-600 px-3 py-1 font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                >
+                  {syncingOffline ? "Menyinkronkan..." : "Sinkronkan"}
+                </button>
+              )}
+            </div>
+          )}
           {error && (
             <div
               role="alert"

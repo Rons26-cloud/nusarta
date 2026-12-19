@@ -20,6 +20,7 @@ import {
 } from "@/lib/business-tools";
 import { formatDateId, formatIdr, logDataExportAudit } from "@/lib/finance-api";
 import { getSupabaseClient } from "@/lib/supabase";
+import { computeUmkmTaxSummary } from "@/lib/tax-summary";
 import { useWorkspace } from "./WorkspaceContext";
 
 function makeId(): string {
@@ -432,6 +433,44 @@ export function BusinessSharedView() {
               </p>
             </div>
           </div>
+
+          {(() => {
+            const tax = computeUmkmTaxSummary(entries);
+            return (
+              <section className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-display text-sm font-bold text-foreground">
+                    Estimasi Pajak UMKM {tax.year} (PPh Final 0,5%)
+                  </h3>
+                  <span className="rounded-full bg-nusa-primary/10 px-3 py-1 text-[11px] font-semibold text-brand">
+                    {tax.taxableRevenue === 0
+                      ? "Bebas pajak (omzet ≤ Rp 500 jt/tahun)"
+                      : `Kena pajak: ${masked(formatIdr(tax.taxableRevenue))}`}
+                  </span>
+                </div>
+                <div className="mt-3 grid gap-3 sm:grid-cols-3 text-xs">
+                  <div className="rounded-2xl bg-muted/40 p-3">
+                    <p className="text-muted-foreground">Omzet Tahun {tax.year}</p>
+                    <p className="mt-1 font-display text-base font-bold text-foreground">
+                      {masked(formatIdr(tax.annualRevenue))}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-muted/40 p-3">
+                    <p className="text-muted-foreground">Bagian Bebas Pajak</p>
+                    <p className="mt-1 font-display text-base font-bold text-positive">
+                      {masked(formatIdr(tax.exemptRevenue))}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-muted/40 p-3">
+                    <p className="text-muted-foreground">Estimasi PPh Final (0,5%)</p>
+                    <p className="mt-1 font-display text-base font-bold text-brand">
+                      {masked(formatIdr(tax.estimatedAnnualTax))}
+                    </p>
+                  </div>
+                </div>
+              </section>
+            );
+          })()}
 
           <div className="grid gap-6 lg:grid-cols-[1fr_1.35fr]">
             <form

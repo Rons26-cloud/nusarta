@@ -2,13 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  BellRing,
   CalendarClock,
   CheckCircle2,
   Clock,
   HandCoins,
+  MessageCircle,
   Plus,
   Repeat,
   Trash2,
+  Users,
 } from "lucide-react";
 import { createTransaction, formatDateId, formatIdr } from "@/lib/finance-api";
 import {
@@ -19,7 +22,13 @@ import {
   type RecurringBillRecord,
   type RecurringFrequency,
 } from "@/lib/smart-features";
+import {
+  buildDebtReminderWhatsappMessage,
+  buildWhatsappUrl,
+  type SplitBillShare,
+} from "@/lib/split-bill";
 import { getSupabaseClient } from "@/lib/supabase";
+import { SplitBillPanel } from "./SplitBillPanel";
 import { useWorkspace } from "./WorkspaceContext";
 
 const FREQ_LABELS: Record<RecurringFrequency, string> = {
@@ -40,7 +49,10 @@ export function DebtsBillsView() {
   const { user, data, hideBalance, refresh } = useWorkspace();
   const masked = (val: string) => (hideBalance ? "Rp ••••••••" : val);
 
-  const [section, setSection] = useState<"debts" | "recurring">("debts");
+  const [section, setSection] = useState<"debts" | "recurring" | "split">("debts");
+  const [notifPerm, setNotifPerm] = useState<string>(() =>
+    typeof Notification !== "undefined" ? Notification.permission : "unsupported",
+  );
   const [debts, setDebts] = useState<DebtRecord[]>([]);
   const [bills, setBills] = useState<RecurringBillRecord[]>([]);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -328,6 +340,76 @@ export function DebtsBillsView() {
     }
   }
 
+  async function handleEnableBrowserReminder() {
+    if (typeof Notification === "undefined") {
+      setErrorMsg("Browser ini tidak mendukung notifikasi pengingat.");
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    setNotifPerm(perm);
+    if (perm !== "granted") {
+      setErrorMsg("Izin notifikasi ditolak.");
+      return;
+    }
+    const urgentBills = bills.filter((b) => {
+      const u = getBillUrgency(b.nextDueDate);
+      return u === "overdue" || u === "due_soon";
+    });
+    const urgentDebts = debts.filter((d) => {
+      if (d.status === "settled" || !d.dueDate) return false;
+      const u = getBillUrgency(d.dueDate);
+      return u === "overdue" || u === "due_soon";
+    });
+    const totalUrgent = urgentBills.length + urgentDebts.length;
+    new Notification("Pengingat Tagihan NUSARTA Aktif", {
+      body:
+        totalUrgent > 0
+          ? `Ada ${totalUrgent} tagihan/jatuh tempo dalam 3 hari ke depan.`
+          : "Tidak ada tagihan jatuh tempo dalam 3 hari ke depan.",
+    });
+    setStatusMsg("Pengingat notifikasi browser diaktifkan.");
+  }
+
+  async function handleSplitBillToReceivables(title: string, shares: SplitBillShare[]) {
+    const client = getSupabaseClient();
+    const created: DebtRecord[] = [];
+    for (const s of shares) {
+      const record: DebtRecord = {
+        id: makeLocalId(),
+        kind: "receivable",
+        personName: s.name,
+        amount: s.amount,
+        paidAmount: 0,
+        dueDate: null,
+        note: `Patungan: ${title}`,
+        status: "open",
+        createdAt: new Date().toISOString(),
+      };
+      if (client && user) {
+        try {
+          const { data: inserted, error } = await client
+            .from("debts_receivables")
+            .insert({
+              user_id: user.id,
+              kind: "receivable",
+              person_name: record.personName,
+              amount: record.amount,
+              paid_amount: 0,
+              note: record.note,
+              status: "open",
+            })
+            .select("id")
+            .single();
+          if (!error && inserted?.id) record.id = String(inserted.id);
+        } catch {
+          /* local fallback */
+        }
+      }
+      created.push(record);
+    }
+    saveLocalDebts([...created, ...debts]);
+  }
+
   async function handleDeleteDebt(id: string) {
     const client = getSupabaseClient();
     if (client && user) {
@@ -503,10 +585,27 @@ export function DebtsBillsView() {
             <Repeat className="h-3.5 w-3.5" />
             Tagihan &amp; Rutin ({bills.length})
           </button>
+          <button
+            type="button"
+            onClick={() => setSection("split")}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+              section === "split"
+                ? "bg-card text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Users className="h-3.5 w-3.5" />
+            Patungan / Split Bill
+          </button>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Catat pinjaman/patungan &amp; tagihan rutin agar tidak terlewat.
-        </p>
+        <button
+          type="button"
+          onClick={() => void handleEnableBrowserReminder()}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-brand/35 bg-nusa-primary/10 px-3.5 py-1.5 text-xs font-semibold text-brand hover:bg-nusa-primary/15"
+        >
+          <BellRing className="h-3.5 w-3.5" />
+          {notifPerm === "granted" ? "Pengingat Aktif" : "Aktifkan Pengingat"}
+        </button>
       </div>
 
       {errorMsg && (
@@ -695,6 +794,24 @@ export function DebtsBillsView() {
                               Tandai Lunas &amp; Catat ke Akun
                             </button>
                           )}
+                          {item.status !== "settled" && item.kind === "receivable" && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const msg = buildDebtReminderWhatsappMessage({
+                                  personName: item.personName,
+                                  amountFormatted: formatIdr(Math.max(0, item.amount - item.paidAmount)),
+                                  note: item.note,
+                                  dueDate: item.dueDate ? formatDateId(item.dueDate) : null,
+                                });
+                                window.open(buildWhatsappUrl(msg), "_blank", "noopener,noreferrer");
+                              }}
+                              className="inline-flex items-center gap-1 rounded-xl bg-emerald-600/15 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-600/25 dark:text-emerald-300"
+                            >
+                              <MessageCircle className="h-3.5 w-3.5" />
+                              Ingatkan WA
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => void handleDeleteDebt(item.id)}
@@ -713,6 +830,8 @@ export function DebtsBillsView() {
             </section>
           </div>
         </>
+      ) : section === "split" ? (
+        <SplitBillPanel onSaveToReceivables={handleSplitBillToReceivables} />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[1fr_1.35fr]">
           <form

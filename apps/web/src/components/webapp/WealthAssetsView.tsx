@@ -7,6 +7,7 @@ import {
   Gem,
   Landmark,
   Plus,
+  Printer,
   Trash2,
   TrendingDown,
   TrendingUp,
@@ -14,6 +15,7 @@ import {
 import { formatIdr } from "@/lib/finance-api";
 import type { DebtRecord } from "@/lib/smart-features";
 import { getSupabaseClient } from "@/lib/supabase";
+import { buildSptAssetReportHtml } from "@/lib/tax-summary";
 import {
   ASSET_TYPE_LABELS,
   computeNetWorthSummary,
@@ -238,6 +240,36 @@ export function WealthAssetsView() {
               Kas &amp; Bank + Investasi/Aset + Piutang − Hutang Aktif
             </p>
           </div>
+          <div className="flex flex-col items-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const html = buildSptAssetReportHtml({
+                  ownerName: data.profile?.display_name || user?.email || "Pengguna NUSARTA",
+                  year: new Date().getFullYear(),
+                  accounts: data.accounts,
+                  assets,
+                  totalDebt: summary.totalPayables,
+                });
+                const win = window.open("", "_blank", "noopener,noreferrer,width=900,height=720");
+                if (!win) return;
+                win.document.open();
+                win.document.write(html);
+                win.document.close();
+                win.focus();
+                window.setTimeout(() => {
+                  try {
+                    win.print();
+                  } catch {
+                    /* ignore */
+                  }
+                }, 300);
+              }}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-nusa-gold px-3.5 py-2 text-xs font-bold text-nusa-deepest hover:bg-nusa-goldlight"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              Rekap Harta SPT (PDF)
+            </button>
           {summary.totalPurchaseCost > 0 && (
             <div className="rounded-2xl border border-white/15 bg-black/25 px-4 py-3 text-right">
               <p className="text-[11px] text-[#B7CBBF]">Imbal Hasil Portofolio Aset</p>
@@ -256,6 +288,7 @@ export function WealthAssetsView() {
               </p>
             </div>
           )}
+          </div>
         </div>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

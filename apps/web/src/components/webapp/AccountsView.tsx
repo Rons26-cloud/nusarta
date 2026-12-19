@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Archive,
   ArchiveRestore,
   BellRing,
   CheckCircle2,
+  FolderHeart,
   Landmark,
   Loader2,
   Plus,
@@ -25,6 +26,12 @@ import {
   updateAccount,
 } from "@/lib/finance-api";
 import type { AccountType } from "@/lib/finance-types";
+import {
+  convertCurrency,
+  getFxRatesSnapshot,
+  refreshLiveFxRates,
+  type FxRateTable,
+} from "@/lib/fx-rates";
 import { parseBankNotificationText } from "@/lib/smart-categorizer";
 import { getSupabaseClient } from "@/lib/supabase";
 import {
@@ -32,6 +39,7 @@ import {
   InstitutionBadge,
   type InstitutionPreset,
 } from "./InstitutionBadge";
+import { PocketsPanel } from "./PocketsPanel";
 import { useWorkspace } from "./WorkspaceContext";
 
 const FILTER_TABS: Array<{ id: "all" | AccountType; label: string }> = [
@@ -51,11 +59,17 @@ function accountSubtitle(type: AccountType, maskedNumber: string | null): string
 }
 
 export function AccountsView() {
-  const { user, data, hideBalance, openAddAccount, refresh } = useWorkspace();
+  const { user, data, hideBalance, openAddAccount, refresh, localePrefs } = useWorkspace();
+  const [section, setSection] = useState<"accounts" | "pockets">("accounts");
+  const [fxRates, setFxRates] = useState<FxRateTable>(() => getFxRatesSnapshot());
   const [filter, setFilter] = useState<"all" | AccountType>("all");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [quickAdding, setQuickAdding] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void refreshLiveFxRates().then(setFxRates);
+  }, []);
 
   // Read-only Bank / E-Wallet Notification Balance Sync
   const [syncOpen, setSyncOpen] = useState(false);
@@ -88,8 +102,12 @@ export function AccountsView() {
     [notifText, data.categories],
   );
 
-  const totalActive = activeAccounts.reduce((sum, a) => sum + a.balance, 0);
-  const masked = (val: string) => (hideBalance ? "Rp ••••••••" : val);
+  const totalActive = activeAccounts.reduce(
+    (sum, a) => sum + convertCurrency(a.balance, a.currency_code, localePrefs.currency, fxRates),
+    0,
+  );
+  const masked = (val: string) =>
+    hideBalance ? `${localePrefs.currency === "IDR" ? "Rp" : localePrefs.currency} ••••••••` : val;
 
   const existingNamesLower = useMemo(
     () => new Set(activeAccounts.map((a) => a.name.toLowerCase())),
@@ -254,26 +272,62 @@ export function AccountsView() {
         </div>
       </div>
 
-      {/* Filter Pills matching Screen 5 (Semua | Bank | E-Wallet | Tunai | Lainnya) */}
-      <div className="flex flex-wrap items-center gap-2">
-        {FILTER_TABS.map((tab) => {
-          const active = filter === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilter(tab.id)}
-              className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
-                active
-                  ? "bg-nusa-primary text-white shadow-sm"
-                  : "border border-border bg-card text-muted-foreground hover:border-brand/40 hover:text-foreground"
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
+      {/* Section Switcher: Rekening vs Kantong Tabungan */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-2xl bg-muted p-1 text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => setSection("accounts")}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 transition-colors ${
+              section === "accounts"
+                ? "bg-card text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Landmark className="h-3.5 w-3.5" />
+            Rekening ({activeAccounts.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSection("pockets")}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 transition-colors ${
+              section === "pockets"
+                ? "bg-card text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <FolderHeart className="h-3.5 w-3.5" />
+            Kantong Tabungan
+          </button>
+        </div>
+
+        {section === "accounts" && (
+          <div className="flex flex-wrap items-center gap-2">
+            {FILTER_TABS.map((tab) => {
+              const active = filter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilter(tab.id)}
+                  className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+                    active
+                      ? "bg-nusa-primary text-white shadow-sm"
+                      : "border border-border bg-card text-muted-foreground hover:border-brand/40 hover:text-foreground"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
+
+      {section === "pockets" && <PocketsPanel />}
+
+      {section === "accounts" && (
+      <>
 
       {/* Collapsible Read-Only Bank & E-Wallet Balance Sync Panel */}
       {syncOpen && (
@@ -632,6 +686,8 @@ export function AccountsView() {
             })}
           </div>
         </section>
+      )}
+      </>
       )}
     </div>
   );

@@ -1,8 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Calculator, Home, ShieldCheck, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeftRight, Calculator, Home, RefreshCw, ShieldCheck, Sparkles } from "lucide-react";
 import { formatIdr } from "@/lib/finance-api";
+import {
+  convertCurrency,
+  getExchangeRate,
+  getFxRatesSnapshot,
+  refreshLiveFxRates,
+  type FxRateTable,
+} from "@/lib/fx-rates";
+import { getAllWorldCurrencies } from "@/lib/global-locale";
 import {
   calculateEmergencyFund,
   calculateLoanInstallment,
@@ -10,11 +18,36 @@ import {
 } from "@/lib/wealth-tools";
 import { useWorkspace } from "./WorkspaceContext";
 
-type CalcTab = "zakat" | "emergency" | "loan";
+type CalcTab = "zakat" | "emergency" | "loan" | "fx";
 
 export function CalculatorsView() {
-  const { data } = useWorkspace();
+  const { data, localePrefs } = useWorkspace();
   const [tab, setTab] = useState<CalcTab>("zakat");
+
+  // 4. FX Converter state
+  const [fxTable, setFxTable] = useState<FxRateTable>(() => getFxRatesSnapshot());
+  const [fxRefreshing, setFxRefreshing] = useState(false);
+  const [fxAmount, setFxAmount] = useState("100");
+  const [fxFrom, setFxFrom] = useState("USD");
+  const [fxTo, setFxTo] = useState(localePrefs.currency || "IDR");
+
+  useEffect(() => {
+    void refreshLiveFxRates().then(setFxTable);
+  }, []);
+
+  const worldCurrencies = useMemo(
+    () => getAllWorldCurrencies(localePrefs.language),
+    [localePrefs.language],
+  );
+  const fxNumericAmount = Number(fxAmount.replace(/[^0-9.]/g, "")) || 0;
+  const fxConverted = useMemo(
+    () => convertCurrency(fxNumericAmount, fxFrom, fxTo, fxTable),
+    [fxNumericAmount, fxFrom, fxTo, fxTable],
+  );
+  const fxUnitRate = useMemo(
+    () => getExchangeRate(fxFrom, fxTo, fxTable),
+    [fxFrom, fxTo, fxTable],
+  );
 
   const realLiquidCash = useMemo(
     () =>
@@ -115,6 +148,18 @@ export function CalculatorsView() {
           >
             <Home className="h-3.5 w-3.5" />
             Simulasi KPR &amp; Cicilan
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("fx")}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold ${
+              tab === "fx"
+                ? "bg-card text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5" />
+            Kurs Mata Uang
           </button>
         </div>
         <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -377,6 +422,115 @@ export function CalculatorsView() {
                 <p className="text-muted-foreground">Total Pembayaran</p>
                 <p className="mt-1 font-bold text-foreground">{formatIdr(loanRes.totalPayment)}</p>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === "fx" && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="space-y-4 rounded-3xl border border-border bg-card p-6 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-base font-bold text-foreground">
+                Konversi Kurs Mata Uang
+              </h2>
+              <button
+                type="button"
+                disabled={fxRefreshing}
+                onClick={async () => {
+                  setFxRefreshing(true);
+                  try {
+                    const updated = await refreshLiveFxRates(true);
+                    setFxTable(updated);
+                  } finally {
+                    setFxRefreshing(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1 rounded-xl border border-border px-3 py-1.5 text-[11px] font-semibold text-foreground hover:bg-muted disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${fxRefreshing ? "animate-spin" : ""}`} />
+                Perbarui Kurs
+              </button>
+            </div>
+
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Nominal</label>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                value={fxAmount}
+                onChange={(e) => setFxAmount(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground"
+              />
+            </div>
+
+            <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Dari</label>
+                <select
+                  data-no-translate="true"
+                  value={fxFrom}
+                  onChange={(e) => setFxFrom(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
+                >
+                  {worldCurrencies.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.code} — {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                type="button"
+                aria-label="Tukar mata uang"
+                onClick={() => {
+                  setFxFrom(fxTo);
+                  setFxTo(fxFrom);
+                }}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-muted text-foreground hover:border-brand"
+              >
+                <ArrowLeftRight className="h-4 w-4" />
+              </button>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Ke</label>
+                <select
+                  data-no-translate="true"
+                  value={fxTo}
+                  onChange={(e) => setFxTo(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
+                >
+                  {worldCurrencies.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.code} — {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+            <p className="text-xs text-muted-foreground">Hasil Konversi</p>
+            <p className="mt-2 font-display text-3xl font-extrabold text-brand">
+              {formatIdr(fxConverted, fxTo)}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              1 {fxFrom} = {formatIdr(fxUnitRate, fxTo)}
+            </p>
+
+            <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              {["USD", "EUR", "SGD", "MYR", "SAR", "JPY"].map((code) => (
+                <div
+                  key={code}
+                  className="rounded-2xl border border-border bg-muted/40 p-3 text-xs"
+                >
+                  <p className="font-bold text-foreground">1 {code}</p>
+                  <p className="mt-1 font-semibold text-brand">
+                    {formatIdr(getExchangeRate(code, fxTo, fxTable), fxTo)}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
         </div>

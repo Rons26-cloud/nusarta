@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, Printer } from "lucide-react";
-import { exportTransactionsCsv, formatIdr, logDataExportAudit } from "@/lib/finance-api";
+import { Download, FileSpreadsheet, Printer } from "lucide-react";
+import { exportTransactionsCsv, formatDateId, formatIdr, logDataExportAudit } from "@/lib/finance-api";
+import { sanitizeCsvCell } from "@/lib/security-guard";
 import { buildPrintableReportHtml } from "@/lib/smart-features";
 import { getSupabaseClient } from "@/lib/supabase";
 import { useWorkspace } from "./WorkspaceContext";
@@ -17,9 +18,11 @@ const PERIOD_LABELS: Array<{ id: ReportPeriod; label: string }> = [
 ];
 
 export function ReportsView() {
-  const { user, data, hideBalance } = useWorkspace();
+  const { user, data, hideBalance, localePrefs } = useWorkspace();
   const [period, setPeriod] = useState<ReportPeriod>("monthly");
-  const masked = (val: string) => (hideBalance ? "Rp ••••••••" : val);
+  const [sheetsCopiedMsg, setSheetsCopiedMsg] = useState<string | null>(null);
+  const masked = (val: string) =>
+    hideBalance ? `${localePrefs.currency === "IDR" ? "Rp" : localePrefs.currency} ••••••••` : val;
 
   const categoryMap = useMemo(
     () => new Map(data.categories.map((c) => [c.id, c])),
@@ -72,7 +75,7 @@ export function ReportsView() {
     totalIncome > 0 ? Math.max(0, Math.round((net / totalIncome) * 100)) : 0;
 
   function handleExport() {
-    const csv = exportTransactionsCsv(filtered, data.accounts, data.categories);
+    const csv = `\uFEFF${exportTransactionsCsv(filtered, data.accounts, data.categories)}`;
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -80,6 +83,32 @@ export function ReportsView() {
     a.download = `nusarta-laporan-${period}-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+    const client = getSupabaseClient();
+    if (client) void logDataExportAudit(client, "csv", filtered.length);
+  }
+
+  async function handleExportGoogleSheets() {
+    const accMap = new Map(data.accounts.map((a) => [a.id, a.display_name || a.name]));
+    const header = ["Tanggal", "Jenis", "Judul", "Kategori", "Akun", "Nominal", "Catatan"].join("\t");
+    const rows = filtered.map((tx) =>
+      [
+        formatDateId(tx.occurred_at),
+        tx.kind,
+        sanitizeCsvCell(tx.title || ""),
+        sanitizeCsvCell(tx.category_id ? (categoryMap.get(tx.category_id)?.name ?? "") : ""),
+        sanitizeCsvCell(accMap.get(tx.account_id) ?? ""),
+        String(tx.amount),
+        sanitizeCsvCell(tx.note || ""),
+      ].join("\t"),
+    );
+    const tsv = [header, ...rows].join("\n");
+    try {
+      await navigator.clipboard.writeText(tsv);
+      setSheetsCopiedMsg("Data disalin ke clipboard. Tempel (Ctrl+V) di Google Sheets yang terbuka.");
+    } catch {
+      setSheetsCopiedMsg("Membuka Google Sheets baru. Kamu juga bisa impor file CSV.");
+    }
+    window.open("https://sheets.new", "_blank", "noopener,noreferrer");
     const client = getSupabaseClient();
     if (client) void logDataExportAudit(client, "csv", filtered.length);
   }
@@ -160,8 +189,23 @@ export function ReportsView() {
             <Download className="h-4 w-4" />
             Unduh CSV
           </button>
+          <button
+            type="button"
+            disabled={filtered.length === 0}
+            onClick={() => void handleExportGoogleSheets()}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-emerald-600/35 bg-emerald-600/10 px-4 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-600/15 disabled:opacity-40 dark:text-emerald-300"
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+            Google Sheets
+          </button>
         </div>
       </div>
+
+      {sheetsCopiedMsg && (
+        <p className="rounded-2xl border border-positive/30 bg-positive/10 px-4 py-2.5 text-xs font-medium text-positive">
+          {sheetsCopiedMsg}
+        </p>
+      )}
 
       {/* KPI cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
