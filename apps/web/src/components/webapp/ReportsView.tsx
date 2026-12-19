@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, FileSpreadsheet, Printer } from "lucide-react";
+import { Download, FileSpreadsheet, Printer, Repeat, TrendingDown, TrendingUp } from "lucide-react";
 import { exportTransactionsCsv, formatDateId, formatIdr, logDataExportAudit } from "@/lib/finance-api";
+import { computeMonthOverMonthCategories, detectSubscriptions } from "@/lib/insights-engine";
 import { sanitizeCsvCell } from "@/lib/security-guard";
 import { buildPrintableReportHtml } from "@/lib/smart-features";
 import { getSupabaseClient } from "@/lib/supabase";
@@ -73,6 +74,19 @@ export function ReportsView() {
   const net = totalIncome - totalExpense;
   const savingsRate =
     totalIncome > 0 ? Math.max(0, Math.round((net / totalIncome) * 100)) : 0;
+
+  const momItems = useMemo(
+    () => computeMonthOverMonthCategories(data.transactions, data.categories),
+    [data.transactions, data.categories],
+  );
+  const subscriptions = useMemo(
+    () => detectSubscriptions(data.transactions),
+    [data.transactions],
+  );
+  const monthlySubTotal = useMemo(
+    () => subscriptions.reduce((sum, item) => sum + item.monthlyAmount, 0),
+    [subscriptions],
+  );
 
   function handleExport() {
     const csv = `\uFEFF${exportTransactionsCsv(filtered, data.accounts, data.categories)}`;
@@ -286,6 +300,132 @@ export function ReportsView() {
           </div>
         )}
       </section>
+
+      {/* Month-over-Month Category Comparison & Subscription Tracker */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+          <h2 className="font-display text-base font-bold text-foreground">
+            Perbandingan Bulan Ini vs Bulan Lalu
+          </h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Perubahan pengeluaran tiap kategori dibanding bulan sebelumnya
+          </p>
+
+          {momItems.length === 0 ? (
+            <p className="mt-5 rounded-2xl border border-dashed border-border bg-muted/40 p-6 text-center text-xs text-muted-foreground">
+              Belum ada data pengeluaran yang cukup untuk perbandingan antar bulan.
+            </p>
+          ) : (
+            <ul className="mt-4 divide-y divide-border">
+              {momItems.slice(0, 8).map((item) => {
+                const isUp = item.delta > 0;
+                const isDown = item.delta < 0;
+                return (
+                  <li
+                    key={item.categoryId}
+                    className="flex items-center justify-between gap-3 py-3 text-sm"
+                  >
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-2 font-semibold text-foreground">
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: item.color }}
+                        />
+                        <span className="truncate">{item.categoryName}</span>
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        Bulan ini {masked(formatIdr(item.thisMonth))} · Lalu{" "}
+                        {masked(formatIdr(item.lastMonth))}
+                      </p>
+                    </div>
+                    <span
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                        item.deltaPercent === null
+                          ? "bg-muted text-muted-foreground"
+                          : isUp
+                            ? "bg-negative/12 text-negative"
+                            : isDown
+                              ? "bg-positive/12 text-positive"
+                              : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {item.deltaPercent === null ? (
+                        "Baru"
+                      ) : (
+                        <>
+                          {isUp ? (
+                            <TrendingUp className="h-3 w-3" />
+                          ) : isDown ? (
+                            <TrendingDown className="h-3 w-3" />
+                          ) : null}
+                          {isUp ? "+" : ""}
+                          {item.deltaPercent}%
+                        </>
+                      )}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 font-display text-base font-bold text-foreground">
+                <Repeat className="h-4 w-4 text-brand" />
+                Pelacak Langganan Bulanan
+              </h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Pengeluaran rutin terdeteksi otomatis dari riwayat transaksi
+              </p>
+            </div>
+            {subscriptions.length > 0 && (
+              <div className="rounded-2xl bg-nusa-primary/10 px-3 py-1.5 text-right">
+                <p className="text-[10px] font-medium text-muted-foreground">Total / Bulan</p>
+                <p className="font-display text-sm font-bold text-brand">
+                  {masked(formatIdr(monthlySubTotal))}
+                </p>
+                <p className="text-[10px] text-muted-foreground">
+                  {masked(formatIdr(monthlySubTotal * 12))}/tahun
+                </p>
+              </div>
+            )}
+          </div>
+
+          {subscriptions.length === 0 ? (
+            <p className="mt-5 rounded-2xl border border-dashed border-border bg-muted/40 p-6 text-center text-xs text-muted-foreground">
+              Belum ada langganan rutin terdeteksi. Tagihan bulanan seperti streaming, internet,
+              atau keanggotaan akan muncul otomatis di sini.
+            </p>
+          ) : (
+            <ul className="mt-4 divide-y divide-border">
+              {subscriptions.slice(0, 8).map((sub) => (
+                <li
+                  key={sub.key}
+                  className="flex items-center justify-between gap-3 py-3 text-sm"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-foreground">{sub.name}</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      Tercatat {sub.occurrences}x · Terakhir {formatDateId(sub.lastDate)}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-xs font-bold text-foreground">
+                      {masked(formatIdr(sub.monthlyAmount))}/bln
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {masked(formatIdr(sub.annualAmount))}/thn
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

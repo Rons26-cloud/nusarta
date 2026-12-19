@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
   Download,
+  Hash,
   Paperclip,
+  Pencil,
   Plus,
   RotateCcw,
   Search,
@@ -22,7 +25,10 @@ import {
   formatIdr,
 } from "@/lib/finance-api";
 import type { Transaction } from "@/lib/finance-types";
+import { detectDuplicateTransactions, extractTransactionTags } from "@/lib/insights-engine";
 import { getSupabaseClient } from "@/lib/supabase";
+import { EditTransactionModal } from "./EditTransactionModal";
+import { QuickTemplatesBar } from "./QuickTemplatesBar";
 import { useWorkspace } from "./WorkspaceContext";
 
 interface TrashedTx {
@@ -37,6 +43,8 @@ export function TransactionsView() {
   const [query, setQuery] = useState("");
   const [kindFilter, setKindFilter] = useState<"all" | "income" | "expense" | "transfer">("all");
   const [accountFilter, setAccountFilter] = useState("all");
+  const [tagFilter, setTagFilter] = useState<string>("all");
+  const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"active" | "trash">("active");
   const [trashed, setTrashed] = useState<TrashedTx[]>([]);
@@ -86,11 +94,34 @@ export function TransactionsView() {
     [data.categories],
   );
 
+  const allTags = useMemo(() => {
+    const map = new Map<string, { label: string; count: number; total: number }>();
+    for (const tx of data.transactions) {
+      for (const tag of extractTransactionTags(tx)) {
+        const key = tag.toLowerCase();
+        const cur = map.get(key) ?? { label: tag, count: 0, total: 0 };
+        cur.count += 1;
+        cur.total += tx.amount;
+        map.set(key, cur);
+      }
+    }
+    return Array.from(map.entries()).map(([key, v]) => ({ key, ...v }));
+  }, [data.transactions]);
+
+  const duplicatePairs = useMemo(
+    () => detectDuplicateTransactions(data.transactions),
+    [data.transactions],
+  );
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return data.transactions.filter((tx) => {
       if (kindFilter !== "all" && tx.kind !== kindFilter) return false;
       if (accountFilter !== "all" && tx.account_id !== accountFilter) return false;
+      if (tagFilter !== "all") {
+        const txTags = extractTransactionTags(tx).map((t) => t.toLowerCase());
+        if (!txTags.includes(tagFilter)) return false;
+      }
       if (!q) return true;
       const accName = accountMap.get(tx.account_id)?.name.toLowerCase() ?? "";
       const catName = tx.category_id
@@ -103,7 +134,7 @@ export function TransactionsView() {
         catName.includes(q)
       );
     });
-  }, [data.transactions, query, kindFilter, accountFilter, accountMap, categoryMap]);
+  }, [data.transactions, query, kindFilter, accountFilter, tagFilter, accountMap, categoryMap]);
 
   const masked = (val: string) => (hideBalance ? "Rp ••••••••" : val);
 
@@ -232,6 +263,71 @@ export function TransactionsView() {
           </button>
         </div>
       </div>
+
+      <QuickTemplatesBar compact />
+
+      {/* Duplicate Transaction Alert */}
+      {duplicatePairs.length > 0 && (
+        <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4 text-xs">
+          <p className="flex items-center gap-2 font-bold text-amber-800 dark:text-amber-300">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            Terdeteksi {duplicatePairs.length} kemungkinan transaksi ganda di hari yang sama
+          </p>
+          <div className="mt-2 space-y-1.5">
+            {duplicatePairs.slice(0, 3).map((pair) => (
+              <div
+                key={pair.duplicate.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-background/80 px-3 py-2"
+              >
+                <span className="text-foreground">
+                  <strong>{pair.duplicate.title || "Transaksi"}</strong> ·{" "}
+                  {masked(formatIdr(pair.duplicate.amount))}
+                </span>
+                <button
+                  type="button"
+                  disabled={busyId === pair.duplicate.id}
+                  onClick={() => void handleDelete(pair.duplicate)}
+                  className="rounded-lg bg-negative/15 px-2.5 py-1 font-bold text-negative hover:bg-negative/25"
+                >
+                  Hapus Dobel
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* #Tag Filter Bar */}
+      {allTags.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setTagFilter("all")}
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${
+              tagFilter === "all"
+                ? "bg-nusa-primary text-white"
+                : "border border-border bg-card text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Semua Tag
+          </button>
+          {allTags.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setTagFilter(tagFilter === t.key ? "all" : t.key)}
+              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${
+                tagFilter === t.key
+                  ? "bg-nusa-primary text-white"
+                  : "border border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Hash className="h-3 w-3" />
+              {t.label.slice(1)} ({masked(formatIdr(t.total))})
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* List or 30-day Trash */}
       <div className="rounded-3xl border border-border bg-card p-5 shadow-sm">
@@ -381,7 +477,7 @@ export function TransactionsView() {
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-3">
+                  <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                     <span
                       className={`text-sm font-bold ${
                         tx.kind === "income"
@@ -394,6 +490,16 @@ export function TransactionsView() {
                       {tx.kind === "income" ? "+" : tx.kind === "expense" ? "−" : ""}{" "}
                       {masked(formatIdr(tx.amount))}
                     </span>
+                    {tx.kind !== "transfer" && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingTx(tx)}
+                        aria-label="Edit transaksi"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={busyId === tx.id}
@@ -410,6 +516,8 @@ export function TransactionsView() {
           </ul>
         )}
       </div>
+
+      <EditTransactionModal transaction={editingTx} onClose={() => setEditingTx(null)} />
     </div>
   );
 }

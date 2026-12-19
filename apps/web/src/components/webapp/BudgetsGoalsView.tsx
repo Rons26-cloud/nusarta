@@ -1,7 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Loader2, Plus, Sparkles, Target, Trash2 } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Loader2,
+  Plus,
+  Sparkles,
+  Target,
+  Trash2,
+} from "lucide-react";
 import {
   createBudget,
   createGoal,
@@ -38,9 +47,16 @@ export function BudgetsView() {
   const [salaryInput, setSalaryInput] = useState("");
   const [applyingTemplate, setApplyingTemplate] = useState(false);
   const [templateMsg, setTemplateMsg] = useState<string | null>(null);
+  const [sweepTargetByBudget, setSweepTargetByBudget] = useState<Record<string, string>>({});
+  const [sweepingId, setSweepingId] = useState<string | null>(null);
+  const [sweepMsg, setSweepMsg] = useState<string | null>(null);
 
   const expenseCategories = data.categories.filter(
     (c) => !c.is_archived && c.kind === "expense",
+  );
+  const activeGoals = useMemo(
+    () => data.goals.filter((g) => !g.is_archived),
+    [data.goals],
   );
   const categoryMap = useMemo(
     () => new Map(data.categories.map((c) => [c.id, c])),
@@ -122,6 +138,30 @@ export function BudgetsView() {
     if (!client || !user) return;
     await deleteBudget(client, user.id, id);
     await refresh();
+  }
+
+  async function handleSweepToGoal(budgetId: string, catName: string, remainingAmount: number) {
+    if (remainingAmount <= 0 || activeGoals.length === 0) return;
+    const client = getSupabaseClient();
+    if (!client || !user) return;
+    const chosenGoalId = sweepTargetByBudget[budgetId] || activeGoals[0]?.id;
+    const targetGoal = activeGoals.find((g) => g.id === chosenGoalId) ?? activeGoals[0];
+    if (!targetGoal) return;
+
+    setSweepingId(budgetId);
+    setSweepMsg(null);
+    setError(null);
+    try {
+      await updateGoalProgress(client, user.id, targetGoal.id, targetGoal.current + remainingAmount);
+      await refresh();
+      setSweepMsg(
+        `Sisa anggaran ${catName} (${formatIdr(remainingAmount)}) berhasil dipindahkan ke tujuan "${targetGoal.name}".`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal memindahkan sisa anggaran.");
+    } finally {
+      setSweepingId(null);
+    }
   }
 
   const inputClass =
@@ -274,6 +314,13 @@ export function BudgetsView() {
         </button>
       </form>
 
+      {sweepMsg && (
+        <p className="flex items-center gap-2 rounded-2xl border border-positive/30 bg-positive/10 px-4 py-3 text-xs font-medium text-positive">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          {sweepMsg}
+        </p>
+      )}
+
       {data.budgets.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
           Belum ada budget aktif. Buat batas pengeluaran untuk memantau disiplin keuanganmu.
@@ -291,11 +338,13 @@ export function BudgetsView() {
               )
               .reduce((sum, t) => sum + t.amount, 0);
             const pct = budget.amount > 0 ? Math.round((spent / budget.amount) * 100) : 0;
+            const remaining = Math.max(0, budget.amount - spent);
             const exceeded = pct >= 100;
             const warning = !exceeded && pct >= budget.alert_threshold;
             const catName = budget.category_id
               ? (categoryMap.get(budget.category_id)?.name ?? "Kategori")
               : "Total Pengeluaran";
+            const selectedGoalId = sweepTargetByBudget[budget.id] || activeGoals[0]?.id || "";
 
             return (
               <div
@@ -358,6 +407,49 @@ export function BudgetsView() {
                       ? "Melebihi batas anggaran periode ini."
                       : `Sudah mencapai ${pct}% (batas peringatan ${budget.alert_threshold}%).`}
                   </p>
+                )}
+
+                {remaining > 0 && activeGoals.length > 0 && (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                    <p className="text-xs text-muted-foreground">
+                      Sisa:{" "}
+                      <strong className="text-positive">{masked(formatIdr(remaining))}</strong>
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {activeGoals.length > 1 && (
+                        <select
+                          aria-label={`Pilih tujuan untuk sisa ${catName}`}
+                          value={selectedGoalId}
+                          onChange={(e) =>
+                            setSweepTargetByBudget((prev) => ({
+                              ...prev,
+                              [budget.id]: e.target.value,
+                            }))
+                          }
+                          className="rounded-lg border border-border bg-background px-2 py-1 text-[11px] font-medium text-foreground outline-none focus:border-brand"
+                        >
+                          {activeGoals.map((g) => (
+                            <option key={g.id} value={g.id}>
+                              {g.name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      <button
+                        type="button"
+                        disabled={sweepingId === budget.id}
+                        onClick={() => void handleSweepToGoal(budget.id, catName, remaining)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-nusa-primary/12 px-2.5 py-1.5 text-[11px] font-semibold text-brand hover:bg-nusa-primary/20 disabled:opacity-50"
+                      >
+                        {sweepingId === budget.id ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <ArrowRight className="h-3 w-3" />
+                        )}
+                        Pindahkan Sisa ke Tujuan
+                      </button>
+                    </div>
+                  </div>
                 )}
               </div>
             );

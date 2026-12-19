@@ -28,6 +28,7 @@ import { parseVoiceTransaction } from "@/lib/voice-and-receipt";
 import { useWorkspace } from "./WorkspaceContext";
 
 const QUICK_AMOUNTS = [25_000, 50_000, 100_000, 250_000, 500_000];
+const QUICK_TAGS = ["#Kantor", "#Reimburse", "#Liburan", "#Keluarga", "#Usaha"];
 
 export function AddTransactionModal() {
   const {
@@ -80,6 +81,20 @@ export function AddTransactionModal() {
   const filteredCategories = data.categories.filter(
     (c) => !c.is_archived && c.kind === kind,
   );
+
+  function toggleTag(tag: string) {
+    const lower = tag.toLowerCase();
+    const exists = note.toLowerCase().includes(lower);
+    if (exists) {
+      const cleaned = note
+        .replace(new RegExp(`(^|\\s)${tag.replace("#", "\\#")}(?=\\s|$)`, "ig"), " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      setNote(cleaned);
+    } else {
+      setNote(note.trim() ? `${note.trim()} ${tag}` : tag);
+    }
+  }
 
   function handleVoiceCapture() {
     if (listening) return;
@@ -534,9 +549,30 @@ export function AddTransactionModal() {
                 type="text"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Tambahkan detail singkat..."
+                placeholder="Tambahkan detail singkat atau #Tag..."
                 className={inputClass}
               />
+              {kind !== "transfer" && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {QUICK_TAGS.map((tag) => {
+                    const active = note.toLowerCase().includes(tag.toLowerCase());
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => toggleTag(tag)}
+                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                          active
+                            ? "border-brand bg-nusa-primary/15 text-brand"
+                            : "border-border bg-muted text-muted-foreground hover:border-brand hover:text-foreground"
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {kind !== "transfer" && (
@@ -565,7 +601,7 @@ export function AddTransactionModal() {
                 />
                 {receiptFile && (
                   <p className="mt-1 text-[11px] text-brand">
-                    Terlampir: <strong>{receiptFile.name}</strong> (disimpan di storage privat terenkripsi)
+                    Terlampir: <strong>{receiptFile.name}</strong> (disimpan dengan aman)
                   </p>
                 )}
               </div>

@@ -878,6 +878,36 @@ export async function createInternalTransfer(
   if (error) throw new Error(error.message);
 }
 
+export async function updateTransaction(
+  client: SupabaseClient,
+  userId: string,
+  transactionId: string,
+  input: {
+    accountId: string;
+    categoryId: string | null;
+    kind: "income" | "expense";
+    amount: number;
+    title?: string;
+    note?: string;
+    occurredAt?: string;
+  },
+): Promise<void> {
+  const { error } = await client
+    .from("transactions")
+    .update({
+      account_id: input.accountId,
+      category_id: input.categoryId || null,
+      kind: input.kind,
+      amount: input.amount,
+      title: input.title?.trim() || null,
+      note: input.note?.trim() || null,
+      occurred_at: input.occurredAt || new Date().toISOString(),
+    })
+    .eq("id", transactionId)
+    .eq("user_id", userId);
+  if (error) throw new Error(error.message);
+}
+
 export async function deleteTransaction(
   client: SupabaseClient,
   userId: string,

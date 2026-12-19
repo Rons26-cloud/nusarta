@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  Activity,
   AlertTriangle,
   ArrowDownLeft,
   ArrowLeftRight,
@@ -17,6 +18,7 @@ import {
   Sparkles,
   Star,
   Target,
+  TrendingUp,
   Wallet,
 } from "lucide-react";
 import { formatCompactIdr, formatDateId, formatIdr } from "@/lib/finance-api";
@@ -27,8 +29,13 @@ import {
   type FxRateTable,
 } from "@/lib/fx-rates";
 import { getBcp47Locale } from "@/lib/global-locale";
+import {
+  computeFinancialHealthScore,
+  computeMonthEndForecast,
+} from "@/lib/insights-engine";
 import { computeBudgetAlerts, computeMonthlyInsight } from "@/lib/smart-features";
 import { InstitutionBadge } from "./InstitutionBadge";
+import { QuickTemplatesBar } from "./QuickTemplatesBar";
 import { useWorkspace } from "./WorkspaceContext";
 
 export function DashboardView() {
@@ -135,6 +142,22 @@ export function DashboardView() {
   const monthlyInsight = useMemo(
     () => computeMonthlyInsight(data.transactions, data.categories),
     [data.transactions, data.categories],
+  );
+  const health = useMemo(
+    () =>
+      computeFinancialHealthScore({
+        monthIncome,
+        monthExpense,
+        totalLiquidBalance: totalBalance,
+        budgets: data.budgets,
+        transactions: data.transactions,
+        pinConfigured,
+      }),
+    [monthIncome, monthExpense, totalBalance, data.budgets, data.transactions, pinConfigured],
+  );
+  const forecast = useMemo(
+    () => computeMonthEndForecast(data.transactions, totalBalance),
+    [data.transactions, totalBalance],
   );
   const masked = (val: string) =>
     hideBalance ? `${localePrefs.currency === "IDR" ? "Rp" : localePrefs.currency} ••••••••` : val;
@@ -378,6 +401,8 @@ export function DashboardView() {
               <span className="text-[11px] font-semibold">Laporan</span>
             </button>
           </div>
+
+          <QuickTemplatesBar compact />
         </div>
 
         {/* 6-month cashflow chart */}
@@ -429,6 +454,126 @@ export function DashboardView() {
             </span>
           </div>
         </div>
+      </div>
+
+      {/* Financial Health Score & Month-End Balance Forecast */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-nusa-primary/12 text-brand">
+                <Activity className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="font-display text-sm font-bold text-foreground">
+                  Skor Kesehatan Keuangan
+                </h2>
+                <p className="text-[11px] text-muted-foreground">
+                  Rasio tabungan {health.savingsRate}% bulan ini
+                </p>
+              </div>
+            </div>
+            <span
+              className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                health.score >= 80
+                  ? "bg-positive/15 text-positive"
+                  : health.score >= 60
+                    ? "bg-nusa-primary/15 text-brand"
+                    : health.score >= 40
+                      ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                      : "bg-negative/15 text-negative"
+              }`}
+            >
+              {health.grade}
+            </span>
+          </div>
+          <div className="mt-3.5 flex items-baseline gap-1.5">
+            <span className="font-display text-3xl font-extrabold text-foreground">
+              {health.score}
+            </span>
+            <span className="text-xs font-medium text-muted-foreground">/ 100</span>
+          </div>
+          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-muted">
+            <div
+              className={`h-full rounded-full transition-all ${
+                health.score >= 80
+                  ? "bg-positive"
+                  : health.score >= 60
+                    ? "bg-brand"
+                    : health.score >= 40
+                      ? "bg-nusa-gold"
+                      : "bg-negative"
+              }`}
+              style={{ width: `${health.score}%` }}
+            />
+          </div>
+          <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
+            {health.tips.map((tip) => (
+              <li key={tip} className="flex items-start gap-1.5">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
+                <span>{tip}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ${
+                  forecast.isDeficitRisk
+                    ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                    : "bg-nusa-gold/18 text-nusa-gold"
+                }`}
+              >
+                <TrendingUp className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="font-display text-sm font-bold text-foreground">
+                  Proyeksi Saldo Akhir Bulan
+                </h2>
+                <p className="text-[11px] text-muted-foreground">
+                  Berdasarkan pola belanja {forecast.daysElapsed} hari berjalan
+                </p>
+              </div>
+            </div>
+            <span
+              className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                forecast.isDeficitRisk
+                  ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                  : "bg-positive/15 text-positive"
+              }`}
+            >
+              {forecast.isDeficitRisk ? "Risiko Defisit" : "Aman"}
+            </span>
+          </div>
+          <p
+            className={`mt-3.5 font-display text-2xl font-extrabold sm:text-3xl ${
+              forecast.isDeficitRisk ? "text-negative" : "text-foreground"
+            }`}
+          >
+            {masked(formatIdr(forecast.projectedEndBalance))}
+          </p>
+          <div className="mt-3 grid grid-cols-3 gap-2 rounded-2xl bg-muted/60 p-3 text-xs">
+            <div>
+              <p className="text-[10px] text-muted-foreground">Rata-rata/hari</p>
+              <p className="mt-0.5 font-bold text-foreground">
+                {masked(formatCompactIdr(forecast.dailyAverageExpense))}
+              </p>
+            </div>
+            <div>
+              <p className="text-[10px] text-muted-foreground">Sisa Bulan</p>
+              <p className="mt-0.5 font-bold text-foreground">{forecast.daysRemaining} hari</p>
+            </div>
+            <div>
+              <p className="text-[10px] text-muted-foreground">Est. Belanja Sisa</p>
+              <p className="mt-0.5 font-bold text-negative">
+                {masked(formatCompactIdr(forecast.projectedRemainingExpense))}
+              </p>
+            </div>
+          </div>
+        </section>
       </div>
 
       {/* Accounts overview */}
