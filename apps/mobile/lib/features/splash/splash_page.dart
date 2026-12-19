@@ -97,8 +97,9 @@ class _SplashPageState extends State<SplashPage> {
                 fit: BoxFit.cover,
                 alignment: Alignment.center,
                 frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-                  if (frame != null || wasSynchronouslyLoaded)
+                  if (frame != null || wasSynchronouslyLoaded) {
                     _onArtworkFrame();
+                  }
                   return child;
                 },
                 semanticLabel: 'NUSARTA. Keuanganmu, Dalam Kendalimu. '
