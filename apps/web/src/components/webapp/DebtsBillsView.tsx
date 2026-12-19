@@ -261,7 +261,22 @@ export function DebtsBillsView() {
     const targetAccId = activeAccounts[0]?.id;
 
     try {
+      let handledAtomically = false;
       if (recordToLedger && client && user && targetAccId && remaining > 0) {
+        try {
+          const rpcRes = await client.rpc("settle_debt_atomic", {
+            p_debt_id: item.id,
+            p_account_id: targetAccId,
+          });
+          if (!rpcRes.error) {
+            handledAtomically = true;
+            await refresh();
+          }
+        } catch {
+          /* fallback to direct insert when migration 20261219000002 is not yet applied */
+        }
+      }
+      if (!handledAtomically && recordToLedger && client && user && targetAccId && remaining > 0) {
         await createTransaction(client, user.id, {
           accountId: targetAccId,
           categoryId: null,
@@ -275,7 +290,7 @@ export function DebtsBillsView() {
         });
         await refresh();
       }
-      if (client && user) {
+      if (!handledAtomically && client && user) {
         try {
           await client
             .from("debts_receivables")
@@ -394,24 +409,42 @@ export function DebtsBillsView() {
 
     setBusyId(bill.id);
     try {
-      await createTransaction(client, user.id, {
-        accountId: targetAccId,
-        categoryId: bill.categoryId,
-        kind: bill.kind,
-        amount: bill.amount,
-        title: bill.title,
-        note: bill.note || `Transaksi berulang (${FREQ_LABELS[bill.frequency]})`,
-      });
-      const nextDue = advanceScheduleDate(bill.nextDueDate, bill.frequency);
+      let nextDue = advanceScheduleDate(bill.nextDueDate, bill.frequency);
       const nowIso = new Date().toISOString();
+      let handledAtomically = false;
       try {
-        await client
-          .from("recurring_schedules")
-          .update({ next_due_date: nextDue, last_recorded_at: nowIso })
-          .eq("id", bill.id)
-          .eq("user_id", user.id);
+        const rpcRes = await client.rpc("execute_recurring_schedule_atomic", {
+          p_schedule_id: bill.id,
+        });
+        if (!rpcRes.error) {
+          handledAtomically = true;
+          const rpcData = rpcRes.data as { next_due_date?: string } | null;
+          if (rpcData?.next_due_date) {
+            nextDue = String(rpcData.next_due_date).slice(0, 10);
+          }
+        }
       } catch {
-        /* ignore if table not migrated */
+        /* fallback when migration 20261219000002 is not yet applied */
+      }
+
+      if (!handledAtomically) {
+        await createTransaction(client, user.id, {
+          accountId: targetAccId,
+          categoryId: bill.categoryId,
+          kind: bill.kind,
+          amount: bill.amount,
+          title: bill.title,
+          note: bill.note || `Transaksi berulang (${FREQ_LABELS[bill.frequency]})`,
+        });
+        try {
+          await client
+            .from("recurring_schedules")
+            .update({ next_due_date: nextDue, last_recorded_at: nowIso })
+            .eq("id", bill.id)
+            .eq("user_id", user.id);
+        } catch {
+          /* ignore if table not migrated */
+        }
       }
       saveLocalBills(
         bills.map((b) =>

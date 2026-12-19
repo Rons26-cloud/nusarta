@@ -8,10 +8,13 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   BarChart3,
+  Calculator,
+  Calendar,
   CalendarClock,
   Eye,
   EyeOff,
   FileSpreadsheet,
+  Gem,
   Home,
   Landmark,
   Loader2,
@@ -32,7 +35,10 @@ import { type AppTab, useWorkspace } from "./WorkspaceContext";
 import { DashboardView } from "./DashboardView";
 import { AccountsView } from "./AccountsView";
 import { TransactionsView } from "./TransactionsView";
+import { WealthAssetsView } from "./WealthAssetsView";
+import { CalendarView } from "./CalendarView";
 import { DebtsBillsView } from "./DebtsBillsView";
+import { CalculatorsView } from "./CalculatorsView";
 import { SmartImportView } from "./SmartImportView";
 import { HubTransferView } from "./HubTransferView";
 import { BudgetsView, GoalsView } from "./BudgetsGoalsView";
@@ -49,7 +55,10 @@ const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: typeof Home }> = [
   { id: "dashboard", label: "Beranda", icon: Home },
   { id: "accounts", label: "Akun", icon: Landmark },
   { id: "transactions", label: "Transaksi", icon: Wallet },
+  { id: "wealth", label: "Aset & Kekayaan", icon: Gem },
+  { id: "calendar", label: "Kalender", icon: Calendar },
   { id: "debts", label: "Hutang & Tagihan", icon: CalendarClock },
+  { id: "calculators", label: "Kalkulator", icon: Calculator },
   { id: "import", label: "Impor & Struk", icon: FileSpreadsheet },
   { id: "hub", label: "Transfer & Hub", icon: ArrowLeftRight },
   { id: "budgets", label: "Budget", icon: PieChart },
@@ -63,7 +72,10 @@ const TAB_TITLES: Record<AppTab, string> = {
   dashboard: "Ringkasan Keuangan",
   accounts: "Akun Keuangan",
   transactions: "Catatan Transaksi",
+  wealth: "Aset, Investasi & Kekayaan Bersih",
+  calendar: "Kalender Arus Kas Bulanan",
   debts: "Hutang, Piutang & Tagihan Rutin",
+  calculators: "Kalkulator Zakat, Dana Darurat & KPR",
   import: "Impor CSV, Struk & Notifikasi Bank",
   hub: "Transfer, Penerima & Koneksi Bank",
   budgets: "Budget & Batas Pengeluaran",
@@ -368,7 +380,10 @@ export function AppShell() {
           {activeTab === "dashboard" && <DashboardView />}
           {activeTab === "accounts" && <AccountsView />}
           {activeTab === "transactions" && <TransactionsView />}
+          {activeTab === "wealth" && <WealthAssetsView />}
+          {activeTab === "calendar" && <CalendarView />}
           {activeTab === "debts" && <DebtsBillsView />}
+          {activeTab === "calculators" && <CalculatorsView />}
           {activeTab === "import" && <SmartImportView />}
           {activeTab === "hub" && <HubTransferView />}
           {activeTab === "budgets" && <BudgetsView />}
