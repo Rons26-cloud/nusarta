@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createTransaction } from "./finance-api";
 
-const QUEUE_KEY = "nusarta.offline_tx_queue.v1";
+const OFFLINE_QUEUE_NAME = "nusarta.offline_tx_queue.v1";
 
 export interface QueuedOfflineTransaction {
   id: string;
@@ -28,7 +28,7 @@ export function loadOfflineQueue(): QueuedOfflineTransaction[] {
   const store = getStorage();
   if (!store) return [];
   try {
-    const raw = store.getItem(QUEUE_KEY);
+    const raw = store.getItem(OFFLINE_QUEUE_NAME);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as QueuedOfflineTransaction[]) : [];
@@ -41,7 +41,7 @@ function saveOfflineQueue(items: QueuedOfflineTransaction[]): void {
   const store = getStorage();
   if (!store) return;
   try {
-    store.setItem(QUEUE_KEY, JSON.stringify(items));
+    store.setItem(OFFLINE_QUEUE_NAME, JSON.stringify(items));
   } catch {
     /* ignore */
   }

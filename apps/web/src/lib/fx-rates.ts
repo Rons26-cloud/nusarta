@@ -4,7 +4,7 @@
  * - Optional cached live refresh (6h TTL) with silent offline fallback
  */
 
-const FX_STORAGE_KEY = "nusarta.fx_rates.v1";
+const FX_CACHE_NAME = "nusarta.fx_rates.v1";
 const FX_TTL_MS = 6 * 60 * 60 * 1000;
 
 export interface FxRateTable {
@@ -93,7 +93,7 @@ let cachedTable: FxRateTable = {
 export function getFxRatesSnapshot(): FxRateTable {
   if (typeof window !== "undefined") {
     try {
-      const raw = window.localStorage.getItem(FX_STORAGE_KEY);
+      const raw = window.localStorage.getItem(FX_CACHE_NAME);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<FxRateTable>;
         if (parsed.rates && typeof parsed.rates.IDR === "number") {
@@ -146,7 +146,7 @@ export async function refreshLiveFxRates(force = false): Promise<FxRateTable> {
     cachedTable = next;
     if (typeof window !== "undefined") {
       try {
-        window.localStorage.setItem(FX_STORAGE_KEY, JSON.stringify(next));
+        window.localStorage.setItem(FX_CACHE_NAME, JSON.stringify(next));
       } catch {
         /* ignore */
       }
