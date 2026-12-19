@@ -33,6 +33,7 @@ export type AppTab =
   | "wealth"
   | "calendar"
   | "debts"
+  | "business"
   | "calculators"
   | "import"
   | "hub"

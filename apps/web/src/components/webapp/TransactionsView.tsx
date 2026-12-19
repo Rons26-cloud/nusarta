@@ -1,23 +1,36 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
   Download,
+  Paperclip,
   Plus,
+  RotateCcw,
   Search,
   Trash2,
 } from "lucide-react";
 import {
+  createReceiptSignedUrl,
+  createTransaction,
   deleteTransaction,
   exportTransactionsCsv,
+  fetchTransactionReceiptMap,
   formatDateTimeId,
   formatIdr,
 } from "@/lib/finance-api";
+import type { Transaction } from "@/lib/finance-types";
 import { getSupabaseClient } from "@/lib/supabase";
 import { useWorkspace } from "./WorkspaceContext";
+
+interface TrashedTx {
+  tx: Transaction;
+  deletedAt: string;
+}
+
+const TRASH_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function TransactionsView() {
   const { user, data, hideBalance, openAddTransaction, refresh } = useWorkspace();
@@ -25,6 +38,44 @@ export function TransactionsView() {
   const [kindFilter, setKindFilter] = useState<"all" | "income" | "expense" | "transfer">("all");
   const [accountFilter, setAccountFilter] = useState("all");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<"active" | "trash">("active");
+  const [trashed, setTrashed] = useState<TrashedTx[]>([]);
+  const [receiptMap, setReceiptMap] = useState<
+    Record<string, { storagePath: string; fileName: string }>
+  >({});
+
+  const trashKey = `nusarta.tx_trash.${user?.id ?? "anon"}`;
+
+  const saveTrash = useCallback(
+    (items: TrashedTx[]) => {
+      const cutoff = Date.now() - TRASH_RETENTION_MS;
+      const fresh = items.filter((i) => Date.parse(i.deletedAt) >= cutoff);
+      setTrashed(fresh);
+      try {
+        window.localStorage.setItem(trashKey, JSON.stringify(fresh));
+      } catch {
+        /* ignore */
+      }
+    },
+    [trashKey],
+  );
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(trashKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as TrashedTx[];
+        const cutoff = Date.now() - TRASH_RETENTION_MS;
+        setTrashed(parsed.filter((i) => Date.parse(i.deletedAt) >= cutoff));
+      }
+    } catch {
+      /* ignore */
+    }
+    const client = getSupabaseClient();
+    if (client && user) {
+      void fetchTransactionReceiptMap(client, user.id).then(setReceiptMap);
+    }
+  }, [trashKey, user, data.transactions.length]);
 
   const accountMap = useMemo(
     () => new Map(data.accounts.map((a) => [a.id, a])),
@@ -56,16 +107,56 @@ export function TransactionsView() {
 
   const masked = (val: string) => (hideBalance ? "Rp ••••••••" : val);
 
-  async function handleDelete(id: string) {
-    if (!window.confirm("Hapus transaksi ini? Saldo akun akan dihitung ulang otomatis.")) return;
+  async function handleDelete(tx: Transaction) {
+    if (
+      !window.confirm(
+        "Pindahkan transaksi ini ke Tong Sampah (dapat dipulihkan dalam 30 hari)? Saldo akun akan dihitung ulang otomatis.",
+      )
+    ) {
+      return;
+    }
     const client = getSupabaseClient();
     if (!client || !user) return;
-    setBusyId(id);
+    setBusyId(tx.id);
     try {
-      await deleteTransaction(client, user.id, id);
+      await deleteTransaction(client, user.id, tx.id);
+      if (tx.kind === "income" || tx.kind === "expense") {
+        saveTrash([{ tx, deletedAt: new Date().toISOString() }, ...trashed]);
+      }
       await refresh();
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function handleRestoreFromTrash(item: TrashedTx) {
+    const client = getSupabaseClient();
+    if (!client || !user) return;
+    if (item.tx.kind !== "income" && item.tx.kind !== "expense") return;
+    setBusyId(item.tx.id);
+    try {
+      await createTransaction(client, user.id, {
+        accountId: item.tx.account_id,
+        categoryId: item.tx.category_id,
+        kind: item.tx.kind,
+        amount: item.tx.amount,
+        title: item.tx.title ?? undefined,
+        note: item.tx.note ?? undefined,
+        occurredAt: item.tx.occurred_at,
+      });
+      saveTrash(trashed.filter((t) => t.tx.id !== item.tx.id));
+      await refresh();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleOpenReceipt(storagePath: string) {
+    const client = getSupabaseClient();
+    if (!client) return;
+    const url = await createReceiptSignedUrl(client, storagePath);
+    if (url) {
+      window.open(url, "_blank", "noopener,noreferrer");
     }
   }
 
@@ -142,13 +233,91 @@ export function TransactionsView() {
         </div>
       </div>
 
-      {/* List */}
+      {/* List or 30-day Trash */}
       <div className="rounded-3xl border border-border bg-card p-5 shadow-sm">
-        <p className="mb-4 text-xs text-muted-foreground">
-          Menampilkan <strong className="text-foreground">{filtered.length}</strong> transaksi
-        </p>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 rounded-xl bg-muted p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setViewMode("active")}
+              className={`rounded-lg px-3 py-1.5 font-semibold ${
+                viewMode === "active"
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground"
+              }`}
+            >
+              Aktif ({filtered.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("trash")}
+              className={`rounded-lg px-3 py-1.5 font-semibold ${
+                viewMode === "trash"
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground"
+              }`}
+            >
+              Tong Sampah 30 Hari ({trashed.length})
+            </button>
+          </div>
+          {viewMode === "trash" && trashed.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm("Kosongkan semua transaksi di Tong Sampah secara permanen?")) {
+                  saveTrash([]);
+                }
+              }}
+              className="text-xs font-semibold text-negative hover:underline"
+            >
+              Kosongkan Tong Sampah
+            </button>
+          )}
+        </div>
 
-        {filtered.length === 0 ? (
+        {viewMode === "trash" ? (
+          trashed.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-10 text-center text-sm text-muted-foreground">
+              Tong Sampah kosong. Transaksi yang dihapus akan tersimpan di sini selama 30 hari agar bisa dipulihkan kapan saja.
+            </div>
+          ) : (
+            <ul className="divide-y divide-border">
+              {trashed.map((item) => (
+                <li
+                  key={`${item.tx.id}-${item.deletedAt}`}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3.5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-foreground">
+                      {item.tx.title || (item.tx.kind === "income" ? "Pemasukan" : "Pengeluaran")}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {masked(formatIdr(item.tx.amount))} · Dihapus {formatDateTimeId(item.deletedAt)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={busyId === item.tx.id}
+                      onClick={() => void handleRestoreFromTrash(item)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-nusa-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-nusa-dark disabled:opacity-50"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Pulihkan
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => saveTrash(trashed.filter((t) => t.tx.id !== item.tx.id))}
+                      className="rounded-xl border border-border px-2.5 py-1.5 text-xs text-muted-foreground hover:text-negative"
+                    >
+                      Hapus Permanen
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )
+        ) : filtered.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-10 text-center text-sm text-muted-foreground">
             Tidak ada transaksi yang cocok dengan filter saat ini.
           </div>
@@ -158,6 +327,7 @@ export function TransactionsView() {
               const acc = accountMap.get(tx.account_id);
               const cat = tx.category_id ? categoryMap.get(tx.category_id) : null;
               const toAcc = tx.transfer ? accountMap.get(tx.transfer.to_account_id) : null;
+              const receipt = receiptMap[tx.id];
               const titleText =
                 tx.title ||
                 (tx.kind === "transfer"
@@ -188,7 +358,19 @@ export function TransactionsView() {
                       )}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-foreground">{titleText}</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate text-sm font-semibold text-foreground">{titleText}</p>
+                        {receipt && (
+                          <button
+                            type="button"
+                            onClick={() => void handleOpenReceipt(receipt.storagePath)}
+                            className="inline-flex items-center gap-1 rounded-full bg-nusa-primary/10 px-2 py-0.5 text-[10px] font-semibold text-brand hover:bg-nusa-primary/20"
+                          >
+                            <Paperclip className="h-3 w-3" />
+                            Struk
+                          </button>
+                        )}
+                      </div>
                       <p className="truncate text-xs text-muted-foreground">
                         {acc?.name ?? "Akun"}
                         {cat ? ` · ${cat.name}` : ""} · {formatDateTimeId(tx.occurred_at)}
@@ -215,7 +397,7 @@ export function TransactionsView() {
                     <button
                       type="button"
                       disabled={busyId === tx.id}
-                      onClick={() => handleDelete(tx.id)}
+                      onClick={() => void handleDelete(tx)}
                       aria-label="Hapus transaksi"
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-negative/10 hover:text-negative disabled:opacity-40"
                     >

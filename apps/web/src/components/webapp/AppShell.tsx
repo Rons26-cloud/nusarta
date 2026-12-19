@@ -24,8 +24,10 @@ import {
   PieChart,
   Plus,
   RefreshCw,
+  Search,
   Settings,
   ShieldCheck,
+  Store,
   Sun,
   Target,
   Wallet,
@@ -38,6 +40,7 @@ import { TransactionsView } from "./TransactionsView";
 import { WealthAssetsView } from "./WealthAssetsView";
 import { CalendarView } from "./CalendarView";
 import { DebtsBillsView } from "./DebtsBillsView";
+import { BusinessSharedView } from "./BusinessSharedView";
 import { CalculatorsView } from "./CalculatorsView";
 import { SmartImportView } from "./SmartImportView";
 import { HubTransferView } from "./HubTransferView";
@@ -49,6 +52,7 @@ import { AddTransactionModal } from "./AddTransactionModal";
 import { AddAccountModal } from "./AddAccountModal";
 import { PinLockOverlay } from "./PinLockOverlay";
 import { NotificationPopover } from "./NotificationPopover";
+import { GlobalSearchModal } from "./GlobalSearchModal";
 import { PwaInstallButton } from "@/components/PwaInstallButton";
 
 const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: typeof Home }> = [
@@ -58,6 +62,7 @@ const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: typeof Home }> = [
   { id: "wealth", label: "Aset & Kekayaan", icon: Gem },
   { id: "calendar", label: "Kalender", icon: Calendar },
   { id: "debts", label: "Hutang & Tagihan", icon: CalendarClock },
+  { id: "business", label: "Usaha & Bersama", icon: Store },
   { id: "calculators", label: "Kalkulator", icon: Calculator },
   { id: "import", label: "Impor & Struk", icon: FileSpreadsheet },
   { id: "hub", label: "Transfer & Hub", icon: ArrowLeftRight },
@@ -75,6 +80,7 @@ const TAB_TITLES: Record<AppTab, string> = {
   wealth: "Aset, Investasi & Kekayaan Bersih",
   calendar: "Kalender Arus Kas Bulanan",
   debts: "Hutang, Piutang & Tagihan Rutin",
+  business: "Mode Usaha UMKM & Dompet Bersama",
   calculators: "Kalkulator Zakat, Dana Darurat & KPR",
   import: "Impor CSV, Struk & Notifikasi Bank",
   hub: "Transfer, Penerima & Koneksi Bank",
@@ -112,7 +118,19 @@ export function AppShell() {
 
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   if (!configured) {
     return (
@@ -288,6 +306,20 @@ export function AppShell() {
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
+                onClick={() => setSearchOpen(true)}
+                aria-label="Pencarian cepat"
+                title="Cari cepat (Ctrl+K)"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 text-xs font-medium text-[#E5F2EB] transition-colors hover:bg-white/20 hover:text-white"
+              >
+                <Search className="h-4 w-4" />
+                <span className="hidden md:inline">Cari</span>
+                <kbd className="hidden rounded bg-black/25 px-1.5 py-0.5 font-mono text-[10px] text-[#B7CBBF] md:inline">
+                  Ctrl+K
+                </kbd>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setHideBalance(!hideBalance)}
                 aria-label={hideBalance ? "Tampilkan semua saldo" : "Sembunyikan semua saldo"}
                 title={hideBalance ? "Tampilkan saldo" : "Sembunyikan saldo (Mode Privasi)"}
@@ -383,6 +415,7 @@ export function AppShell() {
           {activeTab === "wealth" && <WealthAssetsView />}
           {activeTab === "calendar" && <CalendarView />}
           {activeTab === "debts" && <DebtsBillsView />}
+          {activeTab === "business" && <BusinessSharedView />}
           {activeTab === "calculators" && <CalculatorsView />}
           {activeTab === "import" && <SmartImportView />}
           {activeTab === "hub" && <HubTransferView />}
@@ -436,6 +469,7 @@ export function AppShell() {
 
       <AddTransactionModal />
       <AddAccountModal />
+      <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
       {privacyShieldActive && !locked && (
         <div
           aria-hidden="true"

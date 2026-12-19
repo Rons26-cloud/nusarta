@@ -764,19 +764,99 @@ export async function createTransaction(
     note?: string;
     occurredAt?: string;
   },
-): Promise<void> {
-  const { error } = await client.from("transactions").insert({
-    user_id: userId,
-    account_id: input.accountId,
-    category_id: input.categoryId || null,
-    kind: input.kind,
-    source: "manual",
-    amount: input.amount,
-    title: input.title?.trim() || null,
-    note: input.note?.trim() || null,
-    occurred_at: input.occurredAt || new Date().toISOString(),
-  });
+): Promise<string | null> {
+  const { data, error } = await client
+    .from("transactions")
+    .insert({
+      user_id: userId,
+      account_id: input.accountId,
+      category_id: input.categoryId || null,
+      kind: input.kind,
+      source: "manual",
+      amount: input.amount,
+      title: input.title?.trim() || null,
+      note: input.note?.trim() || null,
+      occurred_at: input.occurredAt || new Date().toISOString(),
+    })
+    .select("id")
+    .maybeSingle();
   if (error) throw new Error(error.message);
+  return data?.id ? String(data.id) : null;
+}
+
+export async function uploadTransactionReceipt(
+  client: SupabaseClient,
+  userId: string,
+  transactionId: string,
+  file: File,
+): Promise<void> {
+  const MAX_BYTES = 5 * 1024 * 1024;
+  if (file.size > MAX_BYTES) {
+    throw new Error("Ukuran foto struk maksimal 5 MB.");
+  }
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80) || "struk.jpg";
+  const storagePath = `${userId}/${transactionId}/${Date.now()}-${safeName}`;
+  const { error: uploadErr } = await client.storage
+    .from("receipts")
+    .upload(storagePath, file, {
+      contentType: file.type || "image/jpeg",
+      upsert: false,
+    });
+  if (uploadErr) {
+    throw new Error(uploadErr.message);
+  }
+  const { error: dbErr } = await client.from("transaction_attachments").insert({
+    user_id: userId,
+    transaction_id: transactionId,
+    storage_path: storagePath,
+    file_name: safeName,
+    mime_type: file.type || "image/jpeg",
+    file_size_bytes: file.size,
+  });
+  if (dbErr) throw new Error(dbErr.message);
+}
+
+export async function fetchTransactionReceiptMap(
+  client: SupabaseClient,
+  userId: string,
+): Promise<Record<string, { storagePath: string; fileName: string }>> {
+  try {
+    const { data, error } = await client
+      .from("transaction_attachments")
+      .select("transaction_id, storage_path, file_name")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(200);
+    if (error || !data) return {};
+    const map: Record<string, { storagePath: string; fileName: string }> = {};
+    for (const row of data) {
+      const txId = String(row.transaction_id);
+      if (!map[txId]) {
+        map[txId] = {
+          storagePath: String(row.storage_path),
+          fileName: String(row.file_name ?? "struk"),
+        };
+      }
+    }
+    return map;
+  } catch {
+    return {};
+  }
+}
+
+export async function createReceiptSignedUrl(
+  client: SupabaseClient,
+  storagePath: string,
+): Promise<string | null> {
+  try {
+    const { data, error } = await client.storage
+      .from("receipts")
+      .createSignedUrl(storagePath, 120);
+    if (error || !data?.signedUrl) return null;
+    return data.signedUrl;
+  } catch {
+    return null;
+  }
 }
 
 export async function createInternalTransfer(

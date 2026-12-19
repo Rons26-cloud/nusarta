@@ -174,6 +174,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 'Bahasa Indonesia', null),
             _item(context, Icons.notifications_active_outlined, 'Notifikasi',
                 'Auto-Catat Bank & Notifikasi', '/auto-capture'),
+            _item(
+                context,
+                Icons.calculate_outlined,
+                'Alat Pintar & Integritas',
+                'Kalkulator Zakat, Dana Darurat, KPR & Cek Keamanan',
+                '/wealth-tools'),
           ]),
           SettingsSection(title: 'BANTUAN & INFORMASI', children: [
             _item(context, Icons.school_outlined, 'Panduan NUSARTA',

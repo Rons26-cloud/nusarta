@@ -41,6 +41,7 @@ import '../../features/startup/startup_error_page.dart';
 import '../../features/transactions/transactions_page.dart';
 import '../../features/transfers/transfer_page.dart';
 import '../../features/version/version_page.dart';
+import '../../features/wealth/smart_wealth_hub_page.dart';
 import '../../features/welcome/welcome_page.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/password_recovery_provider.dart';
@@ -196,6 +197,10 @@ final router = GoRouter(
     GoRoute(path: '/privacy', builder: (_, __) => const PrivacyPage()),
     GoRoute(path: '/terms', builder: (_, __) => const TermsPage()),
     GoRoute(path: '/version', builder: (_, __) => const VersionPage()),
+    GoRoute(
+      path: '/wealth-tools',
+      builder: (_, __) => const SmartWealthHubPage(),
+    ),
     GoRoute(
       path: '/settings',
       builder: (_, state) =>

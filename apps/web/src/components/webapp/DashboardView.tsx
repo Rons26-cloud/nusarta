@@ -7,6 +7,7 @@ import {
   ArrowLeftRight,
   ArrowUpRight,
   BarChart3,
+  CheckCircle2,
   Eye,
   EyeOff,
   Landmark,
@@ -35,6 +36,7 @@ export function DashboardView() {
     openPinSetup,
   } = useWorkspace();
   const [pinBannerDismissed, setPinBannerDismissed] = useState(false);
+  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
 
   const activeAccounts = useMemo(
     () => data.accounts.filter((a) => !a.is_archived),
@@ -118,8 +120,88 @@ export function DashboardView() {
   );
   const masked = (val: string) => (hideBalance ? "Rp ••••••••" : val);
 
+  const onboardingSteps = [
+    {
+      id: "acc",
+      label: "Buat akun keuangan pertama (Kas / Bank / E-Wallet)",
+      done: activeAccounts.length > 0,
+      action: openAddAccount,
+      cta: "Buat Akun",
+    },
+    {
+      id: "tx",
+      label: "Catat transaksi pemasukan atau pengeluaran pertama",
+      done: data.transactions.length > 0,
+      action: () => openAddTransaction("expense"),
+      cta: "Catat Transaksi",
+    },
+    {
+      id: "pin",
+      label: "Amankan ruang kerja dengan PIN 6 digit",
+      done: pinConfigured,
+      action: openPinSetup,
+      cta: "Pasang PIN",
+    },
+  ];
+  const onboardingDoneCount = onboardingSteps.filter((s) => s.done).length;
+  const showOnboarding = !onboardingDismissed && onboardingDoneCount < onboardingSteps.length;
+
   return (
     <div className="space-y-6">
+      {showOnboarding && (
+        <section className="rounded-3xl border border-brand/30 bg-card p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold text-brand">
+                Panduan Cepat Pengguna Baru ({onboardingDoneCount}/3 selesai)
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Selesaikan 3 langkah singkat berikut untuk mulai mengelola keuanganmu di NUSARTA.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOnboardingDismissed(true)}
+              className="text-xs font-medium text-muted-foreground hover:text-foreground"
+            >
+              Sembunyikan
+            </button>
+          </div>
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+            {onboardingSteps.map((step) => (
+              <div
+                key={step.id}
+                className={`flex flex-col justify-between gap-2.5 rounded-2xl border p-3.5 text-xs ${
+                  step.done
+                    ? "border-positive/30 bg-positive/5"
+                    : "border-border bg-background"
+                }`}
+              >
+                <div className="flex items-start gap-2">
+                  <CheckCircle2
+                    className={`mt-0.5 h-4 w-4 shrink-0 ${
+                      step.done ? "text-positive" : "text-muted-foreground/40"
+                    }`}
+                  />
+                  <span className={step.done ? "font-semibold text-positive line-through" : "font-medium text-foreground"}>
+                    {step.label}
+                  </span>
+                </div>
+                {!step.done && (
+                  <button
+                    type="button"
+                    onClick={step.action}
+                    className="self-start rounded-xl bg-nusa-primary/10 px-3 py-1.5 text-[11px] font-bold text-brand hover:bg-nusa-primary/20"
+                  >
+                    {step.cta}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {!pinConfigured && !pinBannerDismissed && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-nusa-gold/35 bg-nusa-gold/10 px-4 py-3.5 text-sm">
           <div className="flex min-w-0 items-center gap-3">

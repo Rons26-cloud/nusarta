@@ -1,8 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Loader2, Plus, Sparkles, X } from "lucide-react";
-import { createInternalTransfer, createTransaction, formatIdr } from "@/lib/finance-api";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Loader2, Paperclip, Plus, Sparkles, X } from "lucide-react";
+import {
+  createInternalTransfer,
+  createTransaction,
+  formatIdr,
+  uploadTransactionReceipt,
+} from "@/lib/finance-api";
 import { suggestCategory } from "@/lib/smart-categorizer";
 import { getSupabaseClient } from "@/lib/supabase";
 import { useWorkspace } from "./WorkspaceContext";
@@ -29,6 +34,7 @@ export function AddTransactionModal() {
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -94,7 +100,7 @@ export function AddTransactionModal() {
         const occurredAt = date
           ? new Date(`${date}T${new Date().toTimeString().slice(0, 8)}`).toISOString()
           : new Date().toISOString();
-        await createTransaction(client, user.id, {
+        const createdTxId = await createTransaction(client, user.id, {
           accountId: chosenFrom,
           categoryId: categoryId || null,
           kind,
@@ -103,12 +109,20 @@ export function AddTransactionModal() {
           note: note.trim() || undefined,
           occurredAt,
         });
+        if (receiptFile && createdTxId) {
+          try {
+            await uploadTransactionReceipt(client, user.id, createdTxId, receiptFile);
+          } catch {
+            /* Transaction already saved; receipt upload requires receipts bucket migration */
+          }
+        }
       }
       await refresh();
       setAmount("");
       setTitle("");
       setNote("");
       setCategoryId("");
+      setReceiptFile(null);
       closeTxModal();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal menyimpan transaksi.");
@@ -378,6 +392,38 @@ export function AddTransactionModal() {
                 className={inputClass}
               />
             </div>
+
+            {kind !== "transfer" && (
+              <div>
+                <label
+                  htmlFor="tx-receipt"
+                  className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
+                >
+                  <Paperclip className="h-3.5 w-3.5 text-brand" />
+                  Lampirkan Foto Struk / Bukti QRIS (Opsional · Maks 5 MB)
+                </label>
+                <input
+                  id="tx-receipt"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    if (f && f.size > 5 * 1024 * 1024) {
+                      setError("Ukuran file struk melebihi 5 MB.");
+                      e.target.value = "";
+                      return;
+                    }
+                    setReceiptFile(f);
+                  }}
+                  className="w-full rounded-xl border border-dashed border-border bg-background px-3 py-2 text-xs text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-nusa-primary/10 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-brand"
+                />
+                {receiptFile && (
+                  <p className="mt-1 text-[11px] text-brand">
+                    Terlampir: <strong>{receiptFile.name}</strong> (disimpan di storage privat terenkripsi)
+                  </p>
+                )}
+              </div>
+            )}
 
             {error && (
               <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-xs text-negative">
