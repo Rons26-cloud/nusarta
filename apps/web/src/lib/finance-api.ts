@@ -28,6 +28,7 @@ import {
   getOrCreateWebDeviceId,
   isBiometricEnabled,
 } from "./pin-lock";
+import { isImpossibleTravel } from "./security-guard";
 
 function toNumber(value: unknown): number {
   if (typeof value === "number") return Number.isFinite(value) ? value : 0;
@@ -198,19 +199,34 @@ export async function registerCurrentWebDevice(
     const ctx = await fetchCurrentDeviceContext();
     const nowIso = new Date().toISOString();
 
-    // Detect whether this is a brand-new device on an existing account
+    // Detect whether this is a brand-new device or impossible-travel country jump
     let isNewDeviceAlertNeeded = false;
+    let impossibleTravelFrom: string | null = null;
     if (action === "login") {
       try {
         const { data: existingDevices } = await client
           .from("devices")
-          .select("device_identifier")
-          .eq("user_id", userId);
+          .select("device_identifier, location_country, last_seen_at")
+          .eq("user_id", userId)
+          .order("last_seen_at", { ascending: false });
         if (existingDevices && existingDevices.length > 0) {
           const alreadyKnown = existingDevices.some(
             (row) => row.device_identifier === deviceIdentifier,
           );
           if (!alreadyKnown) isNewDeviceAlertNeeded = true;
+          const latest = existingDevices[0] as {
+            location_country?: string | null;
+            last_seen_at?: string | null;
+          };
+          if (
+            isImpossibleTravel(
+              latest.location_country,
+              latest.last_seen_at,
+              ctx.country,
+            )
+          ) {
+            impossibleTravelFrom = latest.location_country ?? null;
+          }
         }
       } catch {
         /* ignore pre-check errors */
@@ -252,7 +268,27 @@ export async function registerCurrentWebDevice(
         .upsert(basePayload, { onConflict: "user_id,device_identifier" });
     }
 
-    if (isNewDeviceAlertNeeded) {
+    if (impossibleTravelFrom) {
+      try {
+        await client.from("notifications").insert({
+          user_id: userId,
+          type: "security",
+          title: "Peringatan Anomali Lokasi (Impossible Travel)",
+          body: `Login terdeteksi di ${ctx.locationLabel} tak lama setelah aktivitas dari ${impossibleTravelFrom}. Jika bukan Anda, segera buka Keamanan → Cabut Semua Sesi.`,
+          is_read: false,
+        });
+        await client.rpc("log_security_event", {
+          p_event_type: "impossible_travel_alert",
+          p_metadata: {
+            previous_country: impossibleTravelFrom,
+            current_location: ctx.locationLabel,
+            device: ctx.deviceLabel,
+          },
+        });
+      } catch {
+        /* best-effort anomaly notification */
+      }
+    } else if (isNewDeviceAlertNeeded) {
       try {
         await client.from("notifications").insert({
           user_id: userId,
@@ -1020,6 +1056,21 @@ export async function deleteMyAccountWithPassword(
   const { error } = await client.rpc("delete_my_account", { p_confirm: "HAPUS" });
   if (error) throw new Error(error.message);
   await client.auth.signOut();
+}
+
+export async function logDataExportAudit(
+  client: SupabaseClient,
+  format: "csv" | "pdf" | "json_pdp",
+  rowCount: number,
+): Promise<void> {
+  try {
+    await client.rpc("log_security_event", {
+      p_event_type: `data_export_${format}`,
+      p_metadata: { format, rows: rowCount, platform: "web" },
+    });
+  } catch {
+    /* best-effort export audit trail */
+  }
 }
 
 export function exportTransactionsCsv(

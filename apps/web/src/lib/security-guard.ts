@@ -261,3 +261,70 @@ export function clearFailedLoginAttempts(): void {
   store.removeItem(LOGIN_STRIKES_KEY);
   store.removeItem(LOGIN_LOCK_UNTIL_KEY);
 }
+
+// ============================================================================
+// Enterprise Edge Sliding-Window Rate Limiter (bounded memory for Workers)
+// ============================================================================
+const RATE_BUCKETS = new Map<string, { count: number; resetAt: number }>();
+const MAX_RATE_BUCKETS = 2000;
+
+export function checkEdgeRateLimit(
+  key: string,
+  limit: number,
+  windowMs: number,
+  nowMs = Date.now(),
+): { allowed: boolean; remaining: number; retryAfterSeconds: number } {
+  if (RATE_BUCKETS.size > MAX_RATE_BUCKETS) {
+    for (const [k, entry] of RATE_BUCKETS.entries()) {
+      if (entry.resetAt <= nowMs) RATE_BUCKETS.delete(k);
+    }
+    if (RATE_BUCKETS.size > MAX_RATE_BUCKETS) {
+      RATE_BUCKETS.clear();
+    }
+  }
+
+  const current = RATE_BUCKETS.get(key);
+  if (!current || current.resetAt <= nowMs) {
+    RATE_BUCKETS.set(key, { count: 1, resetAt: nowMs + windowMs });
+    return { allowed: true, remaining: Math.max(0, limit - 1), retryAfterSeconds: 0 };
+  }
+
+  current.count += 1;
+  if (current.count > limit) {
+    return {
+      allowed: false,
+      remaining: 0,
+      retryAfterSeconds: Math.max(1, Math.ceil((current.resetAt - nowMs) / 1000)),
+    };
+  }
+
+  return {
+    allowed: true,
+    remaining: Math.max(0, limit - current.count),
+    retryAfterSeconds: 0,
+  };
+}
+
+export function resetEdgeRateLimitForTest(): void {
+  RATE_BUCKETS.clear();
+}
+
+/**
+ * Flags impossible travel if an account signs in from a different country
+ * within less than 2 hours of its previous verified device activity.
+ */
+export function isImpossibleTravel(
+  previousCountry: string | null | undefined,
+  previousSeenIso: string | null | undefined,
+  currentCountry: string | null | undefined,
+  nowMs = Date.now(),
+): boolean {
+  const prev = previousCountry?.trim().toLowerCase();
+  const cur = currentCountry?.trim().toLowerCase();
+  if (!prev || !cur || prev === cur) return false;
+  if (!previousSeenIso) return false;
+  const prevMs = Date.parse(previousSeenIso);
+  if (!Number.isFinite(prevMs)) return false;
+  const diffMs = Math.abs(nowMs - prevMs);
+  return diffMs < 2 * 60 * 60 * 1000;
+}

@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  checkEdgeRateLimit,
   evaluatePasswordSecurity,
   isAllowedWebMethod,
   isBlockedAttackQuery,
   isBlockedProbePath,
   isBlockedScannerUserAgent,
   isBlockedSecurityHeader,
+  isImpossibleTravel,
   isWeakPin,
+  resetEdgeRateLimitForTest,
   sanitizeCsvCell,
   sanitizeRedirectPath,
 } from "../security-guard";
@@ -112,5 +115,36 @@ describe("web cybersecurity hardening guards", () => {
     expect(isWeakPin("121212")).toBe(true);
     expect(isWeakPin("482917")).toBe(false);
     expect(isWeakPin("739205")).toBe(false);
+  });
+
+  it("enforces edge sliding-window rate limits and flags impossible travel anomalies", () => {
+    resetEdgeRateLimitForTest();
+    const t0 = 1_700_000_000_000;
+    expect(checkEdgeRateLimit("auth:1.2.3.4", 2, 60_000, t0)).toEqual({
+      allowed: true,
+      remaining: 1,
+      retryAfterSeconds: 0,
+    });
+    expect(checkEdgeRateLimit("auth:1.2.3.4", 2, 60_000, t0 + 1000)).toEqual({
+      allowed: true,
+      remaining: 0,
+      retryAfterSeconds: 0,
+    });
+    const blocked = checkEdgeRateLimit("auth:1.2.3.4", 2, 60_000, t0 + 2000);
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.retryAfterSeconds).toBeGreaterThan(0);
+    // Resets cleanly after window expires
+    expect(checkEdgeRateLimit("auth:1.2.3.4", 2, 60_000, t0 + 61_000).allowed).toBe(true);
+
+    const nowMs = Date.parse("2026-12-19T12:00:00Z");
+    expect(
+      isImpossibleTravel("Indonesia", "2026-12-19T11:45:00Z", "Singapore", nowMs),
+    ).toBe(true);
+    expect(
+      isImpossibleTravel("Indonesia", "2026-12-19T11:45:00Z", "Indonesia", nowMs),
+    ).toBe(false);
+    expect(
+      isImpossibleTravel("Indonesia", "2026-12-19T08:00:00Z", "Singapore", nowMs),
+    ).toBe(false);
   });
 });

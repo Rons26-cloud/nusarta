@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { Download, Printer } from "lucide-react";
-import { exportTransactionsCsv, formatIdr } from "@/lib/finance-api";
+import { exportTransactionsCsv, formatIdr, logDataExportAudit } from "@/lib/finance-api";
 import { buildPrintableReportHtml } from "@/lib/smart-features";
+import { getSupabaseClient } from "@/lib/supabase";
 import { useWorkspace } from "./WorkspaceContext";
 
 type ReportPeriod = "daily" | "weekly" | "monthly" | "yearly";
@@ -79,9 +80,13 @@ export function ReportsView() {
     a.download = `nusarta-laporan-${period}-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+    const client = getSupabaseClient();
+    if (client) void logDataExportAudit(client, "csv", filtered.length);
   }
 
   function handleExportPdf() {
+    const client = getSupabaseClient();
+    if (client) void logDataExportAudit(client, "pdf", filtered.length);
     const periodLabel = PERIOD_LABELS.find((p) => p.id === period)?.label ?? "Bulan Ini";
     const userName =
       data.profile?.display_name?.trim() ||

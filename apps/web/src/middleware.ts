@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
+  checkEdgeRateLimit,
   isAllowedWebMethod,
   isBlockedAttackQuery,
   isBlockedProbePath,
@@ -76,7 +77,35 @@ export function middleware(request: NextRequest) {
     });
   }
 
+  // 6b. Enterprise Edge Rate-Limiting per client IP (stricter on auth & API routes).
+  const rawIp =
+    request.headers.get("cf-connecting-ip") ??
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    "unknown";
+  const isSensitiveRoute =
+    pathname.startsWith("/api/") ||
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname === "/forgot-password" ||
+    pathname === "/reset-password";
+  const rateLimit = checkEdgeRateLimit(
+    `${isSensitiveRoute ? "auth" : "web"}:${rawIp}`,
+    isSensitiveRoute ? 45 : 180,
+    60_000,
+  );
+  if (!rateLimit.allowed) {
+    return new NextResponse("Too Many Requests", {
+      status: 429,
+      headers: {
+        "Retry-After": String(rateLimit.retryAfterSeconds),
+        "X-RateLimit-Remaining": "0",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+
   const response = NextResponse.next();
+  response.headers.set("X-RateLimit-Remaining", String(rateLimit.remaining));
 
   // 7. Attach per-request forensic trace ID for banking-grade audit correlation.
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {

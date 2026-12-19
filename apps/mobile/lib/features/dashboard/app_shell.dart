@@ -8,6 +8,7 @@ import '../../core/data/supabase_client.dart';
 import '../../core/notifications/bank_notification_auto_sync.dart';
 import '../../core/notifications/bank_notification_parser.dart';
 import '../../core/security/secure_store.dart';
+import '../../core/security/security_integrity_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/updates/update_models.dart';
 import '../../data/repositories/device_repository.dart';
@@ -53,6 +54,7 @@ class _ShellScaffoldState extends ConsumerState<_ShellScaffold>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       DeviceRepository.ensureRegistered();
+      _checkDeviceIntegrity();
       _checkForAppUpdate();
       _initBankNotificationAutoCapture();
     });
@@ -70,6 +72,56 @@ class _ShellScaffoldState extends ConsumerState<_ShellScaffold>
     if (state == AppLifecycleState.resumed) {
       _syncPendingBankNotifications();
     }
+  }
+
+  Future<void> _checkDeviceIntegrity() async {
+    final status = await SecurityIntegrityService.check();
+    if (!mounted || status == null || !status.hasRisk) return;
+    final reason = status.isDebuggerAttached
+        ? 'Debugger aktif terdeteksi pada perangkat ini.'
+        : 'Perangkat terdeteksi dalam kondisi Root / dimodifikasi (Magisk/su).';
+    if (SupabaseConfig.isInitialized) {
+      try {
+        await SupabaseConfig.client.rpc('log_security_event', params: {
+          'p_event_type':
+              status.isDebuggerAttached ? 'debugger_detected' : 'root_detected',
+          'p_metadata': {
+            'is_rooted': status.isRooted,
+            'is_debugger': status.isDebuggerAttached,
+            'installer': status.installerPackage,
+          },
+        });
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.gpp_maybe_rounded, color: Colors.orange),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Peringatan Keamanan Perangkat',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          '$reason\n\nDemi keamanan data keuanganmu, pastikan kamu tidak '
+          'menginstal aplikasi mencurigakan, aktifkan PIN 6 digit, dan '
+          'gunakan NUSARTA versi resmi Google Play Store.',
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Saya Mengerti'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _initBankNotificationAutoCapture() async {

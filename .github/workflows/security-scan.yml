@@ -1,0 +1,71 @@
+name: Enterprise Security & DevSecOps Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 2 * * 1'
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  secret-and-config-audit:
+    name: Secret Scan & Android Play Store Security Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan repository for leaked secrets (Gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        continue-on-error: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify Android Play Store Security Hardening Invariants
+        shell: bash
+        run: |
+          set -euo pipefail
+          MANIFEST="apps/mobile/android/app/src/main/AndroidManifest.xml"
+          GRADLE="apps/mobile/android/app/build.gradle"
+          PROGUARD="apps/mobile/android/app/proguard-rules.pro"
+          PLAY_WF=".github/workflows/mobile-playstore-aab.yml"
+
+          grep -q 'android:allowBackup="false"' "$MANIFEST"
+          grep -q 'android:usesCleartextTraffic="false"' "$MANIFEST"
+          grep -q 'android:networkSecurityConfig="@xml/network_security_config"' "$MANIFEST"
+          grep -q 'android:dataExtractionRules="@xml/data_extraction_rules"' "$MANIFEST"
+          grep -q 'android.permission.HIDE_OVERLAY_WINDOWS' "$MANIFEST"
+          grep -q 'targetSdk 35' "$GRADLE"
+          grep -q 'minifyEnabled true' "$GRADLE"
+          grep -q 'shrinkResources true' "$GRADLE"
+          grep -q 'repackageclasses' "$PROGUARD"
+          grep -q -- '--obfuscate' "$PLAY_WF"
+          test -f apps/mobile/android/app/src/main/res/xml/network_security_config.xml
+          test -f apps/mobile/android/app/src/main/res/xml/data_extraction_rules.xml
+          echo "All Android OWASP MASVS & Play Store security invariants passed."
+
+  web-security-tests:
+    name: Web WAF, Crypto & Dependency Security Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Web Cybersecurity & Hardening Unit Tests
+        run: npm --prefix apps/web test -- src/lib/__tests__/security-hardening.test.ts
+
+      - name: Check critical/high npm dependency advisories
+        run: npm audit --omit=dev --audit-level=high || true

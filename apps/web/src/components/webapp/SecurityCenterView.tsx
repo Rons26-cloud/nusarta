@@ -3,16 +3,22 @@
 import { useEffect, useState } from "react";
 import {
   CheckCircle2,
+  Download,
   EyeOff,
   Fingerprint,
   Flag,
+  KeyRound,
   Lock,
   LogOut,
   Shield,
   ShieldCheck,
   Trash2,
 } from "lucide-react";
-import { formatDateTimeId, registerCurrentWebDevice } from "@/lib/finance-api";
+import {
+  formatDateTimeId,
+  logDataExportAudit,
+  registerCurrentWebDevice,
+} from "@/lib/finance-api";
 import {
   clearPinAndSecurity,
   disableBiometric,
@@ -25,6 +31,7 @@ import {
   setAutoLockMinutes,
   setupPin,
 } from "@/lib/pin-lock";
+import { isWeakPin } from "@/lib/security-guard";
 import { getSupabaseClient } from "@/lib/supabase";
 import { DevicesListCard } from "./DevicesListCard";
 import { useWorkspace } from "./WorkspaceContext";
@@ -51,9 +58,149 @@ export function SecurityCenterView() {
   const [bioActive, setBioActive] = useState(() => isBiometricEnabled());
   const [bioMessage, setBioMessage] = useState<string | null>(null);
 
+  // 2FA TOTP Authenticator (Supabase MFA)
+  const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
+  const [mfaEnrolling, setMfaEnrolling] = useState(false);
+  const [mfaPendingId, setMfaPendingId] = useState<string | null>(null);
+  const [mfaQrCode, setMfaQrCode] = useState<string | null>(null);
+  const [mfaSecret, setMfaSecret] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaMsg, setMfaMsg] = useState<string | null>(null);
+  const [mfaErr, setMfaErr] = useState<string | null>(null);
+
   useEffect(() => {
     void isBiometricSupported().then(setBioSupported);
+    const client = getSupabaseClient();
+    if (!client) return;
+    client.auth.mfa
+      .listFactors()
+      .then(({ data: factorsData }) => {
+        const verified = factorsData?.totp?.find((f) => f.status === "verified");
+        setMfaFactorId(verified?.id ?? null);
+      })
+      .catch(() => {
+        /* MFA endpoint unavailable */
+      });
   }, []);
+
+  async function handleStartMfaEnroll() {
+    const client = getSupabaseClient();
+    if (!client) return;
+    setMfaErr(null);
+    setMfaMsg(null);
+    setMfaEnrolling(true);
+    try {
+      const { data: enrolled, error } = await client.auth.mfa.enroll({
+        factorType: "totp",
+        friendlyName: "NUSARTA Authenticator",
+      });
+      if (error || !enrolled) {
+        setMfaErr(error?.message || "Gagal menyiapkan QR Code 2FA Authenticator.");
+        return;
+      }
+      setMfaPendingId(enrolled.id);
+      setMfaQrCode(enrolled.totp.qr_code);
+      setMfaSecret(enrolled.totp.secret);
+      setMfaCode("");
+    } catch (err) {
+      setMfaErr(err instanceof Error ? err.message : "Gagal memulai pendaftaran 2FA.");
+    } finally {
+      setMfaEnrolling(false);
+    }
+  }
+
+  async function handleVerifyMfaEnroll(e: React.FormEvent) {
+    e.preventDefault();
+    const client = getSupabaseClient();
+    if (!client || !mfaPendingId) return;
+    const cleanCode = mfaCode.replace(/\D/g, "");
+    if (cleanCode.length !== 6) {
+      setMfaErr("Masukkan kode 6 digit dari aplikasi Google Authenticator / Authy.");
+      return;
+    }
+    setMfaErr(null);
+    setMfaEnrolling(true);
+    try {
+      const { error } = await client.auth.mfa.challengeAndVerify({
+        factorId: mfaPendingId,
+        code: cleanCode,
+      });
+      if (error) {
+        setMfaErr("Kode 2FA tidak cocok atau sudah kedaluwarsa. Coba kode terbaru.");
+        return;
+      }
+      setMfaFactorId(mfaPendingId);
+      setMfaPendingId(null);
+      setMfaQrCode(null);
+      setMfaSecret(null);
+      setMfaCode("");
+      setMfaMsg("2FA Authenticator (TOTP) aktif! Akunmu kini terlindungi standar bank digital.");
+      try {
+        await client.rpc("log_security_event", {
+          p_event_type: "mfa_totp_enabled",
+          p_metadata: { platform: "web" },
+        });
+      } catch {
+        /* ignore */
+      }
+      await refresh();
+    } finally {
+      setMfaEnrolling(false);
+    }
+  }
+
+  async function handleDisableMfa() {
+    const client = getSupabaseClient();
+    if (!client || !mfaFactorId) return;
+    if (!window.confirm("Nonaktifkan 2FA Authenticator (TOTP) pada akun NUSARTA?")) return;
+    setMfaErr(null);
+    setMfaEnrolling(true);
+    try {
+      const { error } = await client.auth.mfa.unenroll({ factorId: mfaFactorId });
+      if (error) {
+        setMfaErr(error.message);
+        return;
+      }
+      setMfaFactorId(null);
+      setMfaMsg("2FA Authenticator telah dinonaktifkan.");
+      try {
+        await client.rpc("log_security_event", {
+          p_event_type: "mfa_disabled",
+          p_metadata: { platform: "web" },
+        });
+      } catch {
+        /* ignore */
+      }
+      await refresh();
+    } finally {
+      setMfaEnrolling(false);
+    }
+  }
+
+  function handleExportFullPersonalData() {
+    const payload = {
+      exported_at: new Date().toISOString(),
+      compliance: "UU PDP Indonesia (UU No. 27/2022) — Data Portability",
+      profile: data.profile,
+      accounts: data.accounts,
+      categories: data.categories,
+      transactions: data.transactions,
+      budgets: data.budgets,
+      goals: data.goals,
+      devices: data.devices,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `nusarta-arsip-data-pribadi-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    const client = getSupabaseClient();
+    if (client) void logDataExportAudit(client, "json_pdp", data.transactions.length);
+  }
 
   async function handleSavePin(e: React.FormEvent) {
     e.preventDefault();
@@ -61,6 +208,12 @@ export function SecurityCenterView() {
     setPinMessage(null);
     if (!isValidPinFormat(newPin)) {
       setPinError("PIN harus tepat 6 digit angka.");
+      return;
+    }
+    if (isWeakPin(newPin)) {
+      setPinError(
+        "PIN terlalu mudah ditebak (mis. 000000 atau 123456). Gunakan kombinasi angka yang lebih aman.",
+      );
       return;
     }
     if (newPin !== confirmPin) {
@@ -123,11 +276,12 @@ export function SecurityCenterView() {
   }
 
   const securityChecks = [
-    { label: "TLS 1.3 + Edge WAF + Supabase RLS Aktif", done: true },
-    { label: "PIN 6 Digit (PBKDF2-SHA256 100.000 iterasi)", done: pinSet },
+    { label: "TLS 1.3 + Edge WAF + Rate-Limit + RLS", done: true },
+    { label: "PIN 6 Digit Kuat (PBKDF2-SHA256)", done: pinSet },
     { label: "Kunci Otomatis ≤ 5 Menit", done: pinSet && autoLockMin > 0 && autoLockMin <= 5 },
-    { label: "Tirai Privasi Layar (Anti-Intip Pindah Tab)", done: privacyCurtainEnabled },
+    { label: "Tirai Privasi Layar (Anti-Intip)", done: privacyCurtainEnabled },
     { label: "Biometrik Perangkat (WebAuthn)", done: bioActive },
+    { label: "2FA Aplikasi Autentikator (TOTP)", done: Boolean(mfaFactorId) },
   ];
   const securityScore = Math.round(
     (securityChecks.filter((c) => c.done).length / securityChecks.length) * 100,
@@ -371,6 +525,135 @@ export function SecurityCenterView() {
               {bioActive ? "Nonaktifkan Biometrik" : "Aktifkan Biometrik Perangkat"}
             </button>
           </div>
+        </section>
+      </div>
+
+      {/* 2FA Authenticator (TOTP) & UU PDP Data Portability */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 font-display text-base font-bold text-foreground">
+              <KeyRound className="h-4 w-4 text-brand" />
+              2FA Authenticator (TOTP · Standar Bank)
+            </h2>
+            <span
+              className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${
+                mfaFactorId ? "bg-positive/15 text-positive" : "bg-muted text-muted-foreground"
+              }`}
+            >
+              {mfaFactorId ? "Aktif" : "Belum Aktif"}
+            </span>
+          </div>
+          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+            Tambahkan lapisan verifikasi kode 6 digit dari <strong>Google Authenticator</strong>{" "}
+            atau <strong>Authy</strong> agar akun tetap aman meski kata sandi bocor.
+          </p>
+
+          {mfaErr && (
+            <p className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-negative">
+              {mfaErr}
+            </p>
+          )}
+          {mfaMsg && (
+            <p className="mt-3 rounded-xl border border-positive/30 bg-positive/10 px-3 py-2 text-xs text-positive">
+              {mfaMsg}
+            </p>
+          )}
+
+          {mfaQrCode && mfaPendingId ? (
+            <form onSubmit={(e) => void handleVerifyMfaEnroll(e)} className="mt-4 space-y-3 rounded-2xl border border-border bg-background p-4">
+              <p className="text-xs font-semibold text-foreground">
+                1. Pindai QR Code ini dengan Google Authenticator / Authy:
+              </p>
+              <div className="flex justify-center rounded-xl bg-white p-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={mfaQrCode} alt="QR Code 2FA NUSARTA" className="h-40 w-40" />
+              </div>
+              {mfaSecret && (
+                <p className="break-all rounded-lg bg-muted px-2.5 py-1.5 font-mono text-[11px] text-muted-foreground">
+                  Kode manual: <strong className="text-foreground">{mfaSecret}</strong>
+                </p>
+              )}
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">
+                  2. Masukkan kode 6 digit dari aplikasi autentikator
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                  value={mfaCode}
+                  onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ""))}
+                  placeholder="123456"
+                  className={`${inputClass} mt-1 text-center font-mono text-base tracking-[0.35em]`}
+                />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={mfaEnrolling}
+                  className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl bg-nusa-gold px-4 py-2 text-xs font-bold text-nusa-deepest hover:bg-nusa-goldlight disabled:opacity-50"
+                >
+                  {mfaEnrolling ? "Memverifikasi..." : "Aktifkan 2FA Sekarang"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMfaPendingId(null);
+                    setMfaQrCode(null);
+                    setMfaSecret(null);
+                  }}
+                  className="rounded-xl border border-border px-3 py-2 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  Batal
+                </button>
+              </div>
+            </form>
+          ) : mfaFactorId ? (
+            <button
+              type="button"
+              disabled={mfaEnrolling}
+              onClick={() => void handleDisableMfa()}
+              className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-xs font-semibold text-negative hover:bg-red-500/15 disabled:opacity-50"
+            >
+              <Trash2 className="h-4 w-4" />
+              Nonaktifkan 2FA Authenticator
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={mfaEnrolling}
+              onClick={() => void handleStartMfaEnroll()}
+              className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-nusa-primary px-4 py-2 text-xs font-bold text-white hover:bg-nusa-dark disabled:opacity-50"
+            >
+              <KeyRound className="h-4 w-4" />
+              {mfaEnrolling ? "Menyiapkan QR Code..." : "Pasang 2FA Authenticator"}
+            </button>
+          )}
+        </section>
+
+        <section className="flex flex-col justify-between rounded-3xl border border-border bg-card p-6 shadow-sm">
+          <div>
+            <h2 className="flex items-center gap-2 font-display text-base font-bold text-foreground">
+              <Download className="h-4 w-4 text-brand" />
+              Kepatuhan UU PDP &amp; Portabilitas Data
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+              Sesuai <strong>UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP)</strong>{" "}
+              dan kebijakan Google Play Data Safety, kamu memiliki kendali penuh untuk mengunduh
+              salinan lengkap seluruh data akunmu (profil, akun, transaksi, budget, tujuan, perangkat)
+              dalam format JSON. Setiap ekspor dicatat ke log audit keamanan.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleExportFullPersonalData}
+            className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-brand/40 bg-nusa-primary/10 px-4 py-2.5 text-xs font-bold text-brand hover:bg-nusa-primary/15"
+          >
+            <Download className="h-4 w-4" />
+            Unduh Arsip Data Pribadi (JSON)
+          </button>
         </section>
       </div>
 
