@@ -8,9 +8,9 @@
 
 const BLOCKED_PATH_PATTERNS: RegExp[] = [
   /(?:^|\/)\.(?:env|git|svn|hg|aws|ssh|docker|htaccess|htpasswd|ds_store)(?:\/|$|\.)/i,
-  /(?:^|\/)(?:wp-admin|wp-login|wp-content|wp-includes|xmlrpc\.php|phpmyadmin|pma|adminer|cgi-bin|actuator|server-status|_profiler|telescope|graphql|jenkins|vendor|id_rsa|docker-compose|package\.json)(?:\/|$)/i,
+  /(?:^|\/)(?:wp-admin|wp-login|wp-config|wp-content|wp-includes|xmlrpc\.php|phpmyadmin|pma|adminer|cgi-bin|actuator|server-status|server-info|phpinfo|_profiler|telescope|graphql|jenkins|vendor|id_rsa|docker-compose|package\.json|composer\.json|web\.config)(?:\/|$)/i,
   /\.(?:php|asp|aspx|jsp|cgi|sql|bak|old|orig|swp|ini|conf|log|pem|key|crt|p12|jks|keystore|zip|tar|gz)$/i,
-  /(?:\.\.|%2e%2e|%252e%252e|\\)/i,
+  /(?:\.\.|%2e%2e|%252e%252e|%c0%af|%e0%80%af|%00|\\)/i,
 ];
 
 const ALLOWED_WEB_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -30,6 +30,13 @@ export function isBlockedSecurityHeader(getHeader: (name: string) => string | nu
   if (getHeader("next-action")) return true;
   // Defense-in-depth against CVE-2025-29927 middleware subrequest spoofing.
   if (getHeader("x-middleware-subrequest")) return true;
+  // Block IIS/Nginx URL-override header smuggling attempts.
+  if (getHeader("x-original-url") || getHeader("x-rewrite-url")) return true;
+  // Block Host Header Injection / CRLF smuggling via spoofed X-Forwarded-Host or Host.
+  const fwdHost = getHeader("x-forwarded-host");
+  if (fwdHost && (/[\r\n\s@\/\\]/.test(fwdHost) || /^https?:/i.test(fwdHost))) return true;
+  const host = getHeader("host");
+  if (host && /[\r\n\s@\/\\]/.test(host)) return true;
   return false;
 }
 
@@ -40,10 +47,12 @@ const ATTACK_QUERY_PATTERNS: RegExp[] = [
   // Log4Shell/JNDI, SSTI, NoSQL injection, XXE, and Cloud Metadata SSRF
   /(?:\$\{\s*jndi:|<!\s*entity|<!\s*doctype|\{\{[^}]{1,40}\}\}|\$(?:ne|gt|gte|lt|lte|where|regex)\b)/i,
   /(?:169\.254\.169\.254|metadata\.google\.internal|file:\/\/|gopher:\/\/|dict:\/\/)/i,
+  // Prototype pollution, CRLF header injection, null-byte, and JS eval probes
+  /(?:__proto__|constructor\s*(?:\[|\.)\s*prototype|prototype\s*\[|[\r\n]|\u0000|\beval\s*\(|\bFunction\s*\()/i,
 ];
 
 const OFFENSIVE_SCANNER_UA =
-  /\b(sqlmap|nikto|acunetix|nessus|masscan|zgrab|gobuster|dirbuster|wfuzz|hydra|nuclei|wpscan|havij|arachni|netsparker|appscan|feroxbuster|ffuf|burpsuite|owasp\s*zap)\b/i;
+  /\b(sqlmap|nikto|acunetix|nessus|masscan|zgrab|gobuster|dirbuster|dirsearch|wfuzz|hydra|nuclei|wpscan|havij|arachni|netsparker|appscan|feroxbuster|ffuf|burpsuite|owasp\s*zap|zaproxy|w3af|metasploit|commix|dalfox|xsstrike|arjun|nmap)\b/i;
 
 const WEAK_PINS = new Set([
   "000000",
@@ -327,4 +336,83 @@ export function isImpossibleTravel(
   if (!Number.isFinite(prevMs)) return false;
   const diffMs = Math.abs(nowMs - prevMs);
   return diffMs < 2 * 60 * 60 * 1000;
+}
+
+// ============================================================================
+// Binary Magic-Byte Receipt Upload Validator (Anti SVG/HTML/Polyglot Upload)
+// ============================================================================
+export interface VerifiedReceiptType {
+  ok: boolean;
+  mimeType: string;
+  extension: string;
+  reason?: string;
+}
+
+export function validateReceiptMagicBytes(bytes: Uint8Array): VerifiedReceiptType {
+  if (!bytes || bytes.length < 4) {
+    return { ok: false, mimeType: "", extension: "", reason: "File terlalu kecil atau rusak." };
+  }
+  // JPEG: FF D8 FF
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return { ok: true, mimeType: "image/jpeg", extension: "jpg" };
+  }
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return { ok: true, mimeType: "image/png", extension: "png" };
+  }
+  // WebP: RIFF....WEBP
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return { ok: true, mimeType: "image/webp", extension: "webp" };
+  }
+  // PDF: %PDF-
+  if (
+    bytes.length >= 5 &&
+    bytes[0] === 0x25 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x44 &&
+    bytes[3] === 0x46 &&
+    bytes[4] === 0x2d
+  ) {
+    return { ok: true, mimeType: "application/pdf", extension: "pdf" };
+  }
+  return {
+    ok: false,
+    mimeType: "",
+    extension: "",
+    reason: "Format file tidak diizinkan. Hanya gambar JPG, PNG, WebP, atau PDF asli yang diperbolehkan.",
+  };
+}
+
+export async function validateReceiptFile(file: File): Promise<VerifiedReceiptType> {
+  const MAX_BYTES = 5 * 1024 * 1024;
+  if (file.size <= 0 || file.size > MAX_BYTES) {
+    return {
+      ok: false,
+      mimeType: "",
+      extension: "",
+      reason: "Ukuran foto struk maksimal 5 MB.",
+    };
+  }
+  const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  return validateReceiptMagicBytes(head);
 }

@@ -10,6 +10,7 @@ import {
   isRtlLanguage,
   setActiveGlobalLocale,
 } from "../global-locale";
+import { translateUiText } from "../i18n-translator";
 
 describe("worldwide currencies, countries, and languages", () => {
   it("provides 150+ official ISO-4217 world currencies and 190+ ISO-3166 countries with flags", () => {
@@ -54,5 +55,25 @@ describe("worldwide currencies, countries, and languages", () => {
     // Reset back to IDR default
     setActiveGlobalLocale({ language: "id", country: "ID", currency: "IDR" });
     expect(formatGlobalMoney(50000)).toContain("50.000");
+  });
+
+  it("translates full-app UI phrases and dynamic templates cleanly across all 17 languages", () => {
+    expect(translateUiText("Transaksi Terbaru", "en")).toBe("Recent Transactions");
+    expect(translateUiText("Transaksi Terbaru", "ar")).toBe("أحدث المعاملات");
+    expect(translateUiText("Transaksi Terbaru", "ja")).toBe("最近の取引");
+    expect(translateUiText("Transaksi Terbaru", "zh")).toBe("最近交易");
+    expect(translateUiText("Transaksi Terbaru", "ko")).toBe("최근 거래");
+    expect(translateUiText("Transaksi Terbaru", "id")).toBe("Transaksi Terbaru");
+
+    expect(translateUiText("Saldo Awal (USD)", "en", "USD")).toBe("Opening Balance (USD)");
+    expect(translateUiText("Saldo Awal (SAR)", "ar", "SAR")).toBe("الرصيد الافتتاحي (SAR)");
+    expect(translateUiText("Panduan Cepat Pengguna Baru (2/3 selesai)", "en")).toBe(
+      "Quick Start Guide (2/3 done)",
+    );
+    expect(translateUiText("Nominal (Rp)", "id", "EUR")).toBe("Nominal (EUR)");
+
+    // Emails & numbers stay untouched
+    expect(translateUiText("user@example.com", "en")).toBe("user@example.com");
+    expect(translateUiText("125.000", "ja")).toBe("125.000");
   });
 });

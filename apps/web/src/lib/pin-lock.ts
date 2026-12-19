@@ -1,6 +1,7 @@
 const KEY_PREFIX = "nusarta.security.v1.";
 const PIN_HASH_KEY = `${KEY_PREFIX}pin_hash`;
 const PIN_SALT_KEY = `${KEY_PREFIX}pin_salt`;
+const PIN_ITER_KEY = `${KEY_PREFIX}pin_iterations`;
 const PIN_FAILS_KEY = `${KEY_PREFIX}pin_fails`;
 const PIN_STRIKES_KEY = `${KEY_PREFIX}pin_strikes`;
 const PIN_LOCK_UNTIL_KEY = `${KEY_PREFIX}pin_lock_until`;
@@ -12,7 +13,8 @@ const DEVICE_ID_KEY = "nusarta.device_id";
 
 const MAX_ATTEMPTS = 5;
 const LOCKOUT_LADDER_MS = [60_000, 180_000, 600_000, 1_800_000];
-const PBKDF2_ITERATIONS = 100_000;
+const LEGACY_PBKDF2_ITERATIONS = 100_000;
+const PBKDF2_ITERATIONS = 210_000;
 
 function safeStorage(): Storage | null {
   try {
@@ -52,7 +54,11 @@ export function isValidPinFormat(pin: string): boolean {
   return /^\d{6}$/.test(pin);
 }
 
-export async function hashPin(pin: string, saltB64: string): Promise<string> {
+export async function hashPin(
+  pin: string,
+  saltB64: string,
+  iterations = PBKDF2_ITERATIONS,
+): Promise<string> {
   const enc = new TextEncoder();
   const keyMaterial = await crypto.subtle.importKey(
     "raw",
@@ -66,7 +72,7 @@ export async function hashPin(pin: string, saltB64: string): Promise<string> {
     {
       name: "PBKDF2",
       salt: saltBytes as BufferSource,
-      iterations: PBKDF2_ITERATIONS,
+      iterations,
       hash: "SHA-256",
     },
     keyMaterial,
@@ -90,9 +96,10 @@ export async function setupPin(pin: string): Promise<void> {
   const salt = new Uint8Array(16);
   crypto.getRandomValues(salt);
   const saltB64 = bytesToBase64(salt);
-  const hashB64 = await hashPin(pin, saltB64);
+  const hashB64 = await hashPin(pin, saltB64, PBKDF2_ITERATIONS);
   store.setItem(PIN_SALT_KEY, saltB64);
   store.setItem(PIN_HASH_KEY, hashB64);
+  store.setItem(PIN_ITER_KEY, String(PBKDF2_ITERATIONS));
   store.removeItem(PIN_FAILS_KEY);
   store.removeItem(PIN_STRIKES_KEY);
   store.removeItem(PIN_LOCK_UNTIL_KEY);
@@ -104,6 +111,7 @@ export function clearPinAndSecurity(): void {
   if (!store) return;
   store.removeItem(PIN_HASH_KEY);
   store.removeItem(PIN_SALT_KEY);
+  store.removeItem(PIN_ITER_KEY);
   store.removeItem(PIN_FAILS_KEY);
   store.removeItem(PIN_STRIKES_KEY);
   store.removeItem(PIN_LOCK_UNTIL_KEY);
@@ -154,7 +162,12 @@ export async function verifyPin(
     };
   }
 
-  const candidate = await hashPin(pin, salt);
+  const storedIter = Number(store.getItem(PIN_ITER_KEY) ?? String(LEGACY_PBKDF2_ITERATIONS));
+  const iterations =
+    Number.isFinite(storedIter) && storedIter >= LEGACY_PBKDF2_ITERATIONS
+      ? storedIter
+      : LEGACY_PBKDF2_ITERATIONS;
+  const candidate = await hashPin(pin, salt, iterations);
   if (constantTimeEqual(candidate, expected)) {
     store.removeItem(PIN_FAILS_KEY);
     store.removeItem(PIN_STRIKES_KEY);

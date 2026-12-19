@@ -17,6 +17,7 @@ import '../../features/dashboard/dashboard_page.dart';
 import '../../features/profile/profile_page.dart';
 import '../../features/reports/reports_page.dart';
 import '../../features/transactions/transactions_page.dart';
+import '../../providers/locale_provider.dart';
 import '../../providers/update_provider.dart';
 
 class AppShell extends StatelessWidget {
@@ -327,6 +328,8 @@ class _ShellScaffoldState extends ConsumerState<_ShellScaffold>
 
   @override
   Widget build(BuildContext context) {
+    final localePrefs = ref.watch(localePrefsProvider);
+    final t = AppStrings.of(localePrefs.languageCode);
     final systemUi = SystemUiOverlayStyle(
       statusBarColor: AppColors.deepEmerald,
       systemNavigationBarColor: Theme.of(context).colorScheme.surface,
@@ -364,31 +367,31 @@ class _ShellScaffoldState extends ConsumerState<_ShellScaffold>
             backgroundColor: Theme.of(context).colorScheme.surface,
             overlayColor: WidgetStateProperty.all(Colors.transparent),
             animationDuration: const Duration(milliseconds: 180),
-            destinations: const [
+            destinations: [
               NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded),
-                label: 'Beranda',
+                icon: const Icon(Icons.home_outlined),
+                selectedIcon: const Icon(Icons.home_rounded),
+                label: t.navHome,
               ),
               NavigationDestination(
-                icon: Icon(Icons.swap_vert_rounded),
-                selectedIcon: Icon(Icons.swap_vert_rounded),
-                label: 'Transaksi',
+                icon: const Icon(Icons.swap_vert_rounded),
+                selectedIcon: const Icon(Icons.swap_vert_rounded),
+                label: t.navTransactions,
               ),
               NavigationDestination(
-                icon: Icon(Icons.account_balance_wallet_outlined),
-                selectedIcon: Icon(Icons.account_balance_wallet_rounded),
-                label: 'Akun',
+                icon: const Icon(Icons.account_balance_wallet_outlined),
+                selectedIcon: const Icon(Icons.account_balance_wallet_rounded),
+                label: t.navAccounts,
               ),
               NavigationDestination(
-                icon: Icon(Icons.pie_chart_outline_rounded),
-                selectedIcon: Icon(Icons.pie_chart_rounded),
-                label: 'Laporan',
+                icon: const Icon(Icons.pie_chart_outline_rounded),
+                selectedIcon: const Icon(Icons.pie_chart_rounded),
+                label: t.navReports,
               ),
               NavigationDestination(
-                icon: Icon(Icons.person_outline_rounded),
-                selectedIcon: Icon(Icons.person_rounded),
-                label: 'Lainnya',
+                icon: const Icon(Icons.person_outline_rounded),
+                selectedIcon: const Icon(Icons.person_rounded),
+                label: t.navMore,
               ),
             ],
           ),

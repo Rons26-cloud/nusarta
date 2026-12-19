@@ -93,6 +93,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final devices = ref.watch(devicesProvider);
     final themeMode = ref.watch(themeModeProvider);
     final localePrefs = ref.watch(localePrefsProvider);
+    final t = AppStrings.of(localePrefs.languageCode);
     final activeCountry = findWorldCountry(localePrefs.countryCode);
     final activeCurrency = findWorldCurrency(localePrefs.currencyCode);
     final activeLanguage = findWorldLanguage(localePrefs.languageCode);
@@ -100,7 +101,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
     return Scaffold(
       backgroundColor: AppColors.backgroundOff,
-      appBar: AppBar(title: const Text('Profil & Pengaturan')),
+      appBar: AppBar(title: Text(t.profileTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
@@ -112,10 +113,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             onEdit: () => _editProfile(context),
             onPhotoTap: () => _openAvatarSheet(name, avatarUrl),
           ),
-          SettingsSection(title: 'AKUN', children: [
-            _item(context, Icons.settings_outlined, 'Pengaturan',
+          SettingsSection(title: t.sectionAccount, children: [
+            _item(context, Icons.settings_outlined, t.settings,
                 'Keamanan, preferensi, privasi, dan bantuan', '/settings'),
-            _item(context, Icons.person_outline, 'Informasi Pribadi',
+            _item(context, Icons.person_outline, t.personalInfo,
                 'Kelola nama dan identitas akun', null,
                 onTap: () => _editProfile(context)),
             _item(context, Icons.mail_outline, 'Email',
@@ -127,56 +128,56 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             _item(
                 context,
                 Icons.account_balance_wallet_outlined,
-                'Akun Keuangan',
+                t.financialAccounts,
                 'Kelola akun bank, e-wallet, dan tunai',
                 '/accounts'),
-            _item(context, Icons.flag_outlined, 'Tujuan Keuangan',
+            _item(context, Icons.flag_outlined, t.financialGoals,
                 'Pantau target finansialmu', '/goals'),
           ]),
-          SettingsSection(title: 'KEAMANAN', children: [
-            _item(context, Icons.shield_outlined, 'Pusat Keamanan',
+          SettingsSection(title: t.sectionSecurity, children: [
+            _item(context, Icons.shield_outlined, t.securityCenter,
                 'PIN, Biometrik, Auto-lock & Aktivitas', '/security'),
             _statusItem(
                 context,
                 Icons.password_outlined,
                 'PIN NUSARTA',
                 PinService.isSet,
-                'Aktif',
-                'Belum diatur',
+                t.active,
+                t.inactive,
                 '/settings?section=pin'),
             SwitchListTile(
               secondary: const Icon(
                 Icons.face_retouching_natural_rounded,
                 color: AppColors.primary,
               ),
-              title: const Text('Biometrik (Wajah & Sidik Jari)'),
-              subtitle: Text(_biometricEnabled ? 'Aktif' : 'Nonaktif'),
+              title: Text(t.biometric),
+              subtitle: Text(_biometricEnabled ? t.active : t.inactive),
               value: _biometricEnabled,
               onChanged: _biometricBusy ? null : _toggleBiometric,
             ),
-            _item(context, Icons.lock_clock_outlined, 'Kunci Otomatis',
+            _item(context, Icons.lock_clock_outlined, t.autoLock,
                 'Atur durasi penguncian', '/settings?section=auto-lock'),
-            _item(context, Icons.lock_reset_rounded, 'Lupa / Reset PIN',
+            _item(context, Icons.lock_reset_rounded, t.forgotPin,
                 'Reset PIN lewat verifikasi email', '/settings?section=pin'),
             _item(
                 context,
                 Icons.devices_outlined,
-                'Perangkat',
+                t.devices,
                 devices.when(
-                    data: (v) => '${v.length} perangkat',
-                    loading: () => 'Memuat…',
-                    error: (_, __) => 'Tidak tersedia'),
+                    data: (v) => '${v.length} ${t.devices.toLowerCase()}',
+                    loading: () => '…',
+                    error: (_, __) => '-'),
                 '/devices'),
-            _item(context, Icons.history_outlined, 'Aktivitas Keamanan',
+            _item(context, Icons.history_outlined, t.securityActivity,
                 'Riwayat login dan keamanan', '/security'),
           ]),
-          SettingsSection(title: 'PREFERENSI', children: [
-            _item(context, Icons.brightness_6_outlined, 'Tema',
-                _themeLabel(themeMode), '/settings?section=theme'),
+          SettingsSection(title: t.sectionPreferences, children: [
+            _item(context, Icons.brightness_6_outlined, t.theme,
+                _themeLabel(themeMode, t), '/settings?section=theme'),
             _item(
               context,
               Icons.public_outlined,
-              'Negara',
+              t.country,
               '${activeCountry.flag} ${activeCountry.name} (${activeCountry.code})',
               null,
               onTap: () => _pickCountry(context),
@@ -184,7 +185,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             _item(
               context,
               Icons.currency_exchange_outlined,
-              'Mata Uang',
+              t.currency,
               '${activeCurrency.code} (${activeCurrency.symbol.trim()}) — ${activeCurrency.name}',
               null,
               onTap: () => _pickCurrency(context),
@@ -192,38 +193,38 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             _item(
               context,
               Icons.language_outlined,
-              'Bahasa',
+              t.language,
               '${activeLanguage.flag} ${activeLanguage.nativeName}',
               null,
               onTap: () => _pickLanguage(context),
             ),
-            _item(context, Icons.notifications_active_outlined, 'Notifikasi',
+            _item(context, Icons.notifications_active_outlined, t.notifications,
                 'Auto-Catat Bank & Notifikasi', '/auto-capture'),
             _item(
                 context,
                 Icons.calculate_outlined,
-                'Alat Pintar & Integritas',
+                t.smartTools,
                 'Kalkulator Zakat, Dana Darurat, KPR & Cek Keamanan',
                 '/wealth-tools'),
           ]),
-          SettingsSection(title: 'BANTUAN & INFORMASI', children: [
-            _item(context, Icons.school_outlined, 'Panduan NUSARTA',
+          SettingsSection(title: t.sectionHelp, children: [
+            _item(context, Icons.school_outlined, t.guide,
                 'Tutorial interaktif penggunaan aplikasi', '/tutorial'),
             _item(context, Icons.link_rounded, 'Panduan Menghubungkan Akun',
                 'Cara menyambungkan bank & e-wallet', '/tutorial/link-account'),
-            _item(context, Icons.help_outline_rounded, 'Pusat Bantuan',
+            _item(context, Icons.help_outline_rounded, t.helpCenter,
                 'Jawaban untuk pertanyaan umum', '/help'),
-            _item(context, Icons.info_outline_rounded, 'Tentang NUSARTA',
+            _item(context, Icons.info_outline_rounded, t.about,
                 'Keuanganmu, Dalam Kendalimu.', '/about'),
-            _item(context, Icons.policy_outlined, 'Kebijakan Privasi',
+            _item(context, Icons.policy_outlined, t.privacyPolicy,
                 'Pelajari perlindungan data NUSARTA', '/privacy'),
-            _item(context, Icons.description_outlined, 'Syarat & Ketentuan',
+            _item(context, Icons.description_outlined, t.terms,
                 'Aturan penggunaan layanan', '/terms'),
-            _item(context, Icons.system_update_outlined, 'Versi Aplikasi',
+            _item(context, Icons.system_update_outlined, t.appVersion,
                 'Cek versi dan pembaruan', '/version'),
           ]),
-          SettingsSection(title: 'LAINNYA', children: [
-            _item(context, Icons.person_remove_outlined, 'Hapus Akun',
+          SettingsSection(title: t.sectionOther, children: [
+            _item(context, Icons.person_remove_outlined, t.deleteAccount,
                 'Hapus akun dan data secara permanen', '/delete-account',
                 destructive: true),
           ]),
@@ -236,7 +237,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             ]),
           FilledButton.tonalIcon(
             icon: const Icon(Icons.logout_rounded),
-            label: const Text('Keluar dari Akun'),
+            label: Text(t.signOut),
             style: FilledButton.styleFrom(
               foregroundColor: AppColors.expense,
               backgroundColor: AppColors.expense.withValues(alpha: .08),
@@ -285,10 +286,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     );
   }
 
-  String _themeLabel(String mode) => switch (mode) {
-        'light' => 'Terang',
-        'dark' => 'Gelap',
-        _ => 'Mengikuti Sistem',
+  String _themeLabel(String mode, AppStrings t) => switch (mode) {
+        'light' => t.themeLight,
+        'dark' => t.themeDark,
+        _ => t.themeSystem,
       };
 
   Future<void> _openAvatarSheet(String name, String? avatarUrl) async {
@@ -573,18 +574,19 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   Future<void> _logout(BuildContext context, WidgetRef ref) async {
+    final t = AppStrings.of(ref.read(localePrefsProvider).languageCode);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Keluar dari NUSARTA?'),
-        content: const Text('Anda perlu masuk kembali untuk mengakses akun.'),
+        title: Text(t.confirmSignOutTitle),
+        content: Text(t.confirmSignOutBody),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Batal')),
+              child: Text(t.cancel)),
           FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Keluar')),
+              child: Text(t.signOut)),
         ],
       ),
     );

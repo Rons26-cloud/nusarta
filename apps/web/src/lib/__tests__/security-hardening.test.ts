@@ -12,6 +12,7 @@ import {
   resetEdgeRateLimitForTest,
   sanitizeCsvCell,
   sanitizeRedirectPath,
+  validateReceiptMagicBytes,
 } from "../security-guard";
 
 describe("web cybersecurity hardening guards", () => {
@@ -146,5 +147,39 @@ describe("web cybersecurity hardening guards", () => {
     expect(
       isImpossibleTravel("Indonesia", "2026-12-19T08:00:00Z", "Singapore", nowMs),
     ).toBe(false);
+  });
+
+  it("blocks prototype pollution, CRLF/null-byte smuggling, URL-override headers, and fake receipt uploads", () => {
+    expect(isBlockedAttackQuery("?__proto__[admin]=true")).toBe(true);
+    expect(isBlockedAttackQuery("?constructor[prototype][x]=1")).toBe(true);
+    expect(isBlockedAttackQuery("?q=foo%0d%0aSet-Cookie:evil=1")).toBe(true);
+    expect(isBlockedAttackQuery("?file=test%00.jpg")).toBe(true);
+    expect(isBlockedProbePath("/%c0%afetc/passwd")).toBe(true);
+    expect(isBlockedProbePath("/web.config")).toBe(true);
+    expect(isBlockedScannerUserAgent("dalfox/2.9.0")).toBe(true);
+    expect(isBlockedScannerUserAgent("Nmap Scripting Engine")).toBe(true);
+    expect(isBlockedSecurityHeader((k) => (k === "x-original-url" ? "/admin" : null))).toBe(true);
+    expect(isBlockedSecurityHeader((k) => (k === "x-rewrite-url" ? "/admin" : null))).toBe(true);
+    expect(
+      isBlockedSecurityHeader((k) => (k === "x-forwarded-host" ? "https://evil.test" : null)),
+    ).toBe(true);
+
+    // Valid JPEG, PNG, WebP, PDF signatures
+    expect(validateReceiptMagicBytes(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])).ok).toBe(true);
+    expect(
+      validateReceiptMagicBytes(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])).ok,
+    ).toBe(true);
+    expect(
+      validateReceiptMagicBytes(
+        new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]),
+      ).ok,
+    ).toBe(true);
+    expect(validateReceiptMagicBytes(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])).ok).toBe(true);
+
+    // Malicious SVG / HTML disguised as .jpg must be rejected
+    const fakeSvg = new TextEncoder().encode("<svg onload=alert(1)>");
+    expect(validateReceiptMagicBytes(fakeSvg).ok).toBe(false);
+    const fakeHtml = new TextEncoder().encode("<html><script>alert(1)</script></html>");
+    expect(validateReceiptMagicBytes(fakeHtml).ok).toBe(false);
   });
 });

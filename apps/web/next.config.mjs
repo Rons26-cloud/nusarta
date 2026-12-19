@@ -33,7 +33,7 @@ const SECURITY_HEADERS = [
   {
     key: "Permissions-Policy",
     value:
-      "camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), display-capture=()",
+      "accelerometer=(), autoplay=(), bluetooth=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(self), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=()",
   },
 ];
 
@@ -81,6 +81,10 @@ const nextConfig = {
       },
       {
         source: "/auth/callback",
+        headers: NO_STORE_HEADER,
+      },
+      {
+        source: "/api/(.*)",
         headers: NO_STORE_HEADER,
       },
       {

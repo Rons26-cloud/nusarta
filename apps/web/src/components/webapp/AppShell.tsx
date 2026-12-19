@@ -54,6 +54,7 @@ import { PinLockOverlay } from "./PinLockOverlay";
 import { NotificationPopover } from "./NotificationPopover";
 import { GlobalSearchModal } from "./GlobalSearchModal";
 import { GlobalLocaleSwitcher } from "./GlobalLocaleSwitcher";
+import { AutoTranslateBoundary } from "./AutoTranslateBoundary";
 import { PwaInstallButton } from "@/components/PwaInstallButton";
 
 const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: typeof Home }> = [
@@ -115,6 +116,7 @@ export function AppShell() {
     refresh,
     signOut,
     openAddTransaction,
+    localePrefs,
     uiStrings,
   } = useWorkspace();
 
@@ -214,6 +216,7 @@ export function AppShell() {
         : uiStrings.greetingEvening;
 
   return (
+    <AutoTranslateBoundary language={localePrefs.language} currency={localePrefs.currency}>
     <div className="flex min-h-screen bg-[#F7F4EC] text-foreground dark:bg-background">
       {/* Desktop Sidebar — permanently fixed on screen so it never scrolls with page content */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-nusa-deepest text-nusa-offwhite lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex">
@@ -261,7 +264,7 @@ export function AppShell() {
         </nav>
 
         <div className="space-y-2.5 border-t border-white/10 p-4">
-          <div className="rounded-2xl bg-white/5 px-3.5 py-2.5">
+          <div className="rounded-2xl bg-white/5 px-3.5 py-2.5" data-no-translate="true">
             <p className="truncate text-xs font-semibold text-white">{displayName}</p>
             <p className="truncate text-[11px] text-[#9EB8AC]">{user.email}</p>
           </div>
@@ -293,9 +296,14 @@ export function AppShell() {
               </div>
               <div className="min-w-0">
                 <p className="truncate font-display text-base font-extrabold tracking-tight text-white sm:text-lg">
-                  {activeTab === "dashboard"
-                    ? `${uiStrings.hello}, ${displayName}`
-                    : uiStrings.nav[activeTab] || TAB_TITLES[activeTab]}
+                  {activeTab === "dashboard" ? (
+                    <>
+                      <span>{uiStrings.hello}, </span>
+                      <span data-no-translate="true">{displayName}</span>
+                    </>
+                  ) : (
+                    uiStrings.nav[activeTab] || TAB_TITLES[activeTab]
+                  )}
                 </p>
                 <p className="truncate text-[11px] text-[#CFE0D7] sm:text-xs">
                   {activeTab === "dashboard"
@@ -506,5 +514,6 @@ export function AppShell() {
         />
       )}
     </div>
+    </AutoTranslateBoundary>
   );
 }

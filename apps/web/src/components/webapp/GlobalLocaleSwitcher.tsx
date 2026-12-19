@@ -171,7 +171,7 @@ export function GlobalLocaleSwitcher() {
             </div>
           </div>
 
-          <div className="max-h-72 overflow-y-auto p-2 text-xs">
+          <div className="max-h-72 overflow-y-auto p-2 text-xs" data-no-translate="true">
             {tab === "currency" &&
               filteredCurrencies.map((c) => {
                 const active = c.code === localePrefs.currency;

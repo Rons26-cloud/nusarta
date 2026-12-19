@@ -41,7 +41,10 @@ export function middleware(request: NextRequest) {
     return new NextResponse("Forbidden", { status: 403 });
   }
 
-  // 4. Reject oversized query strings (DoS / reflection probe protection).
+  // 4. Reject oversized query strings & raw CRLF/null-byte URL smuggling attempts.
+  if (/[\r\n\u0000]/.test(request.url)) {
+    return new NextResponse("Bad Request", { status: 400 });
+  }
   if (search.length > MAX_QUERY_LENGTH) {
     return new NextResponse("URI Too Long", { status: 414 });
   }

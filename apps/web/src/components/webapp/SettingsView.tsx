@@ -184,8 +184,13 @@ export function SettingsView() {
             </label>
             <select
               id="prof-lang"
+              data-no-translate="true"
               value={language}
-              onChange={(e) => setLanguage(e.target.value as AppLanguageCode)}
+              onChange={(e) => {
+                const nextLang = e.target.value as AppLanguageCode;
+                setLanguage(nextLang);
+                updateLocalePrefs({ language: nextLang });
+              }}
               className={inputClass}
             >
               {WORLD_LANGUAGES.map((lang) => (
@@ -208,6 +213,7 @@ export function SettingsView() {
             />
             <select
               id="prof-country"
+              data-no-translate="true"
               value={country}
               onChange={(e) => {
                 const nextCode = e.target.value;
@@ -216,6 +222,13 @@ export function SettingsView() {
                 if (matched) {
                   setCurrency(matched.defaultCurrency);
                   setLanguage(matched.defaultLanguage);
+                  updateLocalePrefs({
+                    country: nextCode,
+                    currency: matched.defaultCurrency,
+                    language: matched.defaultLanguage,
+                  });
+                } else {
+                  updateLocalePrefs({ country: nextCode });
                 }
               }}
               className={inputClass}
@@ -240,8 +253,13 @@ export function SettingsView() {
             />
             <select
               id="prof-cur"
+              data-no-translate="true"
               value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
+              onChange={(e) => {
+                const nextCur = e.target.value;
+                setCurrency(nextCur);
+                updateLocalePrefs({ currency: nextCur });
+              }}
               className={inputClass}
             >
               {filteredCurrencies.map((c) => (

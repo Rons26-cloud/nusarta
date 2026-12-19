@@ -28,7 +28,7 @@ import {
   getOrCreateWebDeviceId,
   isBiometricEnabled,
 } from "./pin-lock";
-import { isImpossibleTravel } from "./security-guard";
+import { isImpossibleTravel, validateReceiptFile } from "./security-guard";
 import {
   formatGlobalCompactMoney,
   formatGlobalMoney,
@@ -786,16 +786,21 @@ export async function uploadTransactionReceipt(
   transactionId: string,
   file: File,
 ): Promise<void> {
-  const MAX_BYTES = 5 * 1024 * 1024;
-  if (file.size > MAX_BYTES) {
-    throw new Error("Ukuran foto struk maksimal 5 MB.");
+  const verified = await validateReceiptFile(file);
+  if (!verified.ok) {
+    throw new Error(verified.reason || "File struk tidak valid.");
   }
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80) || "struk.jpg";
+  const baseSafe =
+    file.name
+      .replace(/\.[^.]+$/, "")
+      .replace(/[^a-zA-Z0-9_-]/g, "_")
+      .slice(0, 60) || "struk";
+  const safeName = `${baseSafe}.${verified.extension}`;
   const storagePath = `${userId}/${transactionId}/${Date.now()}-${safeName}`;
   const { error: uploadErr } = await client.storage
     .from("receipts")
     .upload(storagePath, file, {
-      contentType: file.type || "image/jpeg",
+      contentType: verified.mimeType,
       upsert: false,
     });
   if (uploadErr) {
@@ -806,7 +811,7 @@ export async function uploadTransactionReceipt(
     transaction_id: transactionId,
     storage_path: storagePath,
     file_name: safeName,
-    mime_type: file.type || "image/jpeg",
+    mime_type: verified.mimeType,
     file_size_bytes: file.size,
   });
   if (dbErr) throw new Error(dbErr.message);

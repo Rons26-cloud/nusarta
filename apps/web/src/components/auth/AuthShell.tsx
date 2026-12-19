@@ -1,16 +1,24 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
   AlertTriangle,
   ArrowLeft,
   BarChart3,
+  Globe,
   Leaf,
   ShieldCheck,
   Zap,
 } from "lucide-react";
+import {
+  WORLD_LANGUAGES,
+  loadSavedGlobalLocale,
+  setActiveGlobalLocale,
+  type AppLanguageCode,
+} from "@/lib/global-locale";
+import { AutoTranslateBoundary } from "@/components/webapp/AutoTranslateBoundary";
 import { getSupabaseUrl, isSupabaseConfigured } from "@/lib/supabase";
 
 export interface AuthErrorLike {
@@ -176,8 +184,23 @@ export function AuthShell({
   trustVariant?: "login" | "register" | "otp";
 }) {
   const configured = isSupabaseConfigured();
+  const [language, setLanguage] = useState<AppLanguageCode>("id");
+  const [currency, setCurrency] = useState("IDR");
+
+  useEffect(() => {
+    const saved = loadSavedGlobalLocale();
+    setLanguage(saved.language);
+    setCurrency(saved.currency);
+    setActiveGlobalLocale(saved);
+  }, []);
+
+  function handleLanguageChange(nextLang: AppLanguageCode) {
+    const updated = setActiveGlobalLocale({ language: nextLang });
+    setLanguage(updated.language);
+  }
 
   return (
+    <AutoTranslateBoundary language={language} currency={currency}>
     <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-gradient-to-br from-[#031D16] via-[#063B2F] to-[#04241B] px-4 py-6 sm:px-6 lg:px-8">
       <div
         aria-hidden="true"
@@ -196,9 +219,27 @@ export function AuthShell({
           <ArrowLeft aria-hidden="true" className="h-4 w-4" />
           Kembali ke Beranda
         </Link>
-        <Link href="/download" className="text-sm font-semibold text-nusa-goldlight hover:underline">
-          Download APK Android
-        </Link>
+        <div className="flex items-center gap-3">
+          <label className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs text-[#E5F2EB]">
+            <Globe className="h-3.5 w-3.5 text-nusa-goldlight" aria-hidden="true" />
+            <select
+              aria-label="Bahasa"
+              data-no-translate="true"
+              value={language}
+              onChange={(e) => handleLanguageChange(e.target.value as AppLanguageCode)}
+              className="bg-transparent text-xs font-semibold text-white outline-none"
+            >
+              {WORLD_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code} className="bg-[#04241B] text-white">
+                  {l.flag} {l.nativeName}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Link href="/download" className="text-sm font-semibold text-nusa-goldlight hover:underline">
+            Download APK Android
+          </Link>
+        </div>
       </div>
 
       <main className="relative mx-auto my-5 w-full max-w-[430px]">
@@ -368,5 +409,6 @@ export function AuthShell({
         © {new Date().getFullYear()} NUSARTA · 1 Akun Tersinkronisasi Web-APK &amp; Android.
       </footer>
     </div>
+    </AutoTranslateBoundary>
   );
 }

@@ -231,6 +231,7 @@ export function AddAccountModal() {
             </label>
             <select
               id="acc-currency"
+              data-no-translate="true"
               value={currencyCode}
               onChange={(e) => setCurrencyCode(e.target.value)}
               className={inputClass}

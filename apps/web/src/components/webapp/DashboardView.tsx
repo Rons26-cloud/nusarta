@@ -20,6 +20,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { formatCompactIdr, formatDateId, formatIdr } from "@/lib/finance-api";
+import { getBcp47Locale } from "@/lib/global-locale";
 import { computeBudgetAlerts, computeMonthlyInsight } from "@/lib/smart-features";
 import { InstitutionBadge } from "./InstitutionBadge";
 import { useWorkspace } from "./WorkspaceContext";
@@ -34,6 +35,7 @@ export function DashboardView() {
     openAddAccount,
     pinConfigured,
     openPinSetup,
+    localePrefs,
   } = useWorkspace();
   const [pinBannerDismissed, setPinBannerDismissed] = useState(false);
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
@@ -74,11 +76,12 @@ export function DashboardView() {
       income: number;
       expense: number;
     }> = [];
+    const displayLocale = getBcp47Locale(localePrefs.language, localePrefs.country);
     for (let i = 5; i >= 0; i--) {
       const d = new Date(curYear, curMonth - i, 1);
       buckets.push({
         key: `${d.getFullYear()}-${d.getMonth()}`,
-        label: d.toLocaleDateString("id-ID", { month: "short" }),
+        label: d.toLocaleDateString(displayLocale, { month: "short" }),
         income: 0,
         expense: 0,
       });
@@ -101,7 +104,7 @@ export function DashboardView() {
     }
 
     return { monthIncome: income, monthExpense: expense, monthlySeries: buckets };
-  }, [data.transactions]);
+  }, [data.transactions, localePrefs.language, localePrefs.country]);
 
   const maxBucketValue = Math.max(
     1,
@@ -118,7 +121,8 @@ export function DashboardView() {
     () => computeMonthlyInsight(data.transactions, data.categories),
     [data.transactions, data.categories],
   );
-  const masked = (val: string) => (hideBalance ? "Rp ••••••••" : val);
+  const masked = (val: string) =>
+    hideBalance ? `${localePrefs.currency === "IDR" ? "Rp" : localePrefs.currency} ••••••••` : val;
 
   const onboardingSteps = [
     {
