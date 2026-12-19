@@ -53,6 +53,7 @@ import { AddAccountModal } from "./AddAccountModal";
 import { PinLockOverlay } from "./PinLockOverlay";
 import { NotificationPopover } from "./NotificationPopover";
 import { GlobalSearchModal } from "./GlobalSearchModal";
+import { GlobalLocaleSwitcher } from "./GlobalLocaleSwitcher";
 import { PwaInstallButton } from "@/components/PwaInstallButton";
 
 const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: typeof Home }> = [
@@ -114,6 +115,7 @@ export function AppShell() {
     refresh,
     signOut,
     openAddTransaction,
+    uiStrings,
   } = useWorkspace();
 
   const { resolvedTheme, setTheme } = useTheme();
@@ -205,13 +207,11 @@ export function AppShell() {
 
   const hour = new Date().getHours();
   const timeGreeting =
-    hour < 11
-      ? "Selamat pagi!"
-      : hour < 15
-        ? "Selamat siang!"
-        : hour < 18
-          ? "Selamat sore!"
-          : "Selamat malam!";
+    hour < 12
+      ? uiStrings.greetingMorning
+      : hour < 18
+        ? uiStrings.greetingAfternoon
+        : uiStrings.greetingEvening;
 
   return (
     <div className="flex min-h-screen bg-[#F7F4EC] text-foreground dark:bg-background">
@@ -254,7 +254,7 @@ export function AppShell() {
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
-                {item.label}
+                {uiStrings.nav[item.id] ?? item.label}
               </button>
             );
           })}
@@ -272,7 +272,7 @@ export function AppShell() {
             className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 px-3 py-2 text-xs font-semibold text-[#CFE0D7] transition-colors hover:bg-white/10 hover:text-white"
           >
             <LogOut className="h-3.5 w-3.5" />
-            Keluar
+            {uiStrings.signOut}
           </button>
         </div>
       </aside>
@@ -293,12 +293,14 @@ export function AppShell() {
               </div>
               <div className="min-w-0">
                 <p className="truncate font-display text-base font-extrabold tracking-tight text-white sm:text-lg">
-                  {activeTab === "dashboard" ? `Halo, ${displayName}` : TAB_TITLES[activeTab]}
+                  {activeTab === "dashboard"
+                    ? `${uiStrings.hello}, ${displayName}`
+                    : uiStrings.nav[activeTab] || TAB_TITLES[activeTab]}
                 </p>
                 <p className="truncate text-[11px] text-[#CFE0D7] sm:text-xs">
                   {activeTab === "dashboard"
-                    ? `${timeGreeting} Keuangan yang baik, dimulai hari ini.`
-                    : `NUSARTA · Keuanganmu, Dalam Kendalimu`}
+                    ? `${timeGreeting} ${uiStrings.slogan}`
+                    : `NUSARTA · ${uiStrings.slogan}`}
                 </p>
               </div>
             </div>
@@ -312,11 +314,13 @@ export function AppShell() {
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 text-xs font-medium text-[#E5F2EB] transition-colors hover:bg-white/20 hover:text-white"
               >
                 <Search className="h-4 w-4" />
-                <span className="hidden md:inline">Cari</span>
+                <span className="hidden md:inline">{uiStrings.search}</span>
                 <kbd className="hidden rounded bg-black/25 px-1.5 py-0.5 font-mono text-[10px] text-[#B7CBBF] md:inline">
                   Ctrl+K
                 </kbd>
               </button>
+
+              <GlobalLocaleSwitcher />
 
               <button
                 type="button"
@@ -372,7 +376,7 @@ export function AppShell() {
                 className="hidden min-h-9 items-center gap-1.5 rounded-xl bg-nusa-gold px-4 py-2 text-xs font-bold text-nusa-deepest transition-colors hover:bg-nusa-goldlight sm:inline-flex"
               >
                 <Plus className="h-4 w-4" />
-                Catat
+                {uiStrings.add}
               </button>
             </div>
           </div>
@@ -393,7 +397,7 @@ export function AppShell() {
                     : "bg-[#EFECE4] text-[#4E635A] hover:text-foreground dark:bg-muted dark:text-muted-foreground"
                 }`}
               >
-                {item.label}
+                {uiStrings.nav[item.id] ?? item.label}
               </button>
             );
           })}
@@ -434,11 +438,11 @@ export function AppShell() {
       >
         {(
           [
-            { id: "dashboard", label: "Beranda", icon: Home },
-            { id: "transactions", label: "Transaksi", icon: ArrowLeftRight },
-            { id: "accounts", label: "Akun", icon: Wallet },
-            { id: "reports", label: "Laporan", icon: BarChart3 },
-            { id: "settings", label: "Lainnya", icon: Settings },
+            { id: "dashboard", label: uiStrings.nav.dashboard, icon: Home },
+            { id: "transactions", label: uiStrings.nav.transactions, icon: ArrowLeftRight },
+            { id: "accounts", label: uiStrings.nav.accounts, icon: Wallet },
+            { id: "reports", label: uiStrings.nav.reports, icon: BarChart3 },
+            { id: "settings", label: uiStrings.more, icon: Settings },
           ] as const
         ).map((item) => {
           const Icon = item.icon;

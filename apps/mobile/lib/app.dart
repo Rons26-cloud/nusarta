@@ -13,6 +13,7 @@ import 'core/security/secure_store.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/updates/update_models.dart';
+import 'providers/locale_provider.dart';
 import 'providers/theme_provider.dart';
 import 'providers/update_provider.dart';
 
@@ -99,6 +100,7 @@ class _NusartaAppState extends ConsumerState<NusartaApp>
 
   @override
   Widget build(BuildContext context) {
+    final localePrefs = ref.watch(localePrefsProvider);
     final themeMode = switch (ref.watch(themeModeProvider)) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
@@ -143,7 +145,8 @@ class _NusartaAppState extends ConsumerState<NusartaApp>
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: const [Locale('id'), Locale('en')],
+      locale: Locale(localePrefs.languageCode),
+      supportedLocales: supportedAppLocales,
     );
   }
 }

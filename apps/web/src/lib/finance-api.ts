@@ -29,6 +29,12 @@ import {
   isBiometricEnabled,
 } from "./pin-lock";
 import { isImpossibleTravel } from "./security-guard";
+import {
+  formatGlobalCompactMoney,
+  formatGlobalMoney,
+  getActiveGlobalLocale,
+  getBcp47Locale,
+} from "./global-locale";
 
 function toNumber(value: unknown): number {
   if (typeof value === "number") return Number.isFinite(value) ? value : 0;
@@ -39,38 +45,20 @@ function toNumber(value: unknown): number {
   return 0;
 }
 
-export function formatIdr(amount: number, currency = "IDR"): string {
-  const safe = Number.isFinite(amount) ? amount : 0;
-  try {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency,
-      maximumFractionDigits: 0,
-    }).format(safe);
-  } catch {
-    return `Rp ${Math.round(safe).toLocaleString("id-ID")}`;
-  }
+export function formatIdr(amount: number, currency?: string): string {
+  return formatGlobalMoney(amount, currency);
 }
 
-export function formatCompactIdr(amount: number): string {
-  const abs = Math.abs(amount);
-  const sign = amount < 0 ? "-" : "";
-  if (abs >= 1_000_000_000) {
-    return `${sign}Rp ${(abs / 1_000_000_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })}M`;
-  }
-  if (abs >= 1_000_000) {
-    return `${sign}Rp ${(abs / 1_000_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })}jt`;
-  }
-  if (abs >= 1_000) {
-    return `${sign}Rp ${(abs / 1_000).toLocaleString("id-ID", { maximumFractionDigits: 0 })}rb`;
-  }
-  return formatIdr(amount);
+export function formatCompactIdr(amount: number, currency?: string): string {
+  return formatGlobalCompactMoney(amount, currency);
 }
 
 export function formatDateId(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "-";
-  return d.toLocaleDateString("id-ID", {
+  const prefs = getActiveGlobalLocale();
+  const locale = getBcp47Locale(prefs.language, prefs.country);
+  return d.toLocaleDateString(locale, {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -80,7 +68,9 @@ export function formatDateId(iso: string): string {
 export function formatDateTimeId(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "-";
-  return d.toLocaleString("id-ID", {
+  const prefs = getActiveGlobalLocale();
+  const locale = getBcp47Locale(prefs.language, prefs.country);
+  return d.toLocaleString(locale, {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -660,6 +650,7 @@ export async function createAccount(
     name: string;
     type: AccountType;
     openingBalance: number;
+    currencyCode?: string;
     institutionId?: string | null;
     lastFour?: string | null;
     isPrimary?: boolean;
@@ -669,13 +660,18 @@ export async function createAccount(
     await client.from("accounts").update({ is_primary: false }).eq("user_id", userId);
   }
   const cleanFour = input.lastFour?.replace(/\D/g, "").slice(-4) || null;
+  const currency = (
+    input.currencyCode ||
+    getActiveGlobalLocale().currency ||
+    "IDR"
+  ).toUpperCase();
   const { error } = await client.from("accounts").insert({
     user_id: userId,
     name: input.name.trim(),
     type: input.type,
     opening_balance: input.openingBalance,
     balance: input.openingBalance,
-    currency_code: "IDR",
+    currency_code: currency,
     institution_id: input.institutionId || null,
     last_four: cleanFour,
     masked_account_number: cleanFour ? `•••• ${cleanFour}` : null,
@@ -1003,16 +999,28 @@ export async function deleteCategory(
 export async function updateProfile(
   client: SupabaseClient,
   userId: string,
-  input: { display_name: string; currency_code: string },
+  input: {
+    display_name: string;
+    currency_code: string;
+    country_code?: string;
+    language_code?: string;
+  },
 ): Promise<void> {
-  const { error } = await client
-    .from("profiles")
-    .update({
-      display_name: input.display_name.trim() || null,
-      currency_code: input.currency_code,
-    })
-    .eq("id", userId);
-  if (error) throw new Error(error.message);
+  const basePayload = {
+    display_name: input.display_name.trim() || null,
+    currency_code: input.currency_code.toUpperCase(),
+  };
+  const richPayload = {
+    ...basePayload,
+    ...(input.country_code ? { country_code: input.country_code.toUpperCase() } : {}),
+    ...(input.language_code ? { language_code: input.language_code.toLowerCase() } : {}),
+  };
+  const { error } = await client.from("profiles").update(richPayload).eq("id", userId);
+  if (error) {
+    // Graceful fallback if global locale columns migration has not been applied yet.
+    const retry = await client.from("profiles").update(basePayload).eq("id", userId);
+    if (retry.error) throw new Error(retry.error.message);
+  }
 }
 
 export async function markAllNotificationsRead(

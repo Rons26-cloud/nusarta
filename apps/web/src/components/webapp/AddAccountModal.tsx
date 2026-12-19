@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { createAccount } from "@/lib/finance-api";
 import type { AccountType } from "@/lib/finance-types";
+import { getAllWorldCurrencies } from "@/lib/global-locale";
 import { getSupabaseClient } from "@/lib/supabase";
 import { INSTITUTION_PRESETS, InstitutionBadge } from "./InstitutionBadge";
 import { useWorkspace } from "./WorkspaceContext";
@@ -16,15 +17,25 @@ const ACCOUNT_TYPES: Array<{ value: AccountType; label: string }> = [
 ];
 
 export function AddAccountModal() {
-  const { accountModalOpen, closeAccountModal, user, data, refresh } = useWorkspace();
+  const { accountModalOpen, closeAccountModal, user, data, refresh, localePrefs } = useWorkspace();
   const [type, setType] = useState<AccountType>("bank");
   const [institutionId, setInstitutionId] = useState<string>("");
   const [name, setName] = useState("");
   const [lastFour, setLastFour] = useState("");
   const [openingBalance, setOpeningBalance] = useState("");
+  const [currencyCode, setCurrencyCode] = useState(localePrefs.currency || "IDR");
   const [isPrimary, setIsPrimary] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCurrencyCode(localePrefs.currency || "IDR");
+  }, [localePrefs.currency, accountModalOpen]);
+
+  const worldCurrencies = useMemo(
+    () => getAllWorldCurrencies(localePrefs.language),
+    [localePrefs.language],
+  );
 
   if (!accountModalOpen) return null;
 
@@ -51,6 +62,7 @@ export function AddAccountModal() {
         name: name.trim(),
         type,
         openingBalance: numericBalance,
+        currencyCode,
         institutionId: institutionId || null,
         lastFour: lastFour || null,
         isPrimary: isPrimary || data.accounts.length === 0,
@@ -210,13 +222,34 @@ export function AddAccountModal() {
             />
           </div>
 
+          <div>
+            <label
+              htmlFor="acc-currency"
+              className="mb-1.5 block text-xs font-medium text-muted-foreground"
+            >
+              Mata Uang Rekening ({worldCurrencies.length}+ Dunia)
+            </label>
+            <select
+              id="acc-currency"
+              value={currencyCode}
+              onChange={(e) => setCurrencyCode(e.target.value)}
+              className={inputClass}
+            >
+              {worldCurrencies.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.code} ({c.symbol}) — {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label
                 htmlFor="acc-balance"
                 className="mb-1.5 block text-xs font-medium text-muted-foreground"
               >
-                Saldo Awal (Rp)
+                Saldo Awal ({currencyCode})
               </label>
               <input
                 id="acc-balance"

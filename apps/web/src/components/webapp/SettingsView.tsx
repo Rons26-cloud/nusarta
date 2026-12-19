@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Bell, Check, Loader2, Plus, ShieldAlert, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Bell, Check, Globe, Loader2, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import {
   createCategory,
   deleteCategory,
@@ -10,18 +10,61 @@ import {
   markAllNotificationsRead,
   updateProfile,
 } from "@/lib/finance-api";
+import {
+  WORLD_LANGUAGES,
+  getAllWorldCountries,
+  getAllWorldCurrencies,
+  type AppLanguageCode,
+} from "@/lib/global-locale";
 import { getSupabaseClient } from "@/lib/supabase";
 import { DevicesListCard } from "./DevicesListCard";
 import { useWorkspace } from "./WorkspaceContext";
 
 export function SettingsView() {
-  const { user, data, refresh } = useWorkspace();
+  const { user, data, refresh, localePrefs, updateLocalePrefs } = useWorkspace();
 
   // Profile form
   const [displayName, setDisplayName] = useState(data.profile?.display_name ?? "");
-  const [currency, setCurrency] = useState(data.profile?.currency_code ?? "IDR");
+  const [currency, setCurrency] = useState(localePrefs.currency || data.profile?.currency_code || "IDR");
+  const [country, setCountry] = useState(localePrefs.country || data.profile?.country_code || "ID");
+  const [language, setLanguage] = useState<AppLanguageCode>(
+    (localePrefs.language || data.profile?.language_code || "id") as AppLanguageCode,
+  );
+  const [currencyFilter, setCurrencyFilter] = useState("");
+  const [countryFilter, setCountryFilter] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
+
+  useEffect(() => {
+    setCurrency(localePrefs.currency);
+    setCountry(localePrefs.country);
+    setLanguage(localePrefs.language);
+  }, [localePrefs.currency, localePrefs.country, localePrefs.language]);
+
+  const allCurrencies = useMemo(() => getAllWorldCurrencies(language), [language]);
+  const allCountries = useMemo(() => getAllWorldCountries(language), [language]);
+
+  const filteredCurrencies = useMemo(() => {
+    const q = currencyFilter.trim().toLowerCase();
+    if (!q) return allCurrencies;
+    return allCurrencies.filter(
+      (c) =>
+        c.code.toLowerCase().includes(q) ||
+        c.name.toLowerCase().includes(q) ||
+        c.symbol.toLowerCase().includes(q),
+    );
+  }, [allCurrencies, currencyFilter]);
+
+  const filteredCountries = useMemo(() => {
+    const q = countryFilter.trim().toLowerCase();
+    if (!q) return allCountries;
+    return allCountries.filter(
+      (c) =>
+        c.code.toLowerCase().includes(q) ||
+        c.name.toLowerCase().includes(q) ||
+        c.defaultCurrency.toLowerCase().includes(q),
+    );
+  }, [allCountries, countryFilter]);
 
   // New category form
   const [catName, setCatName] = useState("");
@@ -42,9 +85,16 @@ export function SettingsView() {
     setProfileSaving(true);
     setProfileSaved(false);
     try {
+      await updateLocalePrefs({
+        currency,
+        country,
+        language,
+      });
       await updateProfile(client, user.id, {
         display_name: displayName,
         currency_code: currency,
+        country_code: country,
+        language_code: language,
       });
       await refresh();
       setProfileSaved(true);
@@ -129,20 +179,84 @@ export function SettingsView() {
             />
           </div>
           <div>
-            <label htmlFor="prof-cur" className="mb-1 block text-xs text-muted-foreground">
-              Mata Uang Utama
+            <label htmlFor="prof-lang" className="mb-1 block text-xs text-muted-foreground">
+              Bahasa Aplikasi ({WORLD_LANGUAGES.length} Bahasa Dunia)
             </label>
+            <select
+              id="prof-lang"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as AppLanguageCode)}
+              className={inputClass}
+            >
+              {WORLD_LANGUAGES.map((lang) => (
+                <option key={lang.code} value={lang.code}>
+                  {lang.flag} {lang.nativeName} ({lang.englishName})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="prof-country" className="mb-1 block text-xs text-muted-foreground">
+              Negara ({allCountries.length}+ Negara Dunia)
+            </label>
+            <input
+              type="text"
+              value={countryFilter}
+              onChange={(e) => setCountryFilter(e.target.value)}
+              placeholder="Cari negara (Indonesia, Japan, USA, Saudi...)"
+              className={`${inputClass} mb-2 text-xs`}
+            />
+            <select
+              id="prof-country"
+              value={country}
+              onChange={(e) => {
+                const nextCode = e.target.value;
+                setCountry(nextCode);
+                const matched = allCountries.find((c) => c.code === nextCode);
+                if (matched) {
+                  setCurrency(matched.defaultCurrency);
+                  setLanguage(matched.defaultLanguage);
+                }
+              }}
+              className={inputClass}
+            >
+              {filteredCountries.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.flag} {c.name} ({c.code} · {c.defaultCurrency})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="prof-cur" className="mb-1 block text-xs text-muted-foreground">
+              Mata Uang Utama ({allCurrencies.length}+ ISO-4217 Dunia)
+            </label>
+            <input
+              type="text"
+              value={currencyFilter}
+              onChange={(e) => setCurrencyFilter(e.target.value)}
+              placeholder="Cari mata uang (IDR, USD, EUR, SAR, JPY...)"
+              className={`${inputClass} mb-2 text-xs`}
+            />
             <select
               id="prof-cur"
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
               className={inputClass}
             >
-              <option value="IDR">IDR — Rupiah Indonesia</option>
-              <option value="USD">USD — US Dollar</option>
-              <option value="SGD">SGD — Singapore Dollar</option>
-              <option value="MYR">MYR — Malaysian Ringgit</option>
+              {filteredCurrencies.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.code} ({c.symbol}) — {c.name}
+                </option>
+              ))}
             </select>
+          </div>
+          <div className="sm:col-span-2 rounded-2xl border border-border/70 bg-muted/40 px-3.5 py-2.5 text-xs text-muted-foreground flex items-center gap-2">
+            <Globe className="h-4 w-4 shrink-0 text-brand" />
+            <span>
+              Memilih negara otomatis menyesuaikan mata uang &amp; bahasa bawaannya, namun kamu
+              tetap bebas mengganti mata uang dan bahasa secara terpisah kapan saja.
+            </span>
           </div>
           <div className="flex items-center gap-3 sm:col-span-2">
             <button

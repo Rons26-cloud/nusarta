@@ -22,4 +22,7 @@ class SecureKeys {
   static const String notifPermissionPrompted = 'nusarta.notif_prompted';
   static const String notifDefaultAccountId = 'nusarta.notif_default_account';
   static const String notifRecentAutoLog = 'nusarta.notif_recent_log';
+  static const String localeLanguage = 'nusarta.locale_language';
+  static const String localeCountry = 'nusarta.locale_country';
+  static const String localeCurrency = 'nusarta.locale_currency';
 }

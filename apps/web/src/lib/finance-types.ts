@@ -8,6 +8,8 @@ export interface Profile {
   email: string | null;
   display_name: string | null;
   currency_code: string;
+  country_code?: string | null;
+  language_code?: string | null;
   created_at: string;
   updated_at: string;
 }

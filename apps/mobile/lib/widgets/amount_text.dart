@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../core/theme/app_colors.dart';
+import '../providers/locale_provider.dart';
 
-/// Formats an amount as IDR and colors it by sign.
+/// Formats an amount in the active world currency and colors it by sign.
 class AmountText extends StatelessWidget {
   const AmountText(
     this.amount, {
@@ -11,12 +11,14 @@ class AmountText extends StatelessWidget {
     this.showSign = false,
     this.isIncome,
     this.style,
+    this.currencyCode,
   });
 
   final double amount;
   final bool showSign;
   final bool? isIncome;
   final TextStyle? style;
+  final String? currencyCode;
 
   @override
   Widget build(BuildContext context) {
@@ -27,11 +29,10 @@ class AmountText extends StatelessWidget {
 
     final prefix =
         showSign ? (isIncome == false || amount < 0 ? '-' : '+') : '';
-    final formatted = NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp',
-      decimalDigits: 0,
-    ).format(amount.abs());
+    final formatted = formatWorldMoney(
+      amount.abs(),
+      currencyOverride: currencyCode,
+    );
 
     return Text(
       '$prefix$formatted',

@@ -25,6 +25,14 @@ import {
   shouldAutoLock,
   touchActivity,
 } from "@/lib/pin-lock";
+import {
+  getUiStrings,
+  loadSavedGlobalLocale,
+  setActiveGlobalLocale,
+  type AppLanguageCode,
+  type GlobalLocalePrefs,
+  type UiStrings,
+} from "@/lib/global-locale";
 
 export type AppTab =
   | "dashboard"
@@ -63,6 +71,9 @@ interface WorkspaceContextValue {
   privacyCurtainEnabled: boolean;
   setPrivacyCurtainEnabled: (enabled: boolean) => void;
   privacyShieldActive: boolean;
+  localePrefs: GlobalLocalePrefs;
+  updateLocalePrefs: (next: Partial<GlobalLocalePrefs>) => GlobalLocalePrefs;
+  uiStrings: UiStrings;
   activeTab: AppTab;
   setActiveTab: (tab: AppTab) => void;
   refresh: () => Promise<void>;
@@ -111,6 +122,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [hideBalance, setHideBalanceState] = useState(false);
   const [privacyCurtainEnabled, setPrivacyCurtainEnabledState] = useState(true);
   const [privacyShieldActive, setPrivacyShieldActive] = useState(false);
+  const [localePrefs, setLocalePrefsState] = useState<GlobalLocalePrefs>({
+    language: "id",
+    country: "ID",
+    currency: "IDR",
+  });
   const [activeTab, setActiveTab] = useState<AppTab>("dashboard");
   const [txModalOpen, setTxModalOpen] = useState(false);
   const [txModalDefaultKind, setTxModalDefaultKind] = useState<
@@ -125,6 +141,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       if (saved === "1") setHideBalanceState(true);
       const savedCurtain = window.localStorage.getItem("nusarta.privacyCurtain");
       if (savedCurtain === "0") setPrivacyCurtainEnabledState(false);
+      const savedLocale = loadSavedGlobalLocale();
+      setLocalePrefsState(savedLocale);
+      setActiveGlobalLocale(savedLocale);
     } catch {
       /* ignore */
     }
@@ -255,6 +274,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const updateLocalePrefs = useCallback((next: Partial<GlobalLocalePrefs>) => {
+    const updated = setActiveGlobalLocale(next);
+    setLocalePrefsState(updated);
+    return updated;
+  }, []);
+
   const loadForUser = useCallback(async (currentUser: User, initial = false) => {
     const client = getSupabaseClient();
     if (!client) return;
@@ -270,6 +295,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       }
       const next = await fetchWorkspaceData(client, currentUser.id);
       setData(next);
+      if (next.profile) {
+        const synced = setActiveGlobalLocale({
+          currency: next.profile.currency_code || undefined,
+          country: next.profile.country_code || undefined,
+          language: (next.profile.language_code as AppLanguageCode | undefined) || undefined,
+        });
+        setLocalePrefsState(synced);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal memuat data keuangan.");
     } finally {
@@ -447,6 +480,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         privacyCurtainEnabled,
         setPrivacyCurtainEnabled,
         privacyShieldActive,
+        localePrefs,
+        updateLocalePrefs,
+        uiStrings: getUiStrings(localePrefs.language),
         activeTab,
         setActiveTab,
         refresh,

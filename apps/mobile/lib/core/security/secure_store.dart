@@ -109,6 +109,24 @@ class AppSecureStore {
   static Future<void> setNotifRecentAutoLogJson(String json) =>
       SecureStore.write(SecureKeys.notifRecentAutoLog, json);
 
+  static Future<String> get localeLanguage async =>
+      await SecureStore.read(SecureKeys.localeLanguage) ?? 'id';
+
+  static Future<void> setLocaleLanguage(String value) =>
+      SecureStore.write(SecureKeys.localeLanguage, value);
+
+  static Future<String> get localeCountry async =>
+      await SecureStore.read(SecureKeys.localeCountry) ?? 'ID';
+
+  static Future<void> setLocaleCountry(String value) =>
+      SecureStore.write(SecureKeys.localeCountry, value);
+
+  static Future<String> get localeCurrency async =>
+      await SecureStore.read(SecureKeys.localeCurrency) ?? 'IDR';
+
+  static Future<void> setLocaleCurrency(String value) =>
+      SecureStore.write(SecureKeys.localeCurrency, value);
+
   static String _generateDeviceId() {
     final random = Random.secure();
     final bytes = List<int>.generate(16, (_) => random.nextInt(256));
