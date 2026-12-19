@@ -17,7 +17,7 @@ export interface FxRateTable {
 /** Baseline mid-market rates relative to 1 USD (ensures 100% offline reliability). */
 export const BASELINE_USD_RATES: Record<string, number> = {
   USD: 1,
-  IDR: 16200,
+  IDR: 18420,
   SGD: 1.34,
   MYR: 4.45,
   EUR: 0.92,
@@ -121,18 +121,9 @@ export async function refreshLiveFxRates(force = false): Promise<FxRateTable> {
     }
   }
   if (typeof fetch !== "function") return current;
-  try {
-    const res = await fetch("https://open.er-api.com/v6/latest/USD", {
-      cache: "no-store",
-    });
-    if (!res.ok) return current;
-    const json = (await res.json()) as {
-      result?: string;
-      rates?: Record<string, number>;
-    };
-    if (json.result !== "success" || !json.rates) return current;
+  const applyRates = (rates: Record<string, number>): FxRateTable => {
     const merged: Record<string, number> = { ...BASELINE_USD_RATES };
-    for (const [code, val] of Object.entries(json.rates)) {
+    for (const [code, val] of Object.entries(rates)) {
       if (/^[A-Z]{3}$/.test(code) && typeof val === "number" && Number.isFinite(val) && val > 0) {
         merged[code] = val;
       }
@@ -152,6 +143,34 @@ export async function refreshLiveFxRates(force = false): Promise<FxRateTable> {
       }
     }
     return next;
+  };
+
+  // Primary in browser: same-origin server endpoint (fast, zero CORS/timeout issues)
+  if (typeof window !== "undefined") {
+    try {
+      const apiRes = await fetch("/api/fx-history?mode=latest", { cache: "no-store" });
+      if (apiRes.ok) {
+        const json = (await apiRes.json()) as { rates?: Record<string, number> };
+        if (json.rates && typeof json.rates.IDR === "number") {
+          return applyRates(json.rates);
+        }
+      }
+    } catch {
+      /* fallback below */
+    }
+  }
+
+  try {
+    const res = await fetch("https://open.er-api.com/v6/latest/USD", {
+      cache: "no-store",
+    });
+    if (!res.ok) return current;
+    const json = (await res.json()) as {
+      result?: string;
+      rates?: Record<string, number>;
+    };
+    if (json.result !== "success" || !json.rates) return current;
+    return applyRates(json.rates);
   } catch {
     return current;
   }

@@ -1,34 +1,56 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Check, Copy, Delete, History, Trash2 } from "lucide-react";
+import { ArrowLeftRight, Check, Copy, Delete, History, Trash2 } from "lucide-react";
 import { evaluateMathExpression, type AngleMode } from "@/lib/calculator-engine";
+import {
+  formatExpressionDisplay,
+  getShortCurrencyPrefix,
+  isZeroDecimalCurrency,
+} from "@/lib/currency-input";
+import { formatIdr } from "@/lib/finance-api";
 
 interface CalcHistoryItem {
   id: string;
   expression: string;
+  displayExpr: string;
   result: string;
   at: string;
 }
 
 const CALC_HISTORY_NAME = "nusarta.calc_history.v1";
 
-function formatCalcNumber(num: number): string {
+function formatCalcNumber(num: number, currencyCode: string, asMoney: boolean): string {
   if (!Number.isFinite(num)) return "0";
+  if (asMoney && Math.abs(num) < 1e14) {
+    return formatIdr(
+      isZeroDecimalCurrency(currencyCode) ? Math.round(num) : num,
+      currencyCode,
+    );
+  }
   if (Math.abs(num) >= 1e12 || (Math.abs(num) > 0 && Math.abs(num) < 1e-7)) {
     return num.toExponential(6);
   }
   return new Intl.NumberFormat("id-ID", { maximumFractionDigits: 8 }).format(num);
 }
 
-export function StandardCalculatorPanel() {
+export function StandardCalculatorPanel({
+  currencyCode = "IDR",
+  onSendToFx,
+}: {
+  currencyCode?: string;
+  onSendToFx?: (amount: number, fromCurrency: string) => void;
+}) {
   const [expression, setExpression] = useState("");
   const [scientific, setScientific] = useState(false);
   const [angleMode, setAngleMode] = useState<AngleMode>("DEG");
+  const [moneyMode, setMoneyMode] = useState(true);
   const [justEvaluated, setJustEvaluated] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [history, setHistory] = useState<CalcHistoryItem[]>([]);
+
+  const currencyPrefix = getShortCurrencyPrefix(currencyCode);
 
   useEffect(() => {
     try {
@@ -56,11 +78,13 @@ export function StandardCalculatorPanel() {
     [expression, angleMode],
   );
 
+  const formattedExpr = useMemo(() => formatExpressionDisplay(expression), [expression]);
+
   const appendToken = useCallback(
     (token: string) => {
       setErrorMsg(null);
       setExpression((prev) => {
-        const isOperator = /^[+\-×÷^%]$/.test(token);
+        const isOperator = /^[+\-×÷−^%]$/.test(token);
         if (justEvaluated && !isOperator) {
           setJustEvaluated(false);
           return token;
@@ -95,14 +119,15 @@ export function StandardCalculatorPanel() {
     const nextItem: CalcHistoryItem = {
       id: `calc-${Date.now()}`,
       expression,
-      result: formatCalcNumber(res.value),
+      displayExpr: formatExpressionDisplay(expression),
+      result: formatCalcNumber(res.value, currencyCode, moneyMode),
       at: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
     };
     persistHistory([nextItem, ...history].slice(0, 20));
     setExpression(formatted);
     setErrorMsg(null);
     setJustEvaluated(true);
-  }, [expression, angleMode, history, persistHistory]);
+  }, [expression, angleMode, currencyCode, moneyMode, history, persistHistory]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -146,7 +171,11 @@ export function StandardCalculatorPanel() {
 
   async function handleCopy() {
     const val =
-      liveEval.value !== null ? String(liveEval.value) : expression.trim();
+      liveEval.value !== null
+        ? moneyMode
+          ? formatCalcNumber(liveEval.value, currencyCode, true)
+          : String(liveEval.value)
+        : expression.trim();
     if (!val) return;
     try {
       await navigator.clipboard.writeText(val);
@@ -156,6 +185,20 @@ export function StandardCalculatorPanel() {
       /* ignore */
     }
   }
+
+  const quickAddValues = isZeroDecimalCurrency(currencyCode)
+    ? [
+        { label: "+10rb", val: "10000" },
+        { label: "+50rb", val: "50000" },
+        { label: "+100rb", val: "100000" },
+        { label: "+1jt", val: "1000000" },
+      ]
+    : [
+        { label: "+10", val: "10" },
+        { label: "+50", val: "50" },
+        { label: "+100", val: "100" },
+        { label: "+1.000", val: "1000" },
+      ];
 
   const numBtn =
     "flex h-12 items-center justify-center rounded-2xl border border-border bg-background font-display text-base font-bold text-foreground transition-colors hover:border-brand/50 hover:bg-muted active:scale-[0.98]";
@@ -189,7 +232,18 @@ export function StandardCalculatorPanel() {
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setMoneyMode((m) => !m)}
+              className={`rounded-xl border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                moneyMode
+                  ? "border-brand bg-nusa-primary/15 text-brand"
+                  : "border-border bg-muted text-muted-foreground"
+              }`}
+            >
+              Format {currencyPrefix} ({currencyCode})
+            </button>
             {scientific && (
               <button
                 type="button"
@@ -211,11 +265,24 @@ export function StandardCalculatorPanel() {
               )}
               {copied ? "Disalin" : "Salin"}
             </button>
+            {onSendToFx && liveEval.value !== null && liveEval.value > 0 && (
+              <button
+                type="button"
+                onClick={() => onSendToFx(liveEval.value as number, currencyCode)}
+                className="inline-flex items-center gap-1 rounded-xl bg-nusa-gold px-2.5 py-1 text-[11px] font-bold text-nusa-deepest hover:bg-nusa-goldlight"
+              >
+                <ArrowLeftRight className="h-3 w-3" />
+                Ke Kurs
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Display screen */}
+        {/* Display screen with live thousand-dot preview */}
         <div className="mt-4 rounded-2xl border border-nusa-gold/25 bg-gradient-to-br from-[#042A21] via-[#063E30] to-[#08523F] p-5 text-right text-white shadow-inner">
+          <div className="min-h-[20px] truncate text-xs font-medium text-[#B7CBBF]">
+            {formattedExpr || `Mode ${moneyMode ? currencyCode : "Angka"}`}
+          </div>
           <input
             type="text"
             value={expression}
@@ -232,17 +299,53 @@ export function StandardCalculatorPanel() {
             }}
             placeholder="0"
             aria-label="Ekspresi kalkulator"
-            className="w-full bg-transparent text-right font-display text-2xl font-extrabold tracking-tight text-white outline-none placeholder:text-white/40 sm:text-3xl"
+            className="mt-1 w-full bg-transparent text-right font-display text-2xl font-extrabold tracking-tight text-white outline-none placeholder:text-white/40 sm:text-3xl"
           />
-          <div className="mt-2 min-h-[22px] text-sm font-semibold">
+          <div className="mt-2 min-h-[24px] text-base font-bold">
             {errorMsg ? (
-              <span className="text-[#FF9B94]">{errorMsg}</span>
+              <span className="text-xs text-[#FF9B94]">{errorMsg}</span>
             ) : liveEval.value !== null ? (
-              <span className="text-nusa-goldlight">= {formatCalcNumber(liveEval.value)}</span>
+              <span className="text-nusa-goldlight">
+                = {formatCalcNumber(liveEval.value, currencyCode, moneyMode)}
+              </span>
             ) : (
-              <span className="text-white/45">Ketik angka atau gunakan tombol di bawah</span>
+              <span className="text-xs font-normal text-white/45">
+                Ketik angka atau gunakan tombol di bawah
+              </span>
             )}
           </div>
+        </div>
+
+        {/* Quick nominal shortcuts */}
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {quickAddValues.map((q) => (
+            <button
+              key={q.label}
+              type="button"
+              onClick={() => {
+                setErrorMsg(null);
+                setExpression((prev) => {
+                  const trimmed = prev.trim();
+                  if (!trimmed || justEvaluated) {
+                    setJustEvaluated(false);
+                    return q.val;
+                  }
+                  if (/[+\-×÷−^(]$/.test(trimmed)) return `${trimmed}${q.val}`;
+                  return `${trimmed}+${q.val}`;
+                });
+              }}
+              className="rounded-lg border border-border bg-muted/60 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground hover:border-brand hover:text-foreground"
+            >
+              {q.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => appendToken("000")}
+            className="rounded-lg border border-border bg-muted/60 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground hover:border-brand hover:text-foreground"
+          >
+            .000
+          </button>
         </div>
 
         {/* Scientific keypad */}
@@ -335,7 +438,7 @@ export function StandardCalculatorPanel() {
             0
           </button>
           <button type="button" onClick={() => appendToken(".")} className={numBtn}>
-            .
+            ,
           </button>
           <button
             type="button"
@@ -372,7 +475,7 @@ export function StandardCalculatorPanel() {
             menyimpan hasil perhitungan di sini.
           </div>
         ) : (
-          <ul className="mt-4 max-h-[380px] divide-y divide-border overflow-y-auto">
+          <ul className="mt-4 max-h-[420px] divide-y divide-border overflow-y-auto">
             {history.map((item) => (
               <li key={item.id} className="py-2.5">
                 <button
@@ -384,7 +487,8 @@ export function StandardCalculatorPanel() {
                   className="w-full rounded-xl p-1.5 text-right transition-colors hover:bg-muted/70"
                 >
                   <p className="truncate text-xs text-muted-foreground">
-                    {item.expression} · <span className="text-[10px]">{item.at}</span>
+                    {item.displayExpr || item.expression} ·{" "}
+                    <span className="text-[10px]">{item.at}</span>
                   </p>
                   <p className="mt-0.5 font-display text-base font-bold text-brand">
                     = {item.result}

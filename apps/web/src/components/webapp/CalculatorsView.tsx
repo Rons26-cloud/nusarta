@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeftRight,
   Briefcase,
   Calculator,
+  Coins,
   Home,
   Percent,
   PiggyBank,
@@ -23,7 +24,20 @@ import {
   type PtkpStatus,
   type UnitCategory,
 } from "@/lib/calculator-engine";
+import {
+  formatMoneyInput,
+  getShortCurrencyPrefix,
+  numberToMoneyInput,
+  parseMoneyInput,
+} from "@/lib/currency-input";
 import { formatIdr } from "@/lib/finance-api";
+import {
+  convertCurrency,
+  getFxRatesSnapshot,
+  refreshLiveFxRates,
+  type FxRateTable,
+} from "@/lib/fx-rates";
+import { getAllWorldCurrencies } from "@/lib/global-locale";
 import {
   calculateEmergencyFund,
   calculateLoanInstallment,
@@ -58,145 +72,249 @@ const TABS: Array<{ id: CalcTab; label: string; icon: typeof Calculator }> = [
   { id: "units", label: "Konversi Satuan", icon: Ruler },
 ];
 
+function MoneyInput({
+  value,
+  onChange,
+  currencyCode,
+  placeholder = "0",
+}: {
+  value: string;
+  onChange: (formatted: string) => void;
+  currencyCode: string;
+  placeholder?: string;
+}) {
+  const prefix = getShortCurrencyPrefix(currencyCode);
+  return (
+    <div className="mt-1 flex items-center rounded-xl border border-border bg-background px-3 focus-within:border-brand">
+      <span className="mr-2 shrink-0 text-xs font-bold text-muted-foreground">{prefix}</span>
+      <input
+        type="text"
+        inputMode="decimal"
+        value={value}
+        onChange={(e) => onChange(formatMoneyInput(e.target.value, currencyCode))}
+        placeholder={placeholder}
+        className="w-full bg-transparent py-2.5 text-sm font-semibold text-foreground outline-none"
+      />
+    </div>
+  );
+}
+
 export function CalculatorsView() {
   const { data, localePrefs } = useWorkspace();
   const [tab, setTab] = useState<CalcTab>("standard");
+  const [fxTable, setFxTable] = useState<FxRateTable>(() => getFxRatesSnapshot());
+  const [activeCurrency, setActiveCurrency] = useState<string>(
+    () => localePrefs.currency || "IDR",
+  );
+  const [fxBridgeAmount, setFxBridgeAmount] = useState<number | null>(null);
+  const [fxBridgeFrom, setFxBridgeFrom] = useState<string | null>(null);
 
+  useEffect(() => {
+    void refreshLiveFxRates().then(setFxTable);
+  }, []);
+
+  // Follow global currency change automatically
+  useEffect(() => {
+    if (localePrefs.currency && localePrefs.currency !== activeCurrency) {
+      handleCurrencySwitch(localePrefs.currency);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [localePrefs.currency]);
+
+  const worldCurrencies = useMemo(
+    () => getAllWorldCurrencies(localePrefs.language),
+    [localePrefs.language],
+  );
+
+  // Real NUSARTA liquid cash converted to activeCurrency
   const realLiquidCash = useMemo(
     () =>
       data.accounts
         .filter((a) => !a.is_archived)
-        .reduce((sum, a) => sum + a.balance, 0),
-    [data.accounts],
+        .reduce(
+          (sum, a) => sum + convertCurrency(a.balance, a.currency_code, activeCurrency, fxTable),
+          0,
+        ),
+    [data.accounts, activeCurrency, fxTable],
   );
 
-  // Investasi (Compound Interest) state
-  const [invInitial, setInvInitial] = useState("10000000");
-  const [invMonthly, setInvMonthly] = useState("1500000");
+  const fmt = (val: number) => formatIdr(val, activeCurrency);
+  const parseCur = (str: string) => parseMoneyInput(str, activeCurrency);
+  const curPrefix = getShortCurrencyPrefix(activeCurrency);
+
+  // 1. Investasi (Compound Interest) state — cleanly formatted with thousand dots
+  const [invInitial, setInvInitial] = useState("10.000.000");
+  const [invMonthly, setInvMonthly] = useState("1.500.000");
   const [invReturn, setInvReturn] = useState("10");
   const [invYears, setInvYears] = useState("10");
 
-  // Diskon & PPN state
-  const [discPrice, setDiscPrice] = useState("500000");
+  // 2. Diskon & PPN state
+  const [discPrice, setDiscPrice] = useState("500.000");
   const [discQty, setDiscQty] = useState("1");
   const [discPct1, setDiscPct1] = useState("20");
   const [discPct2, setDiscPct2] = useState("0");
   const [taxPct, setTaxPct] = useState("11");
 
-  // Gaji Bersih state
-  const [baseSalary, setBaseSalary] = useState("9000000");
-  const [allowance, setAllowance] = useState("1500000");
+  // 3. Gaji Bersih state
+  const [baseSalary, setBaseSalary] = useState("9.000.000");
+  const [allowance, setAllowance] = useState("1.500.000");
   const [ptkp, setPtkp] = useState<PtkpStatus>("TK/0");
   const [includeBpjs, setIncludeBpjs] = useState(true);
 
-  // Dana Pensiun state
+  // 4. Dana Pensiun state
   const [curAge, setCurAge] = useState("28");
   const [retAge, setRetAge] = useState("55");
-  const [retExpense, setRetExpense] = useState("6000000");
+  const [retExpense, setRetExpense] = useState("6.000.000");
   const [retInflation, setRetInflation] = useState("4");
   const [retReturn, setRetReturn] = useState("9");
-  const [retSavings, setRetSavings] = useState(() => String(Math.max(0, Math.round(realLiquidCash))));
+  const [retSavings, setRetSavings] = useState(() =>
+    realLiquidCash > 0 ? numberToMoneyInput(realLiquidCash, localePrefs.currency || "IDR") : "25.000.000",
+  );
 
-  // Zakat Maal state
-  const [zCash, setZCash] = useState(() => String(Math.max(0, Math.round(realLiquidCash))));
+  // 5. Zakat Maal state
+  const [zCash, setZCash] = useState(() =>
+    realLiquidCash > 0 ? numberToMoneyInput(realLiquidCash, localePrefs.currency || "IDR") : "0",
+  );
   const [zAssets, setZAssets] = useState("0");
   const [zReceivables, setZReceivables] = useState("0");
   const [zDebts, setZDebts] = useState("0");
-  const [goldPrice, setGoldPrice] = useState("1550000");
+  const [goldPrice, setGoldPrice] = useState("1.550.000");
 
-  // Emergency Fund state
-  const [monthlyExpense, setMonthlyExpense] = useState("4500000");
+  // 6. Emergency Fund state
+  const [monthlyExpense, setMonthlyExpense] = useState("4.500.000");
   const [dependents, setDependents] = useState("0");
   const [isFreelance, setIsFreelance] = useState(false);
 
-  // KPR / Loan Simulation state
-  const [propertyPrice, setPropertyPrice] = useState("450000000");
-  const [downPayment, setDownPayment] = useState("100000000");
+  // 7. KPR / Loan Simulation state
+  const [propertyPrice, setPropertyPrice] = useState("450.000.000");
+  const [downPayment, setDownPayment] = useState("100.000.000");
   const [interestPct, setInterestPct] = useState("8.5");
   const [tenureYears, setTenureYears] = useState("15");
-  const [monthlyIncome, setMonthlyIncome] = useState("12000000");
+  const [monthlyIncome, setMonthlyIncome] = useState("12.000.000");
 
-  // Unit Converter state
+  // 8. Unit Converter state
   const [unitCat, setUnitCat] = useState<UnitCategory>("length");
   const [unitVal, setUnitVal] = useState("1");
   const [unitFrom, setUnitFrom] = useState("km");
   const [unitTo, setUnitTo] = useState("m");
 
+  // Smoothly convert all monetary calculator fields whenever user switches currency (e.g. IDR <-> USD/SGD/MYR)
+  function handleCurrencySwitch(nextCurrency: string) {
+    const prevCurrency = activeCurrency;
+    if (nextCurrency === prevCurrency) return;
+    const conv = (raw: string) => {
+      const n = parseMoneyInput(raw, prevCurrency);
+      if (n <= 0) return "";
+      return numberToMoneyInput(convertCurrency(n, prevCurrency, nextCurrency, fxTable), nextCurrency);
+    };
+    setInvInitial((v) => conv(v));
+    setInvMonthly((v) => conv(v));
+    setDiscPrice((v) => conv(v));
+    setBaseSalary((v) => conv(v));
+    setAllowance((v) => conv(v));
+    setRetExpense((v) => conv(v));
+    setRetSavings((v) => conv(v));
+    setZCash((v) => conv(v));
+    setZAssets((v) => conv(v));
+    setZReceivables((v) => conv(v));
+    setZDebts((v) => conv(v));
+    setGoldPrice((v) => conv(v));
+    setMonthlyExpense((v) => conv(v));
+    setPropertyPrice((v) => conv(v));
+    setDownPayment((v) => conv(v));
+    setMonthlyIncome((v) => conv(v));
+    setActiveCurrency(nextCurrency);
+  }
+
   const investRes = useMemo(
     () =>
       calculateCompoundInvestment({
-        initialDeposit: Number(invInitial.replace(/\D/g, "")) || 0,
-        monthlyContribution: Number(invMonthly.replace(/\D/g, "")) || 0,
+        initialDeposit: parseCur(invInitial),
+        monthlyContribution: parseCur(invMonthly),
         annualReturnPct: Number(invReturn.replace(",", ".")) || 0,
         years: Number(invYears) || 1,
       }),
-    [invInitial, invMonthly, invReturn, invYears],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [invInitial, invMonthly, invReturn, invYears, activeCurrency],
   );
 
   const discRes = useMemo(
     () =>
       calculateDiscountAndTax({
-        unitPrice: Number(discPrice.replace(/\D/g, "")) || 0,
+        unitPrice: parseCur(discPrice),
         quantity: Number(discQty) || 1,
         discountPct: Number(discPct1.replace(",", ".")) || 0,
         extraDiscountPct: Number(discPct2.replace(",", ".")) || 0,
         taxPct: Number(taxPct.replace(",", ".")) || 0,
       }),
-    [discPrice, discQty, discPct1, discPct2, taxPct],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [discPrice, discQty, discPct1, discPct2, taxPct, activeCurrency],
   );
 
-  const salaryRes = useMemo(
-    () =>
-      calculateSalaryNet({
-        baseSalary: Number(baseSalary.replace(/\D/g, "")) || 0,
-        fixedAllowance: Number(allowance.replace(/\D/g, "")) || 0,
-        ptkpStatus: ptkp,
-        includeBpjs,
-      }),
-    [baseSalary, allowance, ptkp, includeBpjs],
-  );
+  // Salary BPJS & PPh 21 are computed in IDR statutory caps then converted back to activeCurrency if user switched currency
+  const salaryRes = useMemo(() => {
+    const baseIdr = convertCurrency(parseCur(baseSalary), activeCurrency, "IDR", fxTable);
+    const allowIdr = convertCurrency(parseCur(allowance), activeCurrency, "IDR", fxTable);
+    const idrRes = calculateSalaryNet({
+      baseSalary: baseIdr,
+      fixedAllowance: allowIdr,
+      ptkpStatus: ptkp,
+      includeBpjs,
+    });
+    if (activeCurrency === "IDR") return idrRes;
+    const toCur = (v: number) => convertCurrency(v, "IDR", activeCurrency, fxTable);
+    return {
+      grossMonthly: toCur(idrRes.grossMonthly),
+      bpjsKesehatan: toCur(idrRes.bpjsKesehatan),
+      bpjsKetenagakerjaan: toCur(idrRes.bpjsKetenagakerjaan),
+      estimatedPph21Monthly: toCur(idrRes.estimatedPph21Monthly),
+      totalDeductions: toCur(idrRes.totalDeductions),
+      netMonthly: toCur(idrRes.netMonthly),
+      netAnnual: toCur(idrRes.netAnnual),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [baseSalary, allowance, ptkp, includeBpjs, activeCurrency, fxTable]);
 
   const retRes = useMemo(
     () =>
       calculateRetirementPlan({
         currentAge: Number(curAge) || 25,
         retirementAge: Number(retAge) || 55,
-        currentMonthlyExpense: Number(retExpense.replace(/\D/g, "")) || 0,
+        currentMonthlyExpense: parseCur(retExpense),
         inflationPct: Number(retInflation.replace(",", ".")) || 4,
         expectedReturnPct: Number(retReturn.replace(",", ".")) || 8,
-        currentSavings: Number(retSavings.replace(/\D/g, "")) || 0,
+        currentSavings: parseCur(retSavings),
       }),
-    [curAge, retAge, retExpense, retInflation, retReturn, retSavings],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [curAge, retAge, retExpense, retInflation, retReturn, retSavings, activeCurrency],
   );
 
   const zakatRes = useMemo(
     () =>
       calculateZakatMaal({
-        liquidCash: Number(zCash.replace(/\D/g, "")) || 0,
-        goldAndAssets: Number(zAssets.replace(/\D/g, "")) || 0,
-        receivables: Number(zReceivables.replace(/\D/g, "")) || 0,
-        shortTermDebts: Number(zDebts.replace(/\D/g, "")) || 0,
-        goldPricePerGram: Number(goldPrice.replace(/\D/g, "")) || 1_550_000,
+        liquidCash: parseCur(zCash),
+        goldAndAssets: parseCur(zAssets),
+        receivables: parseCur(zReceivables),
+        shortTermDebts: parseCur(zDebts),
+        goldPricePerGram: parseCur(goldPrice) || convertCurrency(1_550_000, "IDR", activeCurrency, fxTable),
       }),
-    [zCash, zAssets, zReceivables, zDebts, goldPrice],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [zCash, zAssets, zReceivables, zDebts, goldPrice, activeCurrency, fxTable],
   );
 
   const efRes = useMemo(
     () =>
       calculateEmergencyFund({
-        monthlyExpense: Number(monthlyExpense.replace(/\D/g, "")) || 0,
+        monthlyExpense: parseCur(monthlyExpense),
         dependents: Number(dependents) || 0,
         isFreelance,
         currentLiquidBalance: realLiquidCash,
       }),
-    [monthlyExpense, dependents, isFreelance, realLiquidCash],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [monthlyExpense, dependents, isFreelance, realLiquidCash, activeCurrency],
   );
 
-  const effectiveLoanPrincipal = Math.max(
-    0,
-    (Number(propertyPrice.replace(/\D/g, "")) || 0) -
-      (Number(downPayment.replace(/\D/g, "")) || 0),
-  );
+  const effectiveLoanPrincipal = Math.max(0, parseCur(propertyPrice) - parseCur(downPayment));
 
   const loanRes = useMemo(
     () =>
@@ -204,9 +322,10 @@ export function CalculatorsView() {
         principal: effectiveLoanPrincipal,
         annualInterestPct: Number(interestPct.replace(",", ".")) || 0,
         tenureMonths: Math.max(1, (Number(tenureYears) || 1) * 12),
-        monthlyIncome: Number(monthlyIncome.replace(/\D/g, "")) || 0,
+        monthlyIncome: parseCur(monthlyIncome),
       }),
-    [effectiveLoanPrincipal, interestPct, tenureYears, monthlyIncome],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [effectiveLoanPrincipal, interestPct, tenureYears, monthlyIncome, activeCurrency],
   );
 
   const unitConverted = useMemo(() => {
@@ -226,8 +345,8 @@ export function CalculatorsView() {
 
   return (
     <div className="space-y-6">
-      {/* Unified Calculator Suite Navigation */}
-      <div className="rounded-3xl border border-border bg-card p-4 shadow-sm sm:p-5">
+      {/* Unified Calculator Suite Navigation + Active Currency Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-card p-4 shadow-sm sm:p-5">
         <div className="flex flex-wrap gap-1.5">
           {TABS.map((item) => {
             const Icon = item.icon;
@@ -249,16 +368,48 @@ export function CalculatorsView() {
             );
           })}
         </div>
+
+        {/* Currency adapter for all calculators */}
+        <div className="flex items-center gap-2 rounded-2xl border border-border bg-muted/40 px-3 py-1.5">
+          <Coins className="h-3.5 w-3.5 shrink-0 text-nusa-gold" />
+          <label htmlFor="calc-active-currency" className="text-[11px] font-semibold text-muted-foreground">
+            Mata Uang:
+          </label>
+          <select
+            id="calc-active-currency"
+            data-no-translate="true"
+            value={activeCurrency}
+            onChange={(e) => handleCurrencySwitch(e.target.value)}
+            className="bg-transparent text-xs font-bold text-foreground outline-none"
+          >
+            {worldCurrencies.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.code} ({getShortCurrencyPrefix(c.code)})
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {/* 1. Standard & Scientific Calculator */}
-      {tab === "standard" && <StandardCalculatorPanel />}
+      {tab === "standard" && (
+        <StandardCalculatorPanel
+          currencyCode={activeCurrency}
+          onSendToFx={(amt, fromCur) => {
+            setFxBridgeAmount(amt);
+            setFxBridgeFrom(fromCur);
+            setTab("fx");
+          }}
+        />
+      )}
 
       {/* 2. Google-Style Live Online Currency Converter */}
       {tab === "fx" && (
         <GoogleFxPanel
-          defaultCurrency={localePrefs.currency || "IDR"}
+          defaultCurrency={activeCurrency}
           language={localePrefs.language || "id"}
+          initialAmount={fxBridgeAmount}
+          initialFrom={fxBridgeFrom}
         />
       )}
 
@@ -267,30 +418,20 @@ export function CalculatorsView() {
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-4 rounded-3xl border border-border bg-card p-6 shadow-sm">
             <h2 className="font-display text-base font-bold text-foreground">
-              Kalkulator Investasi &amp; Bunga Majemuk
+              Kalkulator Investasi &amp; Bunga Majemuk ({curPrefix})
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="text-xs font-medium text-muted-foreground">Modal Awal (Rp)</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={invInitial}
-                  onChange={(e) => setInvInitial(e.target.value)}
-                  className={inputClass}
-                />
+                <label className="text-xs font-medium text-muted-foreground">
+                  Modal Awal ({curPrefix})
+                </label>
+                <MoneyInput value={invInitial} onChange={setInvInitial} currencyCode={activeCurrency} />
               </div>
               <div>
                 <label className="text-xs font-medium text-muted-foreground">
-                  Setoran Rutin / Bulan (Rp)
+                  Setoran Rutin / Bulan ({curPrefix})
                 </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={invMonthly}
-                  onChange={(e) => setInvMonthly(e.target.value)}
-                  className={inputClass}
-                />
+                <MoneyInput value={invMonthly} onChange={setInvMonthly} currencyCode={activeCurrency} />
               </div>
               <div>
                 <label className="text-xs font-medium text-muted-foreground">
@@ -341,21 +482,21 @@ export function CalculatorsView() {
               Estimasi Nilai Akhir ({invYears} Tahun)
             </p>
             <p className="mt-1 font-display text-3xl font-extrabold text-nusa-goldlight">
-              {formatIdr(investRes.finalBalance)}
+              {fmt(investRes.finalBalance)}
             </p>
             <p className="mt-1 text-xs text-[#86DDB0]">
-              Keuntungan majemuk: +{formatIdr(investRes.totalProfit)} ({investRes.roiPercent}%)
+              Keuntungan majemuk: +{fmt(investRes.totalProfit)} ({investRes.roiPercent}%)
             </p>
 
             <div className="mt-4 grid grid-cols-2 gap-3 rounded-2xl bg-white/10 p-3.5 text-xs">
               <div>
                 <p className="text-[#CFE0D7]">Total Modal Disetor</p>
-                <p className="mt-1 font-bold">{formatIdr(investRes.totalContributed)}</p>
+                <p className="mt-1 font-bold">{fmt(investRes.totalContributed)}</p>
               </div>
               <div>
                 <p className="text-[#CFE0D7]">Total Imbal Hasil</p>
                 <p className="mt-1 font-bold text-nusa-goldlight">
-                  {formatIdr(investRes.totalProfit)}
+                  {fmt(investRes.totalProfit)}
                 </p>
               </div>
             </div>
@@ -381,7 +522,7 @@ export function CalculatorsView() {
                       return (
                         <div
                           key={row.year}
-                          title={`Tahun ${row.year}: ${formatIdr(row.balance)}`}
+                          title={`Tahun ${row.year}: ${fmt(row.balance)}`}
                           className="flex flex-1 flex-col items-center gap-1"
                         >
                           <div
@@ -409,25 +550,15 @@ export function CalculatorsView() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="text-xs font-medium text-muted-foreground">
-                  Harga Properti / Barang (Rp)
+                  Harga Properti / Barang ({curPrefix})
                 </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={propertyPrice}
-                  onChange={(e) => setPropertyPrice(e.target.value)}
-                  className={inputClass}
-                />
+                <MoneyInput value={propertyPrice} onChange={setPropertyPrice} currencyCode={activeCurrency} />
               </div>
               <div>
-                <label className="text-xs font-medium text-muted-foreground">Uang Muka / DP (Rp)</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={downPayment}
-                  onChange={(e) => setDownPayment(e.target.value)}
-                  className={inputClass}
-                />
+                <label className="text-xs font-medium text-muted-foreground">
+                  Uang Muka / DP ({curPrefix})
+                </label>
+                <MoneyInput value={downPayment} onChange={setDownPayment} currencyCode={activeCurrency} />
               </div>
               <div>
                 <label className="text-xs font-medium text-muted-foreground">
@@ -454,25 +585,19 @@ export function CalculatorsView() {
             </div>
             <div>
               <label className="text-xs font-medium text-muted-foreground">
-                Pemasukan Bulanan (Rp)
+                Pemasukan Bulanan ({curPrefix})
               </label>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={monthlyIncome}
-                onChange={(e) => setMonthlyIncome(e.target.value)}
-                className={inputClass}
-              />
+              <MoneyInput value={monthlyIncome} onChange={setMonthlyIncome} currencyCode={activeCurrency} />
             </div>
           </div>
 
           <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
             <p className="text-xs text-muted-foreground">Estimasi Cicilan per Bulan</p>
             <p className="mt-1 font-display text-3xl font-extrabold text-foreground">
-              {formatIdr(loanRes.monthlyInstallment)}
+              {fmt(loanRes.monthlyInstallment)}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Pokok pinjaman setelah DP: <strong>{formatIdr(effectiveLoanPrincipal)}</strong>
+              Pokok pinjaman setelah DP: <strong>{fmt(effectiveLoanPrincipal)}</strong>
             </p>
             {loanRes.debtToIncomeRatio !== null && (
               <p
@@ -489,11 +614,11 @@ export function CalculatorsView() {
             <div className="mt-5 grid grid-cols-2 gap-3 rounded-2xl bg-muted/50 p-4 text-xs">
               <div>
                 <p className="text-muted-foreground">Total Bunga</p>
-                <p className="mt-1 font-bold text-negative">{formatIdr(loanRes.totalInterest)}</p>
+                <p className="mt-1 font-bold text-negative">{fmt(loanRes.totalInterest)}</p>
               </div>
               <div>
                 <p className="text-muted-foreground">Total Pembayaran</p>
-                <p className="mt-1 font-bold text-foreground">{formatIdr(loanRes.totalPayment)}</p>
+                <p className="mt-1 font-bold text-foreground">{fmt(loanRes.totalPayment)}</p>
               </div>
             </div>
           </div>
@@ -509,14 +634,10 @@ export function CalculatorsView() {
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="text-xs font-medium text-muted-foreground">Harga Satuan (Rp)</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={discPrice}
-                  onChange={(e) => setDiscPrice(e.target.value)}
-                  className={inputClass}
-                />
+                <label className="text-xs font-medium text-muted-foreground">
+                  Harga Satuan ({curPrefix})
+                </label>
+                <MoneyInput value={discPrice} onChange={setDiscPrice} currencyCode={activeCurrency} />
               </div>
               <div>
                 <label className="text-xs font-medium text-muted-foreground">Jumlah (Qty)</label>
@@ -579,32 +700,32 @@ export function CalculatorsView() {
           <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
             <p className="text-xs text-muted-foreground">Total yang Harus Dibayar</p>
             <p className="mt-1 font-display text-3xl font-extrabold text-brand">
-              {formatIdr(discRes.finalTotal)}
+              {fmt(discRes.finalTotal)}
             </p>
             <span className="mt-2 inline-block rounded-full bg-positive/15 px-3 py-1 text-xs font-bold text-positive">
-              Hemat {formatIdr(discRes.discountAmount)} ({discRes.effectiveDiscountPct}%)
+              Hemat {fmt(discRes.discountAmount)} ({discRes.effectiveDiscountPct}%)
             </span>
 
             <div className="mt-5 space-y-2 rounded-2xl bg-muted/50 p-4 text-xs">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Harga Awal (Subtotal)</span>
-                <span className="font-semibold text-foreground">{formatIdr(discRes.subtotal)}</span>
+                <span className="font-semibold text-foreground">{fmt(discRes.subtotal)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Total Potongan Diskon</span>
                 <span className="font-semibold text-positive">
-                  − {formatIdr(discRes.discountAmount)}
+                  − {fmt(discRes.discountAmount)}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Setelah Diskon</span>
                 <span className="font-semibold text-foreground">
-                  {formatIdr(discRes.priceAfterDiscount)}
+                  {fmt(discRes.priceAfterDiscount)}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Pajak / PPN ({taxPct}%)</span>
-                <span className="font-semibold text-negative">+ {formatIdr(discRes.taxAmount)}</span>
+                <span className="font-semibold text-negative">+ {fmt(discRes.taxAmount)}</span>
               </div>
             </div>
           </div>
@@ -620,26 +741,16 @@ export function CalculatorsView() {
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="text-xs font-medium text-muted-foreground">Gaji Pokok (Rp)</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={baseSalary}
-                  onChange={(e) => setBaseSalary(e.target.value)}
-                  className={inputClass}
-                />
+                <label className="text-xs font-medium text-muted-foreground">
+                  Gaji Pokok ({curPrefix})
+                </label>
+                <MoneyInput value={baseSalary} onChange={setBaseSalary} currencyCode={activeCurrency} />
               </div>
               <div>
                 <label className="text-xs font-medium text-muted-foreground">
-                  Tunjangan Tetap (Rp)
+                  Tunjangan Tetap ({curPrefix})
                 </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={allowance}
-                  onChange={(e) => setAllowance(e.target.value)}
-                  className={inputClass}
-                />
+                <MoneyInput value={allowance} onChange={setAllowance} currencyCode={activeCurrency} />
               </div>
             </div>
             <div>
@@ -670,34 +781,34 @@ export function CalculatorsView() {
           <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
             <p className="text-xs text-muted-foreground">Estimasi Gaji Bersih / Bulan</p>
             <p className="mt-1 font-display text-3xl font-extrabold text-positive">
-              {formatIdr(salaryRes.netMonthly)}
+              {fmt(salaryRes.netMonthly)}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Setahun: <strong>{formatIdr(salaryRes.netAnnual)}</strong>
+              Setahun: <strong>{fmt(salaryRes.netAnnual)}</strong>
             </p>
             <div className="mt-5 space-y-2 rounded-2xl bg-muted/50 p-4 text-xs">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Gaji Kotor (Bruto)</span>
                 <span className="font-semibold text-foreground">
-                  {formatIdr(salaryRes.grossMonthly)}
+                  {fmt(salaryRes.grossMonthly)}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">BPJS Kesehatan (1%)</span>
                 <span className="font-semibold text-negative">
-                  − {formatIdr(salaryRes.bpjsKesehatan)}
+                  − {fmt(salaryRes.bpjsKesehatan)}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">BPJS Ketenagakerjaan (JHT + JP)</span>
                 <span className="font-semibold text-negative">
-                  − {formatIdr(salaryRes.bpjsKetenagakerjaan)}
+                  − {fmt(salaryRes.bpjsKetenagakerjaan)}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Estimasi PPh 21 / Bulan</span>
                 <span className="font-semibold text-negative">
-                  − {formatIdr(salaryRes.estimatedPph21Monthly)}
+                  − {fmt(salaryRes.estimatedPph21Monthly)}
                 </span>
               </div>
             </div>
@@ -737,27 +848,15 @@ export function CalculatorsView() {
               </div>
               <div>
                 <label className="text-xs font-medium text-muted-foreground">
-                  Biaya Hidup Bulanan Kini (Rp)
+                  Biaya Hidup Bulanan Kini ({curPrefix})
                 </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={retExpense}
-                  onChange={(e) => setRetExpense(e.target.value)}
-                  className={inputClass}
-                />
+                <MoneyInput value={retExpense} onChange={setRetExpense} currencyCode={activeCurrency} />
               </div>
               <div>
                 <label className="text-xs font-medium text-muted-foreground">
-                  Tabungan Pensiun Saat Ini (Rp)
+                  Tabungan Pensiun Saat Ini ({curPrefix})
                 </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={retSavings}
-                  onChange={(e) => setRetSavings(e.target.value)}
-                  className={inputClass}
-                />
+                <MoneyInput value={retSavings} onChange={setRetSavings} currencyCode={activeCurrency} />
               </div>
               <div>
                 <label className="text-xs font-medium text-muted-foreground">Inflasi (% / Tahun)</label>
@@ -787,21 +886,21 @@ export function CalculatorsView() {
               Target Dana Pensiun ({retRes.yearsToRetire} tahun lagi)
             </p>
             <p className="mt-1 font-display text-3xl font-extrabold text-nusa-goldlight">
-              {formatIdr(retRes.requiredCorpus)}
+              {fmt(retRes.requiredCorpus)}
             </p>
             <p className="mt-2 text-xs text-[#CFE0D7]">
               Estimasi investasi rutin yang disarankan:{" "}
-              <strong className="text-white">{formatIdr(retRes.monthlyInvestmentNeeded)} / bulan</strong>
+              <strong className="text-white">{fmt(retRes.monthlyInvestmentNeeded)} / bulan</strong>
             </p>
             <div className="mt-5 grid grid-cols-2 gap-3 rounded-2xl bg-white/10 p-4 text-xs">
               <div>
                 <p className="text-[#CFE0D7]">Biaya Hidup Saat Pensiun</p>
-                <p className="mt-1 font-bold">{formatIdr(retRes.futureMonthlyExpense)} / bln</p>
+                <p className="mt-1 font-bold">{fmt(retRes.futureMonthlyExpense)} / bln</p>
               </div>
               <div>
                 <p className="text-[#CFE0D7]">Proyeksi Tabungan Saat Ini</p>
                 <p className="mt-1 font-bold text-[#86DDB0]">
-                  {formatIdr(retRes.projectedExistingSavings)}
+                  {fmt(retRes.projectedExistingSavings)}
                 </p>
               </div>
             </div>
@@ -818,15 +917,9 @@ export function CalculatorsView() {
             </h2>
             <div>
               <label className="text-xs font-medium text-muted-foreground">
-                Pengeluaran Rutin per Bulan (Rp)
+                Pengeluaran Rutin per Bulan ({curPrefix})
               </label>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={monthlyExpense}
-                onChange={(e) => setMonthlyExpense(e.target.value)}
-                className={inputClass}
-              />
+              <MoneyInput value={monthlyExpense} onChange={setMonthlyExpense} currencyCode={activeCurrency} />
             </div>
             <div>
               <label className="text-xs font-medium text-muted-foreground">
@@ -858,11 +951,11 @@ export function CalculatorsView() {
               Target Dana Darurat Ideal ({efRes.recommendedMonths}× pengeluaran bulanan)
             </p>
             <p className="mt-1 font-display text-3xl font-extrabold text-brand">
-              {formatIdr(efRes.targetAmount)}
+              {fmt(efRes.targetAmount)}
             </p>
             <div className="mt-4">
               <div className="flex items-center justify-between text-xs font-semibold">
-                <span>Progres dari Saldo NUSARTA ({formatIdr(realLiquidCash)})</span>
+                <span>Progres dari Saldo NUSARTA ({fmt(realLiquidCash)})</span>
                 <span className="text-brand">{efRes.progressPercent}%</span>
               </div>
               <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-muted">
@@ -881,7 +974,7 @@ export function CalculatorsView() {
               </div>
               <div>
                 <p className="text-muted-foreground">Kekurangan Target</p>
-                <p className="mt-1 font-bold text-negative">{formatIdr(efRes.shortfall)}</p>
+                <p className="mt-1 font-bold text-negative">{fmt(efRes.shortfall)}</p>
               </div>
             </div>
           </div>
@@ -898,7 +991,7 @@ export function CalculatorsView() {
               </h2>
               <button
                 type="button"
-                onClick={() => setZCash(String(Math.max(0, Math.round(realLiquidCash))))}
+                onClick={() => setZCash(numberToMoneyInput(realLiquidCash, activeCurrency))}
                 className="rounded-xl bg-nusa-primary/10 px-3 py-1.5 text-[11px] font-semibold text-brand hover:bg-nusa-primary/20"
               >
                 Isi dari Saldo NUSARTA
@@ -907,64 +1000,34 @@ export function CalculatorsView() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="text-xs font-medium text-muted-foreground">
-                  Kas, Tabungan &amp; E-Wallet (Rp)
+                  Kas, Tabungan &amp; E-Wallet ({curPrefix})
                 </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={zCash}
-                  onChange={(e) => setZCash(e.target.value)}
-                  className={inputClass}
-                />
+                <MoneyInput value={zCash} onChange={setZCash} currencyCode={activeCurrency} />
               </div>
               <div>
                 <label className="text-xs font-medium text-muted-foreground">
-                  Emas, Saham &amp; Investasi (Rp)
+                  Emas, Saham &amp; Investasi ({curPrefix})
                 </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={zAssets}
-                  onChange={(e) => setZAssets(e.target.value)}
-                  className={inputClass}
-                />
+                <MoneyInput value={zAssets} onChange={setZAssets} currencyCode={activeCurrency} />
               </div>
               <div>
                 <label className="text-xs font-medium text-muted-foreground">
-                  Piutang Lancar (Rp)
+                  Piutang Lancar ({curPrefix})
                 </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={zReceivables}
-                  onChange={(e) => setZReceivables(e.target.value)}
-                  className={inputClass}
-                />
+                <MoneyInput value={zReceivables} onChange={setZReceivables} currencyCode={activeCurrency} />
               </div>
               <div>
                 <label className="text-xs font-medium text-muted-foreground">
-                  Hutang Jatuh Tempo (Rp)
+                  Hutang Jatuh Tempo ({curPrefix})
                 </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={zDebts}
-                  onChange={(e) => setZDebts(e.target.value)}
-                  className={inputClass}
-                />
+                <MoneyInput value={zDebts} onChange={setZDebts} currencyCode={activeCurrency} />
               </div>
             </div>
             <div>
               <label className="text-xs font-medium text-muted-foreground">
-                Harga Emas per Gram Hari Ini (Rp)
+                Harga Emas per Gram Hari Ini ({curPrefix})
               </label>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={goldPrice}
-                onChange={(e) => setGoldPrice(e.target.value)}
-                className={inputClass}
-              />
+              <MoneyInput value={goldPrice} onChange={setGoldPrice} currencyCode={activeCurrency} />
             </div>
           </div>
 
@@ -983,22 +1046,22 @@ export function CalculatorsView() {
               </span>
               <p className="mt-4 text-xs text-[#CFE0D7]">Estimasi Zakat Maal (2,5% / Tahun)</p>
               <p className="mt-1 font-display text-3xl font-extrabold text-nusa-goldlight">
-                {formatIdr(zakatRes.zakatAnnual)}
+                {fmt(zakatRes.zakatAnnual)}
               </p>
               {zakatRes.isWajibZakat && (
                 <p className="mt-1 text-xs text-[#B7CBBF]">
-                  Atau dicicil sekitar <strong>{formatIdr(zakatRes.zakatMonthly)} / bulan</strong>
+                  Atau dicicil sekitar <strong>{fmt(zakatRes.zakatMonthly)} / bulan</strong>
                 </p>
               )}
             </div>
             <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl bg-white/10 p-4 text-xs">
               <div>
                 <p className="text-[#CFE0D7]">Harta Kena Zakat</p>
-                <p className="mt-1 font-bold">{formatIdr(zakatRes.netZakatableWealth)}</p>
+                <p className="mt-1 font-bold">{fmt(zakatRes.netZakatableWealth)}</p>
               </div>
               <div>
                 <p className="text-[#CFE0D7]">Batas Nisab (85g Emas)</p>
-                <p className="mt-1 font-bold">{formatIdr(zakatRes.nisabAmount)}</p>
+                <p className="mt-1 font-bold">{fmt(zakatRes.nisabAmount)}</p>
               </div>
             </div>
           </div>

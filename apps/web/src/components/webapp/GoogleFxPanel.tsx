@@ -2,6 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowUpDown, Globe, RefreshCw, Search, TrendingDown, TrendingUp } from "lucide-react";
+import {
+  formatCurrencyRate,
+  formatMoneyInput,
+  getShortCurrencyPrefix,
+  isZeroDecimalCurrency,
+  numberToMoneyInput,
+  parseMoneyInput,
+} from "@/lib/currency-input";
 import { formatIdr } from "@/lib/finance-api";
 import {
   convertCurrency,
@@ -54,26 +62,29 @@ const POPULAR_PAIRS: Array<[string, string]> = [
   ["AUD", "IDR"],
 ];
 
-function formatRateValue(val: number): string {
-  if (!Number.isFinite(val)) return "0";
-  const maxFrac = val >= 100 ? 2 : val >= 1 ? 4 : 6;
-  return new Intl.NumberFormat("id-ID", {
-    minimumFractionDigits: val >= 100 ? 2 : 0,
-    maximumFractionDigits: maxFrac,
-  }).format(val);
-}
-
 export function GoogleFxPanel({
   defaultCurrency,
   language,
+  initialAmount,
+  initialFrom,
 }: {
   defaultCurrency: string;
   language: string;
+  initialAmount?: number | null;
+  initialFrom?: string | null;
 }) {
   const [fxTable, setFxTable] = useState<FxRateTable>(() => getFxRatesSnapshot());
-  const [fromCode, setFromCode] = useState("USD");
-  const [toCode, setToCode] = useState(defaultCurrency === "USD" ? "IDR" : defaultCurrency || "IDR");
-  const [topValue, setTopValue] = useState("1");
+  const [fromCode, setFromCode] = useState(() => initialFrom || "USD");
+  const [toCode, setToCode] = useState(() => {
+    const startFrom = initialFrom || "USD";
+    if (defaultCurrency && defaultCurrency !== startFrom) return defaultCurrency;
+    return startFrom === "IDR" ? "USD" : "IDR";
+  });
+  const [topValue, setTopValue] = useState(() =>
+    initialAmount && initialAmount > 0
+      ? numberToMoneyInput(initialAmount, initialFrom || "USD")
+      : "1",
+  );
   const [bottomValue, setBottomValue] = useState("");
   const [lastEdited, setLastEdited] = useState<"top" | "bottom">("top");
   const [range, setRange] = useState<FxRange>("1M");
@@ -82,6 +93,15 @@ export function GoogleFxPanel({
   const [refreshing, setRefreshing] = useState(false);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [currencySearch, setCurrencySearch] = useState("");
+
+  useEffect(() => {
+    if (initialAmount && initialAmount > 0 && initialFrom) {
+      setFromCode(initialFrom);
+      setToCode(initialFrom === "IDR" ? "USD" : "IDR");
+      setTopValue(numberToMoneyInput(initialAmount, initialFrom));
+      setLastEdited("top");
+    }
+  }, [initialAmount, initialFrom]);
 
   const worldCurrencies = useMemo(() => getAllWorldCurrencies(language), [language]);
   const currencyNameMap = useMemo(
@@ -131,22 +151,20 @@ export function GoogleFxPanel({
     return getExchangeRate(fromCode, toCode, fxTable);
   }, [history, fromCode, toCode, fxTable]);
 
-  // Synchronize two-way Google-style inputs
+  // Synchronize two-way Google-style formatted inputs
   const displayTop = useMemo(() => {
     if (lastEdited === "top") return topValue;
-    const bNum = Number(bottomValue.replace(/[^0-9.]/g, "")) || 0;
+    const bNum = parseMoneyInput(bottomValue, toCode);
     if (!bNum || liveUnitRate <= 0) return "";
-    const calc = bNum / liveUnitRate;
-    return String(Number(calc.toPrecision(8)));
-  }, [lastEdited, topValue, bottomValue, liveUnitRate]);
+    return numberToMoneyInput(bNum / liveUnitRate, fromCode);
+  }, [lastEdited, topValue, bottomValue, liveUnitRate, fromCode, toCode]);
 
   const displayBottom = useMemo(() => {
     if (lastEdited === "bottom") return bottomValue;
-    const tNum = Number(topValue.replace(/[^0-9.]/g, "")) || 0;
+    const tNum = parseMoneyInput(topValue, fromCode);
     if (!tNum) return "";
-    const calc = tNum * liveUnitRate;
-    return String(Number(calc.toFixed(liveUnitRate >= 100 ? 2 : 4)));
-  }, [lastEdited, topValue, bottomValue, liveUnitRate]);
+    return numberToMoneyInput(tNum * liveUnitRate, toCode);
+  }, [lastEdited, topValue, bottomValue, liveUnitRate, fromCode, toCode]);
 
   async function handleRefreshAll() {
     setRefreshing(true);
@@ -163,10 +181,52 @@ export function GoogleFxPanel({
 
   function handleSwap() {
     const prevFrom = fromCode;
-    setFromCode(toCode);
+    const prevTo = toCode;
+    const curVal = parseMoneyInput(displayTop, prevFrom);
+    setFromCode(prevTo);
     setToCode(prevFrom);
+    setTopValue(curVal > 0 ? numberToMoneyInput(curVal, prevTo) : "1");
     setLastEdited("top");
   }
+
+  // Adaptive quick nominal buttons based on source currency
+  const quickNominals = useMemo(() => {
+    if (fromCode === "IDR") {
+      return [
+        { label: "Rp 100rb", val: 100_000 },
+        { label: "Rp 500rb", val: 500_000 },
+        { label: "Rp 1jt", val: 1_000_000 },
+        { label: "Rp 5jt", val: 5_000_000 },
+        { label: "Rp 10jt", val: 10_000_000 },
+      ];
+    }
+    if (isZeroDecimalCurrency(fromCode)) {
+      return [
+        { label: "1.000", val: 1_000 },
+        { label: "10.000", val: 10_000 },
+        { label: "50.000", val: 50_000 },
+        { label: "100.000", val: 100_000 },
+      ];
+    }
+    return [
+      { label: "1", val: 1 },
+      { label: "10", val: 10 },
+      { label: "50", val: 50 },
+      { label: "100", val: 100 },
+      { label: "500", val: 500 },
+      { label: "1.000", val: 1_000 },
+    ];
+  }, [fromCode]);
+
+  const quickTableUnits = useMemo(() => {
+    if (fromCode === "IDR") {
+      return [10_000, 50_000, 100_000, 500_000, 1_000_000, 5_000_000, 10_000_000];
+    }
+    if (isZeroDecimalCurrency(fromCode)) {
+      return [100, 500, 1_000, 5_000, 10_000, 50_000, 100_000];
+    }
+    return [1, 5, 10, 50, 100, 500, 1_000];
+  }, [fromCode]);
 
   // SVG Chart geometry
   const chartGeom = useMemo(() => {
@@ -201,6 +261,8 @@ export function GoogleFxPanel({
   const activeRangeDesc = RANGES.find((r) => r.id === range)?.desc ?? "1 bulan terakhir";
   const fromName = currencyNameMap.get(fromCode) ?? fromCode;
   const toName = currencyNameMap.get(toCode) ?? toCode;
+  const fromPrefix = getShortCurrencyPrefix(fromCode);
+  const toPrefix = getShortCurrencyPrefix(toCode);
 
   return (
     <div className="space-y-6">
@@ -231,7 +293,7 @@ export function GoogleFxPanel({
                 1 {fromName} sama dengan
               </p>
               <p className="mt-1 font-display text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-                {formatRateValue(liveUnitRate)}{" "}
+                {toCode === "IDR" ? `Rp ${formatCurrencyRate(liveUnitRate, "IDR")}` : formatCurrencyRate(liveUnitRate, toCode)}{" "}
                 <span className="text-lg font-bold text-brand">{toCode}</span>
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
@@ -249,7 +311,7 @@ export function GoogleFxPanel({
                       <TrendingDown className="h-3.5 w-3.5" />
                     )}
                     {isPositiveTrend ? "+" : ""}
-                    {formatRateValue(history.change)} ({isPositiveTrend ? "+" : ""}
+                    {formatCurrencyRate(history.change, toCode)} ({isPositiveTrend ? "+" : ""}
                     {history.changePercent.toFixed(2)}%)
                   </span>
                 )}
@@ -273,27 +335,37 @@ export function GoogleFxPanel({
               />
             </div>
 
-            {/* Two-way synced input rows (Google style) */}
+            {/* Two-way synced formatted input rows (Google style) */}
             <div className="mt-3 space-y-2.5">
-              <div className="grid grid-cols-[1fr_1.15fr] items-center gap-2 rounded-2xl border border-border bg-background p-2 focus-within:border-brand">
-                <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  aria-label="Nominal mata uang asal"
-                  value={displayTop}
-                  onChange={(e) => {
-                    setLastEdited("top");
-                    setTopValue(e.target.value);
-                  }}
-                  placeholder="0"
-                  className="w-full bg-transparent px-2.5 py-1.5 font-display text-lg font-bold text-foreground outline-none"
-                />
+              <div className="grid grid-cols-[1.1fr_1.1fr] items-center gap-2 rounded-2xl border border-border bg-background p-2 focus-within:border-brand">
+                <div className="flex items-center gap-1.5 pl-2">
+                  <span className="shrink-0 text-xs font-bold text-muted-foreground">
+                    {fromPrefix}
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    aria-label="Nominal mata uang asal"
+                    value={displayTop}
+                    onChange={(e) => {
+                      setLastEdited("top");
+                      setTopValue(formatMoneyInput(e.target.value, fromCode));
+                    }}
+                    placeholder="0"
+                    className="w-full bg-transparent py-1.5 font-display text-lg font-bold text-foreground outline-none"
+                  />
+                </div>
                 <select
                   data-no-translate="true"
                   aria-label="Mata uang asal"
                   value={fromCode}
-                  onChange={(e) => setFromCode(e.target.value)}
+                  onChange={(e) => {
+                    const nextCode = e.target.value;
+                    const curNum = parseMoneyInput(displayTop, fromCode);
+                    setFromCode(nextCode);
+                    setTopValue(curNum > 0 ? numberToMoneyInput(curNum, nextCode) : "1");
+                    setLastEdited("top");
+                  }}
                   className="w-full rounded-xl border-l border-border bg-muted/50 px-2.5 py-2 text-xs font-semibold text-foreground outline-none"
                 >
                   {!filteredCurrencies.some((c) => c.code === fromCode) && (
@@ -321,20 +393,22 @@ export function GoogleFxPanel({
                 </button>
               </div>
 
-              <div className="grid grid-cols-[1fr_1.15fr] items-center gap-2 rounded-2xl border border-brand/40 bg-nusa-primary/5 p-2 focus-within:border-brand">
-                <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  aria-label="Nominal mata uang tujuan"
-                  value={displayBottom}
-                  onChange={(e) => {
-                    setLastEdited("bottom");
-                    setBottomValue(e.target.value);
-                  }}
-                  placeholder="0"
-                  className="w-full bg-transparent px-2.5 py-1.5 font-display text-lg font-bold text-brand outline-none"
-                />
+              <div className="grid grid-cols-[1.1fr_1.1fr] items-center gap-2 rounded-2xl border border-brand/40 bg-nusa-primary/5 p-2 focus-within:border-brand">
+                <div className="flex items-center gap-1.5 pl-2">
+                  <span className="shrink-0 text-xs font-bold text-brand">{toPrefix}</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    aria-label="Nominal mata uang tujuan"
+                    value={displayBottom}
+                    onChange={(e) => {
+                      setLastEdited("bottom");
+                      setBottomValue(formatMoneyInput(e.target.value, toCode));
+                    }}
+                    placeholder="0"
+                    className="w-full bg-transparent py-1.5 font-display text-lg font-bold text-brand outline-none"
+                  />
+                </div>
                 <select
                   data-no-translate="true"
                   aria-label="Mata uang tujuan"
@@ -354,6 +428,23 @@ export function GoogleFxPanel({
                   ))}
                 </select>
               </div>
+            </div>
+
+            {/* Adaptive quick nominals */}
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {quickNominals.map((q) => (
+                <button
+                  key={q.label}
+                  type="button"
+                  onClick={() => {
+                    setLastEdited("top");
+                    setTopValue(numberToMoneyInput(q.val, fromCode));
+                  }}
+                  className="rounded-lg border border-border bg-muted/50 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground hover:border-brand hover:text-foreground"
+                >
+                  {q.label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -401,7 +492,7 @@ export function GoogleFxPanel({
                     <>
                       <strong>{activePoint.date}</strong> · 1 {fromCode} ={" "}
                       <strong className="text-brand">
-                        {formatRateValue(activePoint.rate)} {toCode}
+                        {formatCurrencyRate(activePoint.rate, toCode)} {toCode}
                       </strong>
                     </>
                   ) : (
@@ -487,7 +578,6 @@ export function GoogleFxPanel({
                     </>
                   )}
 
-                  {/* Invisible interactive hover columns */}
                   {chartGeom.coords.map((pt, idx) => {
                     const colW = chartGeom.W / chartGeom.coords.length;
                     return (
@@ -508,7 +598,7 @@ export function GoogleFxPanel({
               ) : (
                 <div className="flex h-[180px] flex-col items-center justify-center px-4 text-center text-xs text-muted-foreground">
                   <p className="font-semibold text-foreground">
-                    1 {fromCode} = {formatRateValue(liveUnitRate)} {toCode}
+                    1 {fromCode} = {formatCurrencyRate(liveUnitRate, toCode)} {toCode}
                   </p>
                   <p className="mt-1">
                     Kurs live aktif. Grafik historis harian tersedia untuk mata uang utama dunia
@@ -524,19 +614,19 @@ export function GoogleFxPanel({
             <div className="rounded-2xl bg-muted/50 p-3">
               <p className="text-[11px] text-muted-foreground">Tertinggi ({range})</p>
               <p className="mt-1 font-display text-sm font-bold text-foreground">
-                {formatRateValue(history?.high || liveUnitRate)}
+                {formatCurrencyRate(history?.high || liveUnitRate, toCode)}
               </p>
             </div>
             <div className="rounded-2xl bg-muted/50 p-3">
               <p className="text-[11px] text-muted-foreground">Terendah ({range})</p>
               <p className="mt-1 font-display text-sm font-bold text-foreground">
-                {formatRateValue(history?.low || liveUnitRate)}
+                {formatCurrencyRate(history?.low || liveUnitRate, toCode)}
               </p>
             </div>
             <div className="rounded-2xl bg-muted/50 p-3">
               <p className="text-[11px] text-muted-foreground">Rata-rata</p>
               <p className="mt-1 font-display text-sm font-bold text-brand">
-                {formatRateValue(history?.average || liveUnitRate)}
+                {formatCurrencyRate(history?.average || liveUnitRate, toCode)}
               </p>
             </div>
           </div>
@@ -550,13 +640,15 @@ export function GoogleFxPanel({
             Tabel Cepat {fromCode} ke {toCode}
           </h3>
           <div className="mt-3 divide-y divide-border text-xs">
-            {[1, 5, 10, 50, 100, 500, 1000].map((unit) => (
+            {quickTableUnits.map((unit) => (
               <div key={unit} className="flex items-center justify-between py-2">
                 <span className="font-semibold text-muted-foreground">
-                  {unit.toLocaleString("id-ID")} {fromCode}
+                  {fromCode === "IDR" ? `Rp ${unit.toLocaleString("id-ID")}` : `${unit.toLocaleString("id-ID")} ${fromCode}`}
                 </span>
                 <span className="font-bold text-foreground">
-                  {formatRateValue(unit * liveUnitRate)} {toCode}
+                  {toCode === "IDR"
+                    ? `Rp ${formatCurrencyRate(unit * liveUnitRate, "IDR")}`
+                    : `${formatCurrencyRate(unit * liveUnitRate, toCode)} ${toCode}`}
                 </span>
               </div>
             ))}

@@ -7,6 +7,13 @@ import {
   convertUnit,
   evaluateMathExpression,
 } from "../calculator-engine";
+import {
+  formatCurrencyRate,
+  formatExpressionDisplay,
+  formatMoneyInput,
+  numberToMoneyInput,
+  parseMoneyInput,
+} from "../currency-input";
 
 describe("calculator-engine", () => {
   it("evaluates arithmetic, precedence, parentheses, and percentages safely", () => {
@@ -89,5 +96,15 @@ describe("calculator-engine", () => {
     expect(convertUnit(0, "temperature", "c", "k")).toBe(273.15);
     expect(convertUnit(1, "area", "ha", "m2")).toBe(10000);
     expect(convertUnit(2, "data", "gb", "mb")).toBe(2048);
+  });
+
+  it("formats and parses Indonesian Rupiah & foreign currencies cleanly", () => {
+    expect(formatMoneyInput("10000000", "IDR")).toBe("10.000.000");
+    expect(parseMoneyInput("10.000.000", "IDR")).toBe(10_000_000);
+    expect(formatMoneyInput("1250,75", "USD")).toBe("1.250,75");
+    expect(parseMoneyInput("1.250,75", "USD")).toBe(1250.75);
+    expect(numberToMoneyInput(18420, "IDR")).toBe("18.420");
+    expect(formatCurrencyRate(18420, "IDR")).toBe("18.420");
+    expect(formatExpressionDisplay("1500000+250000×2")).toBe("1.500.000 + 250.000 × 2");
   });
 });

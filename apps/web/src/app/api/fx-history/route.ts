@@ -18,6 +18,62 @@ function formatIsoDate(d: Date): string {
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
+  const mode = (searchParams.get("mode") ?? "").toLowerCase().trim();
+
+  // Fast live USD rate table (merges ECB/Frankfurter + open.er-api so 160+ world currencies stay fresh)
+  if (mode === "latest") {
+    const merged: Record<string, number> = { USD: 1 };
+    const [erResult, frankResult] = await Promise.allSettled([
+      fetch("https://open.er-api.com/v6/latest/USD", { cache: "no-store" }),
+      fetch("https://api.frankfurter.dev/v1/latest?base=USD", { cache: "no-store" }),
+    ]);
+
+    if (erResult.status === "fulfilled" && erResult.value.ok) {
+      try {
+        const json = (await erResult.value.json()) as {
+          result?: string;
+          rates?: Record<string, number>;
+        };
+        if (json.result === "success" && json.rates) {
+          for (const [code, val] of Object.entries(json.rates)) {
+            if (/^[A-Z]{3}$/.test(code) && typeof val === "number" && val > 0) {
+              merged[code] = val;
+            }
+          }
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+
+    if (frankResult.status === "fulfilled" && frankResult.value.ok) {
+      try {
+        const json = (await frankResult.value.json()) as {
+          rates?: Record<string, number>;
+        };
+        if (json.rates) {
+          for (const [code, val] of Object.entries(json.rates)) {
+            if (/^[A-Z]{3}$/.test(code) && typeof val === "number" && val > 0) {
+              merged[code] = val;
+            }
+          }
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+
+    return NextResponse.json(
+      {
+        base: "USD",
+        updatedAt: new Date().toISOString(),
+        source: Object.keys(merged).length > 1 ? "live" : "offline",
+        rates: merged,
+      },
+      { status: 200 },
+    );
+  }
+
   const from = (searchParams.get("from") ?? "USD").toUpperCase().trim();
   const to = (searchParams.get("to") ?? "IDR").toUpperCase().trim();
   const rawRange = (searchParams.get("range") ?? "1M").toUpperCase().trim();
