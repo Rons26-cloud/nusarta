@@ -179,8 +179,8 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-screen bg-[#F7F4EC] text-foreground dark:bg-background">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-nusa-deepest text-nusa-offwhite lg:flex">
+      {/* Desktop Sidebar — permanently fixed on screen so it never scrolls with page content */}
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-nusa-deepest text-nusa-offwhite lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex">
         <div className="flex h-20 items-center gap-3 border-b border-white/10 px-6">
           <Link href="/" className="flex items-center gap-2.5">
             <div className="relative h-9 w-9 overflow-hidden rounded-xl bg-white/10 p-1">
@@ -241,8 +241,8 @@ export function AppShell() {
         </div>
       </aside>
 
-      {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col pb-20 lg:pb-0">
+      {/* Main Content — offset by fixed desktop sidebar width */}
+      <div className="flex min-w-0 flex-1 flex-col pb-20 lg:pl-64 lg:pb-0">
         <header className="sticky top-0 z-30 border-b border-nusa-gold/20 bg-gradient-to-r from-[#042A21] via-[#063E30] to-[#08523F] px-4 py-3 text-white shadow-md sm:px-6 lg:px-8">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">

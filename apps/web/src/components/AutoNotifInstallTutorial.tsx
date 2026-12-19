@@ -79,14 +79,14 @@ export const AUTO_NOTIF_TUTORIAL_STEPS: InstallTutorialStep[] = [
     step: 4,
     timeLabel: "00:24",
     shortLabel: "4. Izin di NUSARTA",
-    title: "Buka NUSARTA & Ketuk “Izinkan Sekarang”",
+    title: "Buka NUSARTA & Ketuk “Izinkan” pada Dialog Notifikasi Android",
     badge: "Langkah 4 dari 6",
-    image: "/tutorials/auto-notif-step-4.jpg?v=official-brand",
+    image: "/tutorials/auto-notif-step-4.jpg?v=real-notif",
     narration:
-      "Langkah keempat, buka aplikasi NUSARTA. Saat muncul jendela Izinkan Catat Otomatis Bank, ketuk tombol Izinkan Sekarang untuk membuka menu Akses Notifikasi.",
+      "Langkah keempat, buka aplikasi NUSARTA. Saat muncul dialog izin sistem Android Izinkan NUSARTA mengakses notifikasi, ketuk tombol Izinkan untuk membuka menu Akses Notifikasi perangkat.",
     bullets: [
-      "Masuk ke akun NUSARTA kamu di aplikasi Android.",
-      "Saat popup “Izinkan Catat Otomatis Bank?” muncul, ketuk Izinkan Sekarang.",
+      "Masuk ke akun NUSARTA kamu di aplikasi Android hingga halaman Beranda tampil.",
+      "Saat dialog izin Android “Izinkan NUSARTA mengakses notifikasi?” muncul, ketuk Izinkan.",
       "Kamu juga bisa membukanya kapan saja lewat menu Catat Otomatis Notifikasi.",
     ],
   },
@@ -276,7 +276,7 @@ export function AutoNotifInstallTutorial() {
                 key={current.image}
                 src={current.image}
                 alt={`Tutorial ${current.title}`}
-                className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.01]"
+                className="h-full w-full object-contain transition-opacity duration-300"
               />
 
               {/* Subtle center play overlay when paused */}
@@ -452,7 +452,7 @@ export function AutoNotifInstallTutorial() {
                         src={item.image}
                         alt={item.shortLabel}
                         loading="lazy"
-                        className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                        className="h-full w-full object-contain transition-opacity duration-300 group-hover:opacity-95"
                       />
                       <span
                         className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${

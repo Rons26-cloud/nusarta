@@ -135,48 +135,90 @@ class _ShellScaffoldState extends ConsumerState<_ShellScaffold>
   Future<void> _showNotificationPermissionDialog() async {
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(
-              Icons.notifications_active_outlined,
-              color: AppColors.primary,
-            ),
-            SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Izinkan Catat Otomatis Bank?',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+      builder: (ctx) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withAlpha(24),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.notifications_active_rounded,
+                  color: AppColors.primary,
+                  size: 30,
+                ),
               ),
-            ),
-          ],
-        ),
-        content: const Text(
-          'Berikan izin Akses Notifikasi Perangkat agar NUSARTA otomatis '
-          'menginput transfer masuk, pengeluaran, dan QRIS dari bank atau '
-          'e-wallet (BCA, Mandiri, BRI, BNI, SeaBank, Jago, GoPay, OVO, '
-          'DANA, ShopeePay, dll.) langsung ke transaksimu.\n\n'
-          '100% Read-Only & Aman: tanpa password/PIN bank, serta otomatis '
-          'mengabaikan kode OTP dan chat pribadi.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              AppSecureStore.setNotifPermissionPrompted(true);
-              Navigator.pop(ctx);
-            },
-            child: const Text('Nanti Saja'),
+              const SizedBox(height: 16),
+              const Text(
+                'Izinkan NUSARTA mengakses notifikasi?',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  height: 1.3,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Untuk mencatat otomatis mutasi masuk, pengeluaran & QRIS '
+                'dari Bank & E-Wallet (BCA, Mandiri, BRI, BNI, SeaBank, Jago, '
+                'GoPay, OVO, DANA, ShopeePay). 100% Read-Only, OTP diabaikan.',
+                textAlign: TextAlign.center,
+                style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                      height: 1.45,
+                      color: AppColors.neutral,
+                    ),
+              ),
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: () async {
+                    await AppSecureStore.setNotifPermissionPrompted(true);
+                    if (ctx.mounted) Navigator.pop(ctx);
+                    await BankNotificationBridge
+                        .requestNotificationPermission();
+                    await BankNotificationBridge.openAccessSettings();
+                  },
+                  child: const Text(
+                    'Izinkan',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: () {
+                    AppSecureStore.setNotifPermissionPrompted(true);
+                    Navigator.pop(ctx);
+                  },
+                  child: const Text(
+                    'Jangan izinkan',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () async {
-              await AppSecureStore.setNotifPermissionPrompted(true);
-              if (ctx.mounted) Navigator.pop(ctx);
-              await BankNotificationBridge.requestNotificationPermission();
-              await BankNotificationBridge.openAccessSettings();
-            },
-            child: const Text('Izinkan Sekarang'),
-          ),
-        ],
+        ),
       ),
     );
   }

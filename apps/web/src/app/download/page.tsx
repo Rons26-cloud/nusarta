@@ -5,6 +5,7 @@ import Image from "next/image";
 import {
   BellRing,
   Download,
+  Lock,
   ShieldCheck,
   FileCheck,
   Smartphone,
@@ -20,7 +21,7 @@ import { releaseChannels } from "@/lib/data";
 
 import { playStoreUrl } from "@/lib/site";
 import { getGithubReleaseCatalog, getGithubTestRelease, getGithubTestReleaseHistory, apkSize, releaseDate, RELEASES_URL } from "@/lib/github-releases";
-import { ReleaseCard, ReleaseChecksum, ReleaseNotes } from "@/components/ReleaseCard";
+import { ReleaseChecksum, ReleaseNotes } from "@/components/ReleaseCard";
 
 export const dynamic = "force-dynamic";
 
@@ -37,11 +38,25 @@ export default async function DownloadPage() {
     getGithubTestRelease(),
   ]);
   const [latestRelease, ...previousReleases] = releases;
-  const testHistory = testRelease && !latestRelease ? await getGithubTestReleaseHistory() : [];
-  const archivedTestReleases = testRelease && !latestRelease
-    ? testHistory.filter((item) => item.tag !== testRelease.tag)
-    : [];
-  const autoNotifRelease = archivedTestReleases.find((item) => item.tag === "test-v2.2.1") ?? null;
+  const testHistory = testRelease ? await getGithubTestReleaseHistory() : [];
+  const autoNotifRelease = testHistory.find((item) => item.tag === "test-v2.2.1") ?? null;
+  const lockedLegacyItems = [
+    ...previousReleases.map((item) => ({
+      tag: item.tag,
+      version: `v${item.version}`,
+      publishedAt: item.publishedAt,
+      apkSize: item.apkSize,
+    })),
+    ...testHistory
+      .filter((item) => item.tag !== testRelease?.tag && item.tag !== autoNotifRelease?.tag)
+      .map((item) => ({
+        tag: item.tag,
+        version: item.version,
+        publishedAt: item.publishedAt,
+        apkSize: item.apkSize,
+      })),
+  ];
+  const lockedLegacyCount = lockedLegacyItems.length;
   const androidRelease = latestRelease ?? testRelease;
   const downloadUrl = androidRelease?.apkUrl;
   const androidFileName = "NUSARTA.apk";
@@ -78,8 +93,8 @@ export default async function DownloadPage() {
                 <div className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-8 lg:p-10">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <p className="text-sm text-muted-foreground">
-                        NUSARTA for Android
+                      <p className="text-sm font-medium text-brand">
+                        Edisi Input Manual &middot; NUSARTA for Android
                       </p>
                       <p className="font-display text-2xl font-bold text-foreground sm:text-3xl">
                         {displayedVersion}
@@ -87,12 +102,12 @@ export default async function DownloadPage() {
                     </div>
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-nusa-primary/10 px-3 py-1.5 text-xs font-semibold text-brand">
                       <span className="h-1.5 w-1.5 rounded-full bg-nusa-primary" />
-                      {latestRelease ? "Versi terkini" : testRelease ? "Testing" : "Belum tersedia"}
+                      {androidRelease ? "Input Manual · Terbaru" : "Belum tersedia"}
                     </span>
                   </div>
 
                   <p className="mt-4 text-sm text-muted-foreground">Nama file: <span className="font-medium text-foreground">{androidFileName}</span></p>
-                  <p className="mt-1 text-sm text-muted-foreground">Platform: Android <span aria-hidden="true">&middot;</span> Format: APK <span aria-hidden="true">&middot;</span> Aman Google Play Protect (Instal Langsung)</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Platform: Android <span aria-hidden="true">&middot;</span> Mode: Input Manual &amp; Tempel Clipboard 1-Ketuk <span aria-hidden="true">&middot;</span> Aman Google Play Protect</p>
                   <dl className="mt-8 grid grid-cols-1 gap-x-6 gap-y-5 text-sm sm:grid-cols-2">
                     <div className="flex items-center gap-2.5">
                       <Calendar aria-hidden="true" className="h-4 w-4 shrink-0 text-accent-foreground" />
@@ -134,10 +149,12 @@ export default async function DownloadPage() {
                       <a
                         href={downloadUrl ?? undefined}
                         download={androidFileName}
+                        target={latestRelease ? undefined : "_blank"}
+                        rel={latestRelease ? undefined : "noopener noreferrer"}
                         className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-nusa-gold px-5 py-3 text-sm font-semibold text-nusa-deepest shadow-lg shadow-nusa-primary/20 transition-colors hover:bg-nusa-goldlight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand sm:text-base"
                       >
                         <Download aria-hidden="true" className="h-5 w-5" />
-                        Download APK
+                        Download APK Input Manual
                       </a>
                     ) : (
                       <span className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-nusa-primary/15 px-8 py-4 font-semibold text-brand">
@@ -182,7 +199,7 @@ export default async function DownloadPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-nusa-gold/40 bg-nusa-gold/15 px-3 py-1 text-xs font-semibold text-nusa-goldlight">
                       <BellRing aria-hidden="true" className="h-3.5 w-3.5" />
-                      Tangkap Otomatis Notif Bank &amp; E-Wallet
+                      Auto-Input Notifikasi Bank &amp; E-Wallet &middot; Terbaru
                     </span>
                     <span className="text-xs font-medium text-[#B7CBBF]">
                       {autoNotifRelease.version} &middot; {apkSize(autoNotifRelease.apkSize)}
@@ -192,7 +209,7 @@ export default async function DownloadPage() {
                     id="auto-notif-edition-heading"
                     className="mt-3 font-display text-xl font-bold text-white sm:text-2xl"
                   >
-                    NUSARTA Edisi Auto-Notif ({autoNotifRelease.version})
+                    NUSARTA Edisi Auto-Input ({autoNotifRelease.version})
                   </h2>
                   <p className="mt-2 text-sm leading-relaxed text-[#CFE0D7]">
                     Otomatis mencatat setiap transfer masuk, pengeluaran, QRIS, dan menyamakan saldo
@@ -209,7 +226,7 @@ export default async function DownloadPage() {
                       className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-nusa-gold px-5 py-3 text-sm font-bold text-nusa-deepest shadow-md transition-colors hover:bg-nusa-goldlight"
                     >
                       <Download aria-hidden="true" className="h-5 w-5" />
-                      Download Edisi Auto-Notif ({autoNotifRelease.version})
+                      Download APK Auto-Input ({autoNotifRelease.version})
                     </a>
                   </div>
                   <div className="mt-5 rounded-2xl border border-white/15 bg-black/25 p-4 text-xs leading-relaxed text-[#CFE0D7]">
@@ -235,23 +252,6 @@ export default async function DownloadPage() {
                   <AutoNotifInstallTutorial />
                 </section>
               )}
-
-              <section aria-labelledby="android-test-heading" className="rounded-2xl border border-amber-300/60 bg-amber-50/60 p-5 shadow-sm dark:bg-amber-950/20 sm:p-8">
-                <p className="text-xs font-semibold uppercase tracking-widest text-amber-800 dark:text-amber-300">Versi Pengujian Android</p>
-                <h2 id="android-test-heading" className="mt-2 font-display text-2xl font-bold text-foreground">{testRelease ? testRelease.version : "Versi pengujian sementara tidak tersedia."}</h2>
-                <p className="mt-3 text-sm leading-6 text-muted-foreground">APK Android untuk pengujian. Bukan versi produksi final.</p>
-                <p className="mt-2 text-xs text-muted-foreground">Status: Pengujian / Pre-release &middot; Platform: Android</p>
-                {testRelease && <p className="mt-1 text-xs text-muted-foreground">Ukuran APK: {apkSize(testRelease.apkSize)}</p>}
-                {testRelease ? (<a href={testRelease.apkUrl} download={testRelease.apkName} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-amber-700/30 bg-amber-100 px-5 py-3 text-sm font-semibold text-amber-950 transition-colors hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-100 dark:hover:bg-amber-900/60">
-                  <Download aria-hidden="true" className="h-5 w-5" />
-                  Download APK Pengujian
-                </a>) : (
-                  <button type="button" disabled className="mt-5 inline-flex min-h-12 cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-amber-700/30 bg-amber-100 px-5 py-3 text-sm font-semibold text-amber-950 opacity-50 dark:bg-amber-900/40 dark:text-amber-100">
-                    <Download aria-hidden="true" className="h-5 w-5" />
-                    Download APK Pengujian
-                  </button>
-                )}
-              </section>
 
               <section
                 aria-labelledby="web-apk-heading"
@@ -336,9 +336,9 @@ export default async function DownloadPage() {
                     <ReleaseNotes release={latestRelease} />
                   ) : testRelease ? (
                     <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
-                      <li>Build Android terbaru ({testRelease.version}) — mendukung Buka Kunci Wajah (Face Unlock) &amp; Sidik Jari, Login Google, Pusat Keamanan, Transaksi Berulang, serta Auto-Catat Notifikasi 27+ Bank &amp; E-Wallet.</li>
+                      <li>Build Android terbaru ({testRelease.version}) — mendukung Buka Kunci Wajah (Face Unlock) &amp; Sidik Jari, Login Google, Pusat Keamanan, serta pilihan edisi <strong>Input Manual</strong> (Aman Play Protect) dan <strong>Auto-Input Notifikasi</strong> Bank &amp; E-Wallet.</li>
                       <li>1 akun tersinkronisasi penuh dengan NUSARTA Web-APK melalui backend Supabase resmi.</li>
-                      <li>Nama file unduhan bersih <strong>NUSARTA.apk</strong> — versi sebelumnya tersedia di menu Versi Lainnya di bawah.</li>
+                      <li>Nama file unduhan bersih <strong>NUSARTA.apk</strong> — versi lama dikunci demi keamanan agar seluruh pengguna memakai rilis terbaru.</li>
                     </ul>
                   ) : (
                     <p className="mt-4 text-sm text-muted-foreground">Catatan rilis belum tersedia.</p>
@@ -400,54 +400,62 @@ export default async function DownloadPage() {
 
       <section aria-labelledby="previous-releases" className="pb-16 lg:pb-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 id="previous-releases" className="font-display text-3xl font-bold text-foreground">Versi Lainnya</h2>
-          <p className="mt-3 text-muted-foreground">Versi lama NUSARTA yang dapat diunduh sebagai arsip beserta tanggal rilis dan ukurannya.</p>
-          {previousReleases.length > 0 ? (
-            <div className="mt-8 grid gap-6 lg:grid-cols-2">
-              {previousReleases.map((release) => <ReleaseCard key={release.tag} release={release} />)}
+          <div className="rounded-3xl border border-amber-500/30 bg-card p-6 shadow-sm sm:p-8">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="flex items-start gap-3.5">
+                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                  <Lock aria-hidden="true" className="h-5 w-5" />
+                </span>
+                <div>
+                  <h2 id="previous-releases" className="font-display text-2xl font-bold text-foreground">
+                    Versi Lama Dikunci
+                  </h2>
+                  <p className="mt-2 max-w-2xl text-sm font-medium leading-relaxed text-foreground">
+                    Maaf, developer tidak mengizinkan untuk mendownload versi ini.
+                  </p>
+                  <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                    Seluruh versi lama dinonaktifkan demi keamanan dan sinkronisasi data. Hanya <strong>2 edisi terbaru</strong>{" "}
+                    yang diizinkan untuk diunduh: <strong>Input Manual ({androidRelease?.version ?? "Terbaru"})</strong> dan{" "}
+                    <strong>Auto-Input Notifikasi ({autoNotifRelease?.version ?? "v2.2.1"})</strong>.
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                <Lock aria-hidden="true" className="h-3.5 w-3.5" />
+                {lockedLegacyCount > 0 ? `${lockedLegacyCount} versi lama terkunci` : "Semua versi lama terkunci"}
+              </span>
             </div>
-          ) : archivedTestReleases.length > 0 ? (
-            <div className="mt-8 grid gap-4 md:grid-cols-2">
-              {archivedTestReleases.map((item) => (
-                <article
-                  key={item.tag}
-                  className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-display text-lg font-bold text-foreground">
-                        NUSARTA {item.version}
-                      </h3>
-                      <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
-                        Versi Lama
-                      </span>
+
+            {lockedLegacyItems.length > 0 && (
+              <div className="mt-6 grid gap-3.5 md:grid-cols-2">
+                {lockedLegacyItems.map((item) => (
+                  <article
+                    key={item.tag}
+                    className="flex flex-col justify-between gap-3 rounded-2xl border border-border/80 bg-muted/40 p-4 opacity-85"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-display text-base font-bold text-foreground">
+                          NUSARTA {item.version}
+                        </h3>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                          <Lock aria-hidden="true" className="h-3 w-3" />
+                          Terkunci
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Dirilis {releaseDate(item.publishedAt)} &middot; {apkSize(item.apkSize)}
+                      </p>
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Dirilis {releaseDate(item.publishedAt)} &middot; {apkSize(item.apkSize)} &middot; {item.apkName}
-                    </p>
-                  </div>
-                  <div>
-                    <a
-                      href={item.apkUrl}
-                      download={item.apkName}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
-                    >
-                      <Download aria-hidden="true" className="h-4 w-4 text-brand" />
-                      Download {item.version}
-                    </a>
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-6 rounded-2xl border border-border bg-card p-6 text-muted-foreground">
-              {status === "unavailable"
-                ? "Riwayat versi belum dapat dimuat. Silakan coba lagi nanti."
-                : "Belum ada versi sebelumnya yang tersedia."}
-            </p>
-          )}
+                    <div className="flex items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-800 dark:text-amber-200">
+                      <Lock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                      <span>Maaf, developer tidak mengizinkan untuk mendownload versi ini.</span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </section>
       <CTASection directDownload release={latestRelease ?? null} />
