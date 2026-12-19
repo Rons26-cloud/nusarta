@@ -15,6 +15,7 @@ import {
   EyeOff,
   FileSpreadsheet,
   Gem,
+  HelpCircle,
   Home,
   Landmark,
   Loader2,
@@ -55,6 +56,7 @@ import { NotificationPopover } from "./NotificationPopover";
 import { GlobalSearchModal } from "./GlobalSearchModal";
 import { GlobalLocaleSwitcher } from "./GlobalLocaleSwitcher";
 import { AutoTranslateBoundary } from "./AutoTranslateBoundary";
+import { OnboardingTourModal } from "./OnboardingTourModal";
 import { PwaInstallButton } from "@/components/PwaInstallButton";
 
 const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: typeof Home }> = [
@@ -116,6 +118,7 @@ export function AppShell() {
     refresh,
     signOut,
     openAddTransaction,
+    openTour,
     localePrefs,
     uiStrings,
   } = useWorkspace();
@@ -214,6 +217,11 @@ export function AppShell() {
       : hour < 18
         ? uiStrings.greetingAfternoon
         : uiStrings.greetingEvening;
+
+  const onboardingDoneCount =
+    (data.accounts.some((a) => !a.is_archived) ? 1 : 0) +
+    (data.transactions.length > 0 ? 1 : 0) +
+    (pinConfigured ? 1 : 0);
 
   return (
     <AutoTranslateBoundary language={localePrefs.language} currency={localePrefs.currency}>
@@ -329,6 +337,22 @@ export function AppShell() {
               </button>
 
               <GlobalLocaleSwitcher />
+
+              <button
+                type="button"
+                onClick={openTour}
+                aria-label="Tutorial & Panduan"
+                title="Tutorial & Panduan"
+                className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#E5F2EB] transition-colors hover:bg-white/20 hover:text-white"
+              >
+                <HelpCircle className="h-4 w-4" />
+                {onboardingDoneCount < 3 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-nusa-goldlight ring-2 ring-[#063E30]"
+                  />
+                )}
+              </button>
 
               <button
                 type="button"
@@ -481,6 +505,7 @@ export function AppShell() {
 
       <AddTransactionModal />
       <AddAccountModal />
+      <OnboardingTourModal />
       <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
       {privacyShieldActive && !locked && (
         <div

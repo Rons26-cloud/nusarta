@@ -7,7 +7,7 @@ import {
   ArrowLeftRight,
   ArrowUpRight,
   BarChart3,
-  CheckCircle2,
+  BookOpen,
   Eye,
   EyeOff,
   Landmark,
@@ -35,10 +35,10 @@ export function DashboardView() {
     openAddAccount,
     pinConfigured,
     openPinSetup,
+    openTour,
     localePrefs,
   } = useWorkspace();
   const [pinBannerDismissed, setPinBannerDismissed] = useState(false);
-  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
 
   const activeAccounts = useMemo(
     () => data.accounts.filter((a) => !a.is_archived),
@@ -124,86 +124,31 @@ export function DashboardView() {
   const masked = (val: string) =>
     hideBalance ? `${localePrefs.currency === "IDR" ? "Rp" : localePrefs.currency} ••••••••` : val;
 
-  const onboardingSteps = [
-    {
-      id: "acc",
-      label: "Buat akun keuangan pertama (Kas / Bank / E-Wallet)",
-      done: activeAccounts.length > 0,
-      action: openAddAccount,
-      cta: "Buat Akun",
-    },
-    {
-      id: "tx",
-      label: "Catat transaksi pemasukan atau pengeluaran pertama",
-      done: data.transactions.length > 0,
-      action: () => openAddTransaction("expense"),
-      cta: "Catat Transaksi",
-    },
-    {
-      id: "pin",
-      label: "Amankan ruang kerja dengan PIN 6 digit",
-      done: pinConfigured,
-      action: openPinSetup,
-      cta: "Pasang PIN",
-    },
-  ];
-  const onboardingDoneCount = onboardingSteps.filter((s) => s.done).length;
-  const showOnboarding = !onboardingDismissed && onboardingDoneCount < onboardingSteps.length;
+  const onboardingDoneCount =
+    (activeAccounts.length > 0 ? 1 : 0) +
+    (data.transactions.length > 0 ? 1 : 0) +
+    (pinConfigured ? 1 : 0);
 
   return (
     <div className="space-y-6">
-      {showOnboarding && (
-        <section className="rounded-3xl border border-brand/30 bg-card p-5 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-bold text-brand">
-                Panduan Cepat Pengguna Baru ({onboardingDoneCount}/3 selesai)
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Selesaikan 3 langkah singkat berikut untuk mulai mengelola keuanganmu di NUSARTA.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setOnboardingDismissed(true)}
-              className="text-xs font-medium text-muted-foreground hover:text-foreground"
-            >
-              Sembunyikan
-            </button>
+      {onboardingDoneCount < 3 && (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-brand/25 bg-card px-4 py-3 shadow-xs">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-nusa-primary/12 text-brand">
+              <BookOpen className="h-4 w-4" />
+            </span>
+            <p className="truncate text-xs font-bold text-foreground">
+              Panduan Cepat Pengguna Baru ({onboardingDoneCount}/3 selesai)
+            </p>
           </div>
-          <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
-            {onboardingSteps.map((step) => (
-              <div
-                key={step.id}
-                className={`flex flex-col justify-between gap-2.5 rounded-2xl border p-3.5 text-xs ${
-                  step.done
-                    ? "border-positive/30 bg-positive/5"
-                    : "border-border bg-background"
-                }`}
-              >
-                <div className="flex items-start gap-2">
-                  <CheckCircle2
-                    className={`mt-0.5 h-4 w-4 shrink-0 ${
-                      step.done ? "text-positive" : "text-muted-foreground/40"
-                    }`}
-                  />
-                  <span className={step.done ? "font-semibold text-positive line-through" : "font-medium text-foreground"}>
-                    {step.label}
-                  </span>
-                </div>
-                {!step.done && (
-                  <button
-                    type="button"
-                    onClick={step.action}
-                    className="self-start rounded-xl bg-nusa-primary/10 px-3 py-1.5 text-[11px] font-bold text-brand hover:bg-nusa-primary/20"
-                  >
-                    {step.cta}
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
+          <button
+            type="button"
+            onClick={openTour}
+            className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-xl bg-nusa-gold px-3.5 py-1.5 text-xs font-bold text-nusa-deepest hover:bg-nusa-goldlight"
+          >
+            Lihat Tutorial
+          </button>
+        </div>
       )}
 
       {!pinConfigured && !pinBannerDismissed && (

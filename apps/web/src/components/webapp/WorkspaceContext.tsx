@@ -86,6 +86,9 @@ interface WorkspaceContextValue {
   closeTxModal: () => void;
   accountModalOpen: boolean;
   closeAccountModal: () => void;
+  tourOpen: boolean;
+  openTour: () => void;
+  closeTour: () => void;
 }
 
 const EMPTY_DATA: WorkspaceData = {
@@ -133,6 +136,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     "expense" | "income" | "transfer"
   >("expense");
   const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const tourAutoCheckedRef = useRef(false);
   const bootstrappedUid = useRef<string | null>(null);
 
   useEffect(() => {
@@ -458,6 +463,34 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setAccountModalOpen(true);
   }, []);
 
+  const openTour = useCallback(() => {
+    setTourOpen(true);
+  }, []);
+
+  const closeTour = useCallback(() => {
+    setTourOpen(false);
+    try {
+      window.localStorage.setItem("nusarta.onboarding_tour.v2_seen", "1");
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  // Auto-open floating welcome/update tour ONCE when user first enters workspace
+  useEffect(() => {
+    if (loading || !user || locked || tourAutoCheckedRef.current) return;
+    tourAutoCheckedRef.current = true;
+    try {
+      const seen = window.localStorage.getItem("nusarta.onboarding_tour.v2_seen");
+      if (!seen) {
+        const timer = window.setTimeout(() => setTourOpen(true), 450);
+        return () => window.clearTimeout(timer);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [loading, user, locked]);
+
   return (
     <WorkspaceContext.Provider
       value={{
@@ -495,6 +528,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         closeTxModal: () => setTxModalOpen(false),
         accountModalOpen,
         closeAccountModal: () => setAccountModalOpen(false),
+        tourOpen,
+        openTour,
+        closeTour,
       }}
     >
       {children}
