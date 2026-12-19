@@ -210,7 +210,7 @@ class _SmartWealthHubPageState extends ConsumerState<SmartWealthHubPage> {
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<int>(
-                    value: _dependents,
+                    initialValue: _dependents,
                     decoration: const InputDecoration(
                       labelText: 'Jumlah Tanggungan',
                       border: OutlineInputBorder(),
