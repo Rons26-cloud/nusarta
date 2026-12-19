@@ -8,6 +8,7 @@ import {
 } from "@/lib/security-guard";
 
 const SENSITIVE_NO_INDEX_PREFIXES = [
+  "/api",
   "/app",
   "/auth",
   "/login",
@@ -44,8 +45,23 @@ export function middleware(request: NextRequest) {
     return new NextResponse("URI Too Long", { status: 414 });
   }
 
-  // 5. Block SQLi / XSS / command-injection payloads in query parameters.
+  // 5. Block SQLi / XSS / JNDI / SSTI / NoSQL / SSRF / command-injection payloads in query parameters.
   if (isBlockedAttackQuery(search)) {
+    return new NextResponse("Forbidden", {
+      status: 403,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+
+  // 5b. Block external Open Redirect probes on auth/redirect query parameters.
+  const nextTarget =
+    request.nextUrl.searchParams.get("next") ??
+    request.nextUrl.searchParams.get("redirect") ??
+    request.nextUrl.searchParams.get("redirect_to");
+  if (
+    nextTarget &&
+    (/^(?:https?:|\/\/|\/\\)/i.test(nextTarget.trim()) || nextTarget.includes("\\"))
+  ) {
     return new NextResponse("Forbidden", {
       status: 403,
       headers: { "Cache-Control": "no-store" },

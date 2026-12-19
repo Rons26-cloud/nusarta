@@ -28,6 +28,46 @@ class PinService {
   static const int attemptLimit = 5;
   static const Duration lockoutDuration = Duration(minutes: 5);
 
+  static const Set<String> _blockedWeakPins = {
+    '000000',
+    '111111',
+    '222222',
+    '333333',
+    '444444',
+    '555555',
+    '666666',
+    '777777',
+    '888888',
+    '999999',
+    '123456',
+    '654321',
+    '012345',
+    '543210',
+    '987654',
+    '112233',
+    '121212',
+    '123123',
+    '102030',
+    '111222',
+    '202020',
+  };
+
+  /// Returns true if a 6-digit PIN is trivially guessable (repeated/sequential).
+  static bool isWeakPin(String pin) {
+    if (!RegExp(r'^\d{6}$').hasMatch(pin)) return true;
+    if (_blockedWeakPins.contains(pin)) return true;
+    // Detect any 6-digit ascending or descending sequence.
+    var asc = true;
+    var desc = true;
+    for (var i = 1; i < pin.length; i++) {
+      final prev = pin.codeUnitAt(i - 1);
+      final cur = pin.codeUnitAt(i);
+      if (cur != prev + 1) asc = false;
+      if (cur != prev - 1) desc = false;
+    }
+    return asc || desc;
+  }
+
   static Future<void> setPin(String pin) async {
     if (!RegExp(r'^\d{6}$').hasMatch(pin)) {
       throw ArgumentError('PIN must contain exactly six digits');

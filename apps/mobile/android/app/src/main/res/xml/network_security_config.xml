@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NUSARTA Banking-Grade Network Security Config:
+     - Strictly forbids all cleartext HTTP traffic.
+     - Trusts ONLY pre-installed system CAs (blocks user-installed rogue MitM proxy certs). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">ogdccbbwfktrvhnkorvt.supabase.co</domain>
+        <domain includeSubdomains="true">nusarta.nusarta-official.workers.dev</domain>
+        <domain includeSubdomains="true">github.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

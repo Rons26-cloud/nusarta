@@ -26,6 +26,7 @@ import {
   unlockWithBiometric,
   verifyPin,
 } from "@/lib/pin-lock";
+import { isWeakPin } from "@/lib/security-guard";
 import { getSupabaseClient } from "@/lib/supabase";
 
 type OverlayMode = "unlock" | "forgot" | "setup";
@@ -163,6 +164,10 @@ export function PinLockOverlay({
             if (prev.length >= 6) return prev;
             const next = prev + d;
             if (next.length === 6) {
+              if (isWeakPin(next)) {
+                setError("PIN terlalu mudah ditebak (contoh: 123456 atau 000000). Gunakan kombinasi angka yang lebih aman.");
+                return "";
+              }
               setSetupStep("confirm");
             }
             return next;

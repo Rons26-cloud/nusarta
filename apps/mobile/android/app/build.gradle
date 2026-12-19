@@ -59,7 +59,7 @@ android {
     defaultConfig {
         applicationId "com.nusarta.app"
         minSdk 26
-        targetSdk 34
+        targetSdk 35
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
     }

@@ -7,9 +7,9 @@
  */
 
 const BLOCKED_PATH_PATTERNS: RegExp[] = [
-  /(?:^|\/)\.(?:env|git|svn|hg|htaccess|htpasswd|ds_store)(?:\/|$|\.)/i,
-  /(?:^|\/)(?:wp-admin|wp-login|wp-content|wp-includes|xmlrpc\.php|phpmyadmin|pma|adminer|cgi-bin|actuator)(?:\/|$)/i,
-  /\.(?:php|asp|aspx|jsp|cgi|sql|bak|old|orig|swp|ini|conf|log)$/i,
+  /(?:^|\/)\.(?:env|git|svn|hg|aws|ssh|docker|htaccess|htpasswd|ds_store)(?:\/|$|\.)/i,
+  /(?:^|\/)(?:wp-admin|wp-login|wp-content|wp-includes|xmlrpc\.php|phpmyadmin|pma|adminer|cgi-bin|actuator|server-status|_profiler|telescope|graphql|jenkins|vendor|id_rsa|docker-compose|package\.json)(?:\/|$)/i,
+  /\.(?:php|asp|aspx|jsp|cgi|sql|bak|old|orig|swp|ini|conf|log|pem|key|crt|p12|jks|keystore|zip|tar|gz)$/i,
   /(?:\.\.|%2e%2e|%252e%252e|\\)/i,
 ];
 
@@ -37,10 +37,70 @@ const ATTACK_QUERY_PATTERNS: RegExp[] = [
   /(?:union(?:\s+all)?\s+select|select\s+.+\s+from|drop\s+table|insert\s+into|waitfor\s+delay|benchmark\s*\(|pg_sleep\s*\(|sleep\s*\(\s*\d)/i,
   /(?:<script|javascript:|vbscript:|on(?:error|load|click|mouseover)\s*=|document\.cookie|window\.location)/i,
   /(?:\/etc\/passwd|\/etc\/shadow|cmd\.exe|powershell(?:\.exe)?\s+-|;?\s*cat\s+\/etc)/i,
+  // Log4Shell/JNDI, SSTI, NoSQL injection, XXE, and Cloud Metadata SSRF
+  /(?:\$\{\s*jndi:|<!\s*entity|<!\s*doctype|\{\{[^}]{1,40}\}\}|\$(?:ne|gt|gte|lt|lte|where|regex)\b)/i,
+  /(?:169\.254\.169\.254|metadata\.google\.internal|file:\/\/|gopher:\/\/|dict:\/\/)/i,
 ];
 
 const OFFENSIVE_SCANNER_UA =
-  /\b(sqlmap|nikto|acunetix|nessus|masscan|zgrab|gobuster|dirbuster|wfuzz|hydra|nuclei|wpscan|havij|arachni|netsparker|appscan)\b/i;
+  /\b(sqlmap|nikto|acunetix|nessus|masscan|zgrab|gobuster|dirbuster|wfuzz|hydra|nuclei|wpscan|havij|arachni|netsparker|appscan|feroxbuster|ffuf|burpsuite|owasp\s*zap)\b/i;
+
+const WEAK_PINS = new Set([
+  "000000",
+  "111111",
+  "222222",
+  "333333",
+  "444444",
+  "555555",
+  "666666",
+  "777777",
+  "888888",
+  "999999",
+  "123456",
+  "654321",
+  "012345",
+  "543210",
+  "987654",
+  "112233",
+  "121212",
+  "123123",
+  "102030",
+]);
+
+/**
+ * Validates that a redirect target stays strictly inside NUSARTA (anti Open Redirect).
+ */
+export function sanitizeRedirectPath(raw: string | null | undefined, fallback = "/app"): string {
+  if (!raw) return fallback;
+  const trimmed = raw.trim();
+  if (
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.startsWith("/\\") ||
+    /[\\\u0000-\u001F]/.test(trimmed) ||
+    /^\/https?:/i.test(trimmed)
+  ) {
+    return fallback;
+  }
+  return trimmed;
+}
+
+/**
+ * Rejects trivially guessable 6-digit PINs (repeated digits or sequential runs).
+ */
+export function isWeakPin(pin: string): boolean {
+  if (!/^\d{6}$/.test(pin)) return true;
+  if (WEAK_PINS.has(pin)) return true;
+  let asc = true;
+  let desc = true;
+  for (let i = 1; i < pin.length; i++) {
+    const prev = pin.charCodeAt(i - 1);
+    const cur = pin.charCodeAt(i);
+    if (cur !== prev + 1) asc = false;
+    if (cur !== prev - 1) desc = false;
+  }
+  return asc || desc;
+}
 
 export function isBlockedAttackQuery(search: string): boolean {
   if (!search || search.length < 3) return false;

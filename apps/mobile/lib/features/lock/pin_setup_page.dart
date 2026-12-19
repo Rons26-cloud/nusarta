@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/security/biometric_service.dart';
+import '../../core/security/pin_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../providers/lock_provider.dart';
 import '../../widgets/pin_keypad.dart';
@@ -65,6 +66,14 @@ class _PinSetupPageState extends ConsumerState<PinSetupPage> {
 
   Future<void> _submit() async {
     if (!_stepConfirm) {
+      if (PinService.isWeakPin(_pin)) {
+        setState(() {
+          _error =
+              'PIN terlalu mudah ditebak (misal 123456 atau 000000). Pilih kombinasi angka lebih aman.';
+          _pin = '';
+        });
+        return;
+      }
       setState(() {
         _stepConfirm = true;
         _error = null;
