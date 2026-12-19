@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Navbar } from "./Navbar";
 import { BackNavigation } from "./BackNavigation";
 import { Footer } from "./Footer";
+import { CookieConsentBanner } from "./CookieConsentBanner";
 
 const APP_PREFIXES = ["/app", "/login", "/register", "/forgot-password", "/reset-password"];
 
@@ -26,6 +27,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         {children}
       </main>
       <Footer />
+      <CookieConsentBanner />
     </div>
   );
 }

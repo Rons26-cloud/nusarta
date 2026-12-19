@@ -1,6 +1,7 @@
 import { footerNav, socialLinks } from "@nusarta/config";
 import Image from "next/image";
 import Link from "next/link";
+import { CookieSettingsTrigger } from "./CookieConsentBanner";
 
 function FooterColumn({ title, links }: { title: string; links: { label: string; href: string }[] }) {
   return (
@@ -59,12 +60,16 @@ export function Footer() {
             title="Legal"
             links={[
               ...footerNav.legal,
+              { label: "Kebijakan Cookie", href: "/cookies" },
               { label: "Hapus Akun & Data", href: "/delete-account" },
             ]}
           />
         </div>
         <div className="mt-10 grid gap-3 border-t border-border pt-6 text-xs leading-relaxed text-muted-foreground lg:grid-cols-2">
-          <p>© {new Date().getFullYear()} NUSARTA. Dari Nusantara, Untuk Masa Depan yang Lebih Baik.</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <p>© {new Date().getFullYear()} NUSARTA. Dari Nusantara, Untuk Masa Depan yang Lebih Baik.</p>
+            <CookieSettingsTrigger />
+          </div>
           <p className="lg:text-right">NUSARTA bukan bank dan tidak menyimpan uang pengguna.</p>
         </div>
       </div>
