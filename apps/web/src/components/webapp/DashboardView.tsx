@@ -34,6 +34,7 @@ import {
   computeMonthEndForecast,
 } from "@/lib/insights-engine";
 import { computeBudgetAlerts, computeMonthlyInsight } from "@/lib/smart-features";
+import { DueRecurringBanner } from "./DueRecurringBanner";
 import { InstitutionBadge } from "./InstitutionBadge";
 import { QuickTemplatesBar } from "./QuickTemplatesBar";
 import { useWorkspace } from "./WorkspaceContext";
@@ -188,6 +189,8 @@ export function DashboardView() {
           </button>
         </div>
       )}
+
+      <DueRecurringBanner />
 
       {!pinConfigured && !pinBannerDismissed && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-nusa-gold/35 bg-nusa-gold/10 px-4 py-3.5 text-sm">

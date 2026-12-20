@@ -841,6 +841,28 @@ export function DebtsBillsView() {
             <h2 className="font-display text-base font-bold text-foreground">
               Tambah Tagihan / Transaksi Berulang
             </h2>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { label: "Gaji Bulanan", kind: "income" as const, freq: "monthly" as const },
+                { label: "Bayar Kos / Kontrakan", kind: "expense" as const, freq: "monthly" as const },
+                { label: "Internet Wi-Fi", kind: "expense" as const, freq: "monthly" as const },
+                { label: "Listrik PLN", kind: "expense" as const, freq: "monthly" as const },
+                { label: "Cicilan Bulanan", kind: "expense" as const, freq: "monthly" as const },
+              ].map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => {
+                    setBillTitle(preset.label);
+                    setBillKind(preset.kind);
+                    setBillFreq(preset.freq);
+                  }}
+                  className="rounded-lg border border-border bg-muted/60 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground hover:border-brand hover:text-foreground"
+                >
+                  + {preset.label}
+                </button>
+              ))}
+            </div>
             <div className="grid grid-cols-2 gap-2 rounded-2xl bg-muted p-1">
               <button
                 type="button"

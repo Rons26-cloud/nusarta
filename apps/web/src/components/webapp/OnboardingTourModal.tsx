@@ -124,14 +124,14 @@ const GUIDED_STEPS: GuidedStep[] = [
   {
     id: "budgets",
     tab: "budgets",
-    tabLabel: "Menu Budget",
+    tabLabel: "Menu Budget & Tujuan",
     selector: '[data-tour="budget-template"]',
     preferredPlacement: "bottom",
-    title: "Template Budget Otomatis 50 / 30 / 20",
+    title: "Budget 50/30/20 & Tantangan Menabung",
     description:
-      "Bingung membagi gaji? Masukkan pemasukan bulanan di kotak ini untuk langsung membuat batas Kebutuhan (50%), Keinginan (30%), dan Tabungan (20%). Sisa budget bulanan juga bisa dipindahkan 1 klik ke Tujuan Tabungan.",
+      "Masukkan pemasukan bulanan untuk membagi otomatis Kebutuhan (50%), Keinginan (30%), dan Tabungan (20%). Di tab Tujuan juga tersedia papan ceklis Tantangan Menabung 30 Hari & 52 Minggu, plus jadwal rutin 1-ketuk di Hutang & Tagihan.",
     example:
-      "Isi gaji Rp 6.000.000 → otomatis terbentuk batas Kebutuhan Rp 3.000.000 & Keinginan Rp 1.800.000.",
+      "Isi gaji Rp 6.000.000 → otomatis terbentuk batas Kebutuhan Rp 3.000.000 & sisa budget bisa dialihkan 1 klik ke Tujuan.",
     icon: PieChart,
   },
   {
@@ -140,11 +140,11 @@ const GUIDED_STEPS: GuidedStep[] = [
     tabLabel: "Menu Laporan",
     selector: '[data-tour="reports-toolbar"]',
     preferredPlacement: "bottom",
-    title: "Laporan Visual, Langganan & Ekspor PDF",
+    title: "Laporan Visual, Kartu Rekap PNG & Ekspor",
     description:
-      "Pilih periode Harian, 7 Hari, Bulanan, atau Tahunan untuk melihat perbandingan pengeluaran bulan ini vs bulan lalu, pelacak langganan rutin, serta cetak laporan PDF, unduh CSV, atau buka di Google Sheets.",
+      "Lihat perbandingan bulan ini vs bulan lalu, pelacak langganan rutin, unduh Kartu Rekap Bulanan berbentuk gambar PNG atau bagikan ke WhatsApp (dengan opsi sembunyikan nominal), serta cetak PDF/CSV/Google Sheets.",
     example:
-      "Klik \"Cetak / Simpan PDF\" di akhir bulan untuk menyimpan rekap keuangan rapi dalam 1 dokumen.",
+      "Klik \"Unduh Kartu PNG\" atau \"Bagikan ke WhatsApp\" di akhir bulan untuk menyimpan atau membagikan rekap keuanganmu.",
     icon: BarChart3,
   },
   {

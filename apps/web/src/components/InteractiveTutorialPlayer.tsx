@@ -91,14 +91,14 @@ const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: "transactions",
     timeLabel: "00:24",
-    chapter: "4. Catat Transaksi",
-    title: "Catat Pemasukan, Pengeluaran & Pindah Saldo",
+    chapter: "4. Catat, Suara & Struk",
+    title: "Catat 1-Ketuk, Input Suara, Scan Struk & #Tag",
     narration:
-      "Tekan tombol + emas di tengah bawah untuk mencatat transaksi harian. NUSARTA otomatis menyarankan kategori dari nama merchant.",
+      "Tekan tombol + emas di tengah bawah untuk mencatat transaksi, pakai tombol Suara, foto struk kamera di Impor & Struk, atau pakai bar Catat Cepat 1-Ketuk untuk kopi & makan siang.",
     bullets: [
-      "Pilih jenis: Pengeluaran, Pemasukan, atau Pindah Saldo antar akun",
-      "Masukkan nominal & judul (contoh: GoFood → otomatis disarankan Makanan)",
-      "Saldo akun yang dipilih langsung diperbarui secara real-time",
+      "Catat Pengeluaran, Pemasukan, Pindah Saldo, atau tambahkan #Tag seperti #Kantor & #Liburan",
+      "Foto struk belanja dari kamera HP atau ucapkan nominal lewat tombol Suara",
+      "Salah ketik? Klik ikon pensil untuk edit transaksi & detektor dobel menjaga catatan tetap bersih",
     ],
     ctaLabel: "Mulai Catat Sekarang",
     ctaHref: "/register",
@@ -106,14 +106,14 @@ const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: "budget",
     timeLabel: "00:32",
-    chapter: "5. Budget & Tujuan",
-    title: "Atur Batas Budget & Target Tabungan",
+    chapter: "5. Budget, Rutin & Tantangan",
+    title: "Budget 50/30/20, Jadwal Rutin & Tantangan Menabung",
     narration:
-      "Tentukan batas pengeluaran bulanan per kategori agar tidak boros, sekaligus buat tujuan keuangan seperti Dana Darurat atau liburan.",
+      "Bagi gaji otomatis dengan template 50/30/20, jadwalkan gaji & tagihan rutin 1-ketuk, dan bangun kebiasaan lewat papan Tantangan Menabung 30 Hari / 52 Minggu.",
     bullets: [
-      "Tetapkan batas budget bulanan (misal Makanan Rp 2 juta/bulan)",
-      "Pantau indikator progres warna hijau, kuning, hingga peringatan batas",
-      "Buat Tujuan Keuangan dan tambahkan progres tabungan kapan saja",
+      "Masukkan gaji bulanan → otomatis buat batas Kebutuhan (50%), Keinginan (30%), Tabungan (20%)",
+      "Sisa anggaran bulanan bisa dipindahkan 1 klik ke Tujuan Keuangan & sinkron dengan Tantangan Menabung",
+      "Jadwal gaji, kos, dan tagihan jatuh tempo muncul otomatis di Beranda agar tidak terlewat",
     ],
     ctaLabel: "Jelajahi Semua Fitur",
     ctaHref: "/features",
@@ -121,16 +121,16 @@ const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: "reports",
     timeLabel: "00:40",
-    chapter: "6. Laporan & Sync",
-    title: "Pantau Laporan & Sinkron Lintas Perangkat",
+    chapter: "6. Laporan, Kurs & Spotlight",
+    title: "Rekap Bulanan PNG/WA, Kalkulator 10 Mode & Kurs Live",
     narration:
-      "Semua catatan otomatis terangkum menjadi grafik arus kas 6 bulan dan tersinkronisasi antara Web-APK dan aplikasi Android dengan 1 akun.",
+      "Pantau Skor Kesehatan Keuangan & proyeksi akhir bulan, bagikan Kartu Rekap PNG ke WhatsApp, pakai Kalkulator 10 mode + Kurs Online 166 mata uang, dan ikuti Panduan Spotlight (?) kapan saja.",
     bullets: [
-      "Lihat perbandingan pemasukan vs pengeluaran dan rasio tabungan",
-      "Login dengan email yang sama di Android maupun Web-APK browser",
-      "Data terlindungi enkripsi dan akses terbatas hanya untuk akunmu",
+      "Unduh Kartu Rekap Bulanan (PNG) atau kirim ke WhatsApp dengan opsi sembunyikan nominal",
+      "Kalkulator lengkap (Standar/Ilmiah, KPR, Investasi, PPN, Gaji, Zakat) & Kurs Online bergaya Google",
+      "Klik ikon (?) di bar atas aplikasi untuk Panduan Spotlight mengambang ke tiap tombol asli",
     ],
-    ctaLabel: "Download Android / Web-APK",
+    ctaLabel: "Buka Aplikasi Web / Download",
     ctaHref: "/download",
   },
 ];

@@ -3,10 +3,15 @@
 import { useMemo, useState } from "react";
 import { Download, FileSpreadsheet, Printer, Repeat, TrendingDown, TrendingUp } from "lucide-react";
 import { exportTransactionsCsv, formatDateId, formatIdr, logDataExportAudit } from "@/lib/finance-api";
-import { computeMonthOverMonthCategories, detectSubscriptions } from "@/lib/insights-engine";
+import {
+  computeFinancialHealthScore,
+  computeMonthOverMonthCategories,
+  detectSubscriptions,
+} from "@/lib/insights-engine";
 import { sanitizeCsvCell } from "@/lib/security-guard";
 import { buildPrintableReportHtml } from "@/lib/smart-features";
 import { getSupabaseClient } from "@/lib/supabase";
+import { MonthlyRecapCard } from "./MonthlyRecapCard";
 import { useWorkspace } from "./WorkspaceContext";
 
 type ReportPeriod = "daily" | "weekly" | "monthly" | "yearly";
@@ -19,7 +24,7 @@ const PERIOD_LABELS: Array<{ id: ReportPeriod; label: string }> = [
 ];
 
 export function ReportsView() {
-  const { user, data, hideBalance, localePrefs } = useWorkspace();
+  const { user, data, hideBalance, localePrefs, pinConfigured } = useWorkspace();
   const [period, setPeriod] = useState<ReportPeriod>("monthly");
   const [sheetsCopiedMsg, setSheetsCopiedMsg] = useState<string | null>(null);
   const masked = (val: string) =>
@@ -86,6 +91,33 @@ export function ReportsView() {
   const monthlySubTotal = useMemo(
     () => subscriptions.reduce((sum, item) => sum + item.monthlyAmount, 0),
     [subscriptions],
+  );
+  const totalLiquid = useMemo(
+    () =>
+      data.accounts
+        .filter((a) => !a.is_archived)
+        .reduce((s, a) => s + a.balance, 0),
+    [data.accounts],
+  );
+  const health = useMemo(
+    () =>
+      computeFinancialHealthScore({
+        monthIncome: totalIncome,
+        monthExpense: totalExpense,
+        totalLiquidBalance: totalLiquid,
+        budgets: data.budgets,
+        transactions: data.transactions,
+        pinConfigured,
+      }),
+    [totalIncome, totalExpense, totalLiquid, data.budgets, data.transactions, pinConfigured],
+  );
+  const monthLabel = useMemo(
+    () =>
+      new Date().toLocaleDateString("id-ID", {
+        month: "long",
+        year: "numeric",
+      }),
+    [],
   );
 
   function handleExport() {
@@ -255,6 +287,20 @@ export function ReportsView() {
           </p>
         </div>
       </div>
+
+      {/* Shareable Monthly Recap Card (PNG Download + WhatsApp) */}
+      <MonthlyRecapCard
+        monthLabel={monthLabel}
+        healthScore={health.score}
+        healthGrade={health.grade}
+        savingsRate={savingsRate}
+        totalIncome={totalIncome}
+        totalExpense={totalExpense}
+        net={net}
+        topCategoryName={breakdown[0]?.name ?? null}
+        topCategoryAmount={breakdown[0]?.amount ?? 0}
+        currencyCode={localePrefs.currency || "IDR"}
+      />
 
       {/* Expense breakdown by category */}
       <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">

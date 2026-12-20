@@ -1,6 +1,17 @@
 import type { Metadata } from "next";
 import { canonicalMetadata } from "@/lib/site";
-import { Fingerprint, ShieldCheck, Smartphone, Lock } from "lucide-react";
+import {
+  Calculator,
+  Camera,
+  Compass,
+  Fingerprint,
+  Lock,
+  Repeat,
+  Share2,
+  ShieldCheck,
+  Smartphone,
+  Trophy,
+} from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { AutoNotifInstallTutorial } from "@/components/AutoNotifInstallTutorial";
 import { InteractiveTutorialPlayer } from "@/components/InteractiveTutorialPlayer";
@@ -10,27 +21,63 @@ import { CTASection } from "@/components/CTASection";
 import { howItWorksSteps } from "@/lib/data";
 
 export const metadata: Metadata = {
-  title: "How It Works",
+  title: "Cara Pakai & Tutorial",
   description:
-    "Cara kerja NUSARTA: buat akun, tambahkan akun keuangan, catat pemasukan dan pengeluaran secara manual, lalu pantau laporan otomatis.",
+    "Panduan lengkap cara memakai NUSARTA di iPhone, Android, dan Web: daftar instan, catat transaksi, scan struk, jadwal rutin, tantangan menabung, kalkulator & kurs online, hingga ekspor laporan.",
   alternates: canonicalMetadata("/how-it-works"),
 };
+
+const SMART_FEATURE_GUIDES = [
+  {
+    icon: Compass,
+    title: "Panduan Spotlight Interaktif di Dalam App",
+    desc: "Klik ikon (?) di bar atas aplikasi kapan saja — sorotan emas dan panah mengambang akan memandu tiap tombol beserta contoh pemakaiannya.",
+  },
+  {
+    icon: Repeat,
+    title: "Jadwal Transaksi Rutin 1-Ketuk",
+    desc: "Atur jadwal gaji, kos, internet, atau cicilan di menu Hutang & Tagihan. Saat jatuh tempo, muncul banner di Beranda untuk langsung dicatat 1 ketuk.",
+  },
+  {
+    icon: Trophy,
+    title: "Tantangan Menabung Interaktif",
+    desc: "Buka menu Tujuan → pilih papan ceklis 30 Hari, 12 Minggu, atau 52 Minggu. Tiap ketuk kotak langsung menambah progres dan streak menabungmu.",
+  },
+  {
+    icon: Camera,
+    title: "Scan Foto Struk & Input Suara",
+    desc: "Di menu Impor & Struk kamu bisa foto struk belanja dari kamera HP untuk langsung disimpan bersama buktinya, atau gunakan tombol Suara saat mencatat.",
+  },
+  {
+    icon: Calculator,
+    title: "Kalkulator 10 Mode & Kurs Online Live",
+    desc: "Tersedia kalkulator standar/ilmiah, konverter kurs 166 mata uang bergaya Google + grafik tren, simulasi KPR, investasi, diskon & PPN, gaji bersih, dan zakat.",
+  },
+  {
+    icon: Share2,
+    title: "Kartu Rekap Bulanan (PNG & WhatsApp)",
+    desc: "Di menu Laporan, unduh kartu ringkasan keuangan sebagai gambar PNG atau bagikan ke WhatsApp lengkap dengan opsi sembunyikan nominal.",
+  },
+];
 
 export default function HowItWorksPage() {
   return (
     <>
       <PageHero
-        eyebrow="Cara Kerja"
-        title="Sederhana, transparan, dikendalikan olehmu"
+        eyebrow="Cara Kerja & Tutorial Lengkap"
+        title="Panduan langkah demi langkah memakai NUSARTA"
         description={
           <>
             <p>
-              NUSARTA V1 menggunakan pencatatan manual. Kamu mencatat setiap
-              pemasukan dan pengeluaran sesuai kejadian sebenarnya.
+              Kelola keuangan pribadi dan usaha dari satu akun di iPhone (Web-APK),
+              Android (APK / Auto-Notif), maupun laptop — mulai dari catat cepat,
+              jadwal rutin, tantangan menabung, kalkulator &amp; kurs online, hingga
+              laporan siap bagikan.
             </p>
             <p>
-              NUSARTA tidak membaca saldo rekening secara otomatis — angka yang
-              kamu lihat adalah catatan yang kamu kelola sendiri.
+              Di dalam aplikasi juga tersedia <strong>Panduan Spotlight Interaktif</strong>{" "}
+              (ikon <strong>?</strong> di pojok kanan atas) yang menunjuk langsung tiap
+              tombol beserta contoh pemakaiannya.
             </p>
           </>
         }
@@ -41,6 +88,64 @@ export default function HowItWorksPage() {
           <div className="mb-14">
             <InteractiveTutorialPlayer />
           </div>
+
+          {/* Install as Native App on iPhone & Android Guide */}
+          <div className="mb-14 grid gap-6 rounded-3xl border border-border bg-card p-6 shadow-sm lg:grid-cols-2 lg:p-8">
+            <div className="rounded-2xl border border-nusa-primary/20 bg-nusa-primary/5 p-5">
+              <p className="text-xs font-bold uppercase tracking-wider text-brand">
+                Pengguna iPhone (iOS Safari)
+              </p>
+              <h2 className="mt-1 font-display text-lg font-bold text-foreground">
+                Pasang NUSARTA Seperti Aplikasi Asli di iPhone
+              </h2>
+              <ol className="mt-3 space-y-2 text-sm text-muted-foreground">
+                <li>
+                  <strong className="text-foreground">1.</strong> Buka{" "}
+                  <strong className="text-foreground">nusarta.nusarta-official.workers.dev/app</strong>{" "}
+                  melalui <strong>Safari</strong>.
+                </li>
+                <li>
+                  <strong className="text-foreground">2.</strong> Ketuk ikon{" "}
+                  <strong>Bagikan (↑)</strong> di bagian bawah layar Safari.
+                </li>
+                <li>
+                  <strong className="text-foreground">3.</strong> Pilih{" "}
+                  <strong>Tambah ke Layar Utama (Add to Home Screen)</strong> lalu ketuk{" "}
+                  <strong>Tambah</strong>.
+                </li>
+                <li>
+                  <strong className="text-foreground">4.</strong> Buka ikon NUSARTA dari layar
+                  utama — tampil penuh tanpa bilah browser &amp; bebas auto-zoom.
+                </li>
+              </ol>
+            </div>
+
+            <div className="rounded-2xl border border-nusa-gold/30 bg-nusa-gold/10 p-5">
+              <p className="text-xs font-bold uppercase tracking-wider text-accent-foreground">
+                Pengguna Android (Chrome / APK)
+              </p>
+              <h2 className="mt-1 font-display text-lg font-bold text-foreground">
+                Pakai Web-APK Instan atau APK Auto-Notif Android
+              </h2>
+              <ol className="mt-3 space-y-2 text-sm text-muted-foreground">
+                <li>
+                  <strong className="text-foreground">1. Web-APK Instan:</strong> Buka NUSARTA di{" "}
+                  <strong>Chrome</strong> → ketuk menu <strong>⋮ → Instal aplikasi</strong> untuk
+                  langsung muncul di layar utama.
+                </li>
+                <li>
+                  <strong className="text-foreground">2. APK Android Auto-Notif:</strong> Unduh{" "}
+                  <strong>NUSARTA.apk</strong> di halaman Download untuk mencatat notifikasi bank
+                  &amp; e-wallet otomatis.
+                </li>
+                <li>
+                  <strong className="text-foreground">3. Satu Akun Sinkron:</strong> Login dengan
+                  email yang sama agar data otomatis tersinkron di HP &amp; laptop.
+                </li>
+              </ol>
+            </div>
+          </div>
+
           <div className="mb-14 rounded-3xl border border-nusa-primary/35 bg-gradient-to-br from-nusa-deepest via-nusa-dark to-[#063426] p-5 text-white shadow-md sm:p-8">
             <p className="text-xs font-semibold uppercase tracking-widest text-nusa-goldlight">
               Panduan Instalasi Android · Edisi Auto-Notif (v2.2.1)
@@ -78,6 +183,36 @@ export default function HowItWorksPage() {
                 </Reveal>
               );
             })}
+          </div>
+
+          {/* New Smart Features Quick Guide */}
+          <div className="mt-16">
+            <SectionHeading
+              eyebrow="Panduan Fitur Pintar"
+              title="Fitur unggulan di dalam aplikasi NUSARTA"
+              description="Kenali alat bantu harian yang sudah tersedia langsung di ruang kerja NUSARTA agar keuanganmu makin terarah."
+            />
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {SMART_FEATURE_GUIDES.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.title}
+                    className="rounded-2xl border border-border bg-card p-5 shadow-sm"
+                  >
+                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-nusa-primary/12 text-brand">
+                      <Icon aria-hidden="true" className="h-5 w-5" />
+                    </div>
+                    <h3 className="mt-3 font-display text-base font-bold text-foreground">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                      {item.desc}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>

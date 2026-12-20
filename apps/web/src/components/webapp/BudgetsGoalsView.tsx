@@ -21,6 +21,7 @@ import {
 } from "@/lib/finance-api";
 import type { BudgetPeriod } from "@/lib/finance-types";
 import { getSupabaseClient } from "@/lib/supabase";
+import { SavingChallengesPanel } from "./SavingChallengesPanel";
 import { useWorkspace } from "./WorkspaceContext";
 
 function periodStartDate(period: BudgetPeriod): Date {
@@ -662,6 +663,8 @@ export function GoalsView() {
           })}
         </div>
       )}
+
+      <SavingChallengesPanel />
     </div>
   );
 }
