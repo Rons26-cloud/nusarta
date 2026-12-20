@@ -36,6 +36,7 @@ import {
   X,
 } from "lucide-react";
 import { flushOfflineQueue, loadOfflineQueue } from "@/lib/offline-queue";
+import { resolveProfileAvatarUrl, resolveProfileUsername } from "@/lib/finance-api";
 import {
   loadReminderPrefs,
   saveReminderPrefs,
@@ -303,6 +304,15 @@ export function AppShell() {
       : null) ||
     user.email?.split("@")[0] ||
     "Pengguna NUSARTA";
+  const avatarUrl = resolveProfileAvatarUrl(getSupabaseClient(), data.profile, user);
+  const usernameHandle = resolveProfileUsername(data.profile, user);
+  const userInitials =
+    displayName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? "")
+      .join("") || "NU";
 
   const hour = new Date().getHours();
   const timeGreeting =
@@ -366,10 +376,28 @@ export function AppShell() {
         </nav>
 
         <div className="space-y-2.5 border-t border-white/10 p-4">
-          <div className="rounded-2xl bg-white/5 px-3.5 py-2.5" data-no-translate="true">
-            <p className="truncate text-xs font-semibold text-white">{displayName}</p>
-            <p className="truncate text-[11px] text-[#9EB8AC]">{user.email}</p>
-          </div>
+          <button
+            type="button"
+            onClick={() => setActiveTab("settings")}
+            className="flex w-full items-center gap-3 rounded-2xl bg-white/5 px-3 py-2.5 text-left transition-colors hover:bg-white/10"
+            data-no-translate="true"
+            title="Buka Akun & Profil Saya"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-nusa-gold/40 bg-nusa-gold/20 font-display text-xs font-bold text-nusa-goldlight">
+              {avatarUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
+              ) : (
+                userInitials
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-xs font-semibold text-white">{displayName}</span>
+              <span className="block truncate font-mono text-[10px] text-nusa-goldlight">
+                @{usernameHandle}
+              </span>
+            </span>
+          </button>
           <PwaInstallButton compact />
           <button
             type="button"
@@ -505,6 +533,26 @@ export function AppShell() {
               >
                 <Plus className="h-4 w-4" />
                 {uiStrings.add}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("settings")}
+                aria-label="Akun & Profil Saya"
+                title={`${displayName} (@${usernameHandle})`}
+                data-no-translate="true"
+                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 text-xs font-bold transition-transform active:scale-95 lg:hidden ${
+                  activeTab === "settings"
+                    ? "border-nusa-goldlight bg-nusa-gold text-nusa-deepest"
+                    : "border-nusa-gold/60 bg-nusa-gold/20 text-nusa-goldlight hover:border-nusa-goldlight"
+                }`}
+              >
+                {avatarUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
+                ) : (
+                  userInitials
+                )}
               </button>
             </div>
           </div>

@@ -1031,31 +1031,236 @@ export async function deleteCategory(
   if (error) throw new Error(error.message);
 }
 
+export function sanitizeUsername(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/^@+/, "")
+    .replace(/[^a-z0-9._]/g, "")
+    .slice(0, 30);
+}
+
+export function resolveProfileAvatarUrl(
+  client: SupabaseClient | null,
+  profile: Profile | null,
+  user: User | null,
+): string | null {
+  const meta = (user?.user_metadata ?? {}) as Record<string, unknown>;
+  const direct = profile?.avatar_url?.trim();
+  if (direct && (direct.startsWith("https://") || direct.startsWith("data:image/"))) {
+    return direct;
+  }
+  if (profile?.avatar_path && client) {
+    const pub = client.storage.from("avatars").getPublicUrl(profile.avatar_path).data.publicUrl;
+    if (pub) return pub;
+  }
+  const metaAvatar = typeof meta.avatar_url === "string" ? meta.avatar_url.trim() : "";
+  if (metaAvatar && (metaAvatar.startsWith("https://") || metaAvatar.startsWith("data:image/"))) {
+    return metaAvatar;
+  }
+  const googlePic = typeof meta.picture === "string" ? meta.picture.trim() : "";
+  if (googlePic && googlePic.startsWith("https://")) {
+    return googlePic;
+  }
+  return null;
+}
+
+export function resolveProfileUsername(profile: Profile | null, user: User | null): string {
+  const meta = (user?.user_metadata ?? {}) as Record<string, unknown>;
+  const fromProfile = profile?.username ? sanitizeUsername(profile.username) : "";
+  if (fromProfile) return fromProfile;
+  const fromMeta = typeof meta.username === "string" ? sanitizeUsername(meta.username) : "";
+  if (fromMeta) return fromMeta;
+  const emailLocal = user?.email?.split("@")[0] ?? "";
+  return sanitizeUsername(emailLocal) || "pengguna";
+}
+
+async function compressAvatarSquare(
+  file: File,
+  size = 256,
+): Promise<{ blob: Blob; dataUrl: string; contentType: string; ext: string }> {
+  const dataUrlRaw = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(new Error("Gagal membaca berkas foto."));
+    reader.readAsDataURL(file);
+  });
+
+  if (typeof document === "undefined") {
+    return { blob: file, dataUrl: dataUrlRaw, contentType: file.type || "image/jpeg", ext: "jpg" };
+  }
+
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = () => reject(new Error("Format gambar tidak didukung."));
+    el.src = dataUrlRaw;
+  });
+
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    return { blob: file, dataUrl: dataUrlRaw, contentType: file.type || "image/jpeg", ext: "jpg" };
+  }
+
+  // Center-crop square
+  const minSide = Math.min(img.width, img.height);
+  const sx = Math.round((img.width - minSide) / 2);
+  const sy = Math.round((img.height - minSide) / 2);
+  ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+  const webpDataUrl = canvas.toDataURL("image/webp", 0.82);
+  const isWebp = webpDataUrl.startsWith("data:image/webp");
+  const contentType = isWebp ? "image/webp" : "image/jpeg";
+  const ext = isWebp ? "webp" : "jpg";
+  const finalDataUrl = isWebp ? webpDataUrl : canvas.toDataURL("image/jpeg", 0.82);
+
+  const blob = await new Promise<Blob>((resolve) => {
+    canvas.toBlob(
+      (b) => resolve(b ?? file),
+      contentType,
+      0.82,
+    );
+  });
+
+  return { blob, dataUrl: finalDataUrl, contentType, ext };
+}
+
+export async function uploadProfileAvatar(
+  client: SupabaseClient,
+  userId: string,
+  file: File,
+): Promise<{ avatarUrl: string; avatarPath: string | null }> {
+  if (!file.type.startsWith("image/")) {
+    throw new Error("Pilih berkas gambar (JPG, PNG, atau WebP).");
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error("Ukuran foto profil maksimal 5 MB.");
+  }
+
+  const compressed = await compressAvatarSquare(file, 256);
+  const storagePath = `${userId}/avatar-${Date.now()}.${compressed.ext}`;
+  let finalUrl = compressed.dataUrl;
+  let uploadedPath: string | null = null;
+
+  // 1. Try uploading to dedicated Supabase Storage `avatars` bucket
+  try {
+    const { error: uploadErr } = await client.storage
+      .from("avatars")
+      .upload(storagePath, compressed.blob, {
+        contentType: compressed.contentType,
+        cacheControl: "3600",
+        upsert: true,
+      });
+    if (!uploadErr) {
+      uploadedPath = storagePath;
+      const pub = client.storage.from("avatars").getPublicUrl(storagePath).data.publicUrl;
+      if (pub) finalUrl = pub;
+    }
+  } catch {
+    /* fallback to compressed data URL in user_metadata */
+  }
+
+  // 2. Persist to `public.profiles` (progressive fallback if avatar_url column not yet migrated)
+  const fullUpdate = await client
+    .from("profiles")
+    .update({
+      ...(uploadedPath ? { avatar_path: uploadedPath } : {}),
+      avatar_url: finalUrl,
+    })
+    .eq("id", userId);
+
+  if (fullUpdate.error && uploadedPath) {
+    await client.from("profiles").update({ avatar_path: uploadedPath }).eq("id", userId);
+  }
+
+  // 3. Always sync into Supabase Auth user_metadata so avatar renders immediately across devices
+  await client.auth.updateUser({
+    data: { avatar_url: finalUrl },
+  });
+
+  return { avatarUrl: finalUrl, avatarPath: uploadedPath };
+}
+
+export async function removeProfileAvatar(
+  client: SupabaseClient,
+  userId: string,
+  existingAvatarPath?: string | null,
+): Promise<void> {
+  if (existingAvatarPath) {
+    try {
+      await client.storage.from("avatars").remove([existingAvatarPath]);
+    } catch {
+      /* ignore storage cleanup errors */
+    }
+  }
+  const res = await client
+    .from("profiles")
+    .update({ avatar_path: null, avatar_url: null })
+    .eq("id", userId);
+  if (res.error) {
+    await client.from("profiles").update({ avatar_path: null }).eq("id", userId);
+  }
+  await client.auth.updateUser({
+    data: { avatar_url: null },
+  });
+}
+
 export async function updateProfile(
   client: SupabaseClient,
   userId: string,
   input: {
     display_name: string;
+    username?: string;
+    phone?: string;
+    bio?: string;
     currency_code: string;
     country_code?: string;
     language_code?: string;
   },
 ): Promise<void> {
+  const cleanName = input.display_name.trim() || null;
+  const cleanUsername = input.username !== undefined ? sanitizeUsername(input.username) || null : undefined;
+  const cleanPhone = input.phone !== undefined ? input.phone.trim().slice(0, 24) || null : undefined;
+  const cleanBio = input.bio !== undefined ? input.bio.trim().slice(0, 140) || null : undefined;
+
   const basePayload = {
-    display_name: input.display_name.trim() || null,
+    display_name: cleanName,
     currency_code: input.currency_code.toUpperCase(),
   };
-  const richPayload = {
+  const localePayload = {
     ...basePayload,
     ...(input.country_code ? { country_code: input.country_code.toUpperCase() } : {}),
     ...(input.language_code ? { language_code: input.language_code.toLowerCase() } : {}),
   };
-  const { error } = await client.from("profiles").update(richPayload).eq("id", userId);
+  const fullPayload = {
+    ...localePayload,
+    ...(cleanUsername !== undefined ? { username: cleanUsername } : {}),
+    ...(cleanPhone !== undefined ? { phone: cleanPhone } : {}),
+    ...(cleanBio !== undefined ? { bio: cleanBio } : {}),
+  };
+
+  const { error } = await client.from("profiles").update(fullPayload).eq("id", userId);
   if (error) {
-    // Graceful fallback if global locale columns migration has not been applied yet.
-    const retry = await client.from("profiles").update(basePayload).eq("id", userId);
-    if (retry.error) throw new Error(retry.error.message);
+    // Graceful fallback if new profile columns have not been migrated on the DB yet
+    const retryLocale = await client.from("profiles").update(localePayload).eq("id", userId);
+    if (retryLocale.error) {
+      const retryBase = await client.from("profiles").update(basePayload).eq("id", userId);
+      if (retryBase.error) throw new Error(retryBase.error.message);
+    }
   }
+
+  // Sync display_name, username, phone, and bio to Auth metadata for cross-device instant access
+  await client.auth.updateUser({
+    data: {
+      ...(cleanName ? { display_name: cleanName } : {}),
+      ...(cleanUsername !== undefined ? { username: cleanUsername } : {}),
+      ...(cleanPhone !== undefined ? { phone: cleanPhone } : {}),
+      ...(cleanBio !== undefined ? { bio: cleanBio } : {}),
+    },
+  });
 }
 
 export async function markAllNotificationsRead(

@@ -7,6 +7,11 @@ export interface Profile {
   id: string;
   email: string | null;
   display_name: string | null;
+  username?: string | null;
+  avatar_path?: string | null;
+  avatar_url?: string | null;
+  phone?: string | null;
+  bio?: string | null;
   currency_code: string;
   country_code?: string | null;
   language_code?: string | null;
