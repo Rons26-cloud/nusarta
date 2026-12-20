@@ -1,12 +1,26 @@
 "use client";
+/* eslint-disable @next/next/no-img-element */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, GripHorizontal, RotateCcw, Send, X } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  GripHorizontal,
+  Maximize2,
+  RotateCcw,
+  Send,
+  X,
+} from "lucide-react";
 import {
   generateBotReply,
+  getKnowledgeCatalogCount,
+  searchKnowledgeQuestions,
   type BotAction,
   type BotReply,
+  type BotTutorialImage,
   type BotWorkspaceSnapshot,
 } from "@/lib/chatbot-engine";
 import { getFxRatesSnapshot, refreshLiveFxRates, type FxRateTable } from "@/lib/fx-rates";
@@ -16,6 +30,8 @@ interface ChatMessage {
   role: "bot" | "user";
   text: string;
   bullets?: string[];
+  example?: string;
+  images?: BotTutorialImage[];
   actions?: BotAction[];
   suggestions?: string[];
   at: string;
@@ -24,7 +40,6 @@ interface ChatMessage {
 /** Official NUSARTA Robot Mascot Badge (emerald-gold Nusantara theme + official N logo) */
 export function BotMascotLogo({ className = "h-10 w-10" }: { className?: string }) {
   return (
-    // eslint-disable-next-line @next/next/no-img-element
     <img
       src="/nusarta-bot.webp"
       alt="Asisten Bot NUSARTA"
@@ -53,26 +68,27 @@ function makeTimeNow(): string {
 }
 
 function createWelcomeMessage(inWorkspace: boolean): ChatMessage {
+  const totalQ = getKnowledgeCatalogCount();
   return {
     id: "welcome",
     role: "bot",
     text: inWorkspace
-      ? "Halo! Saya **Asisten NUSARTA**. Tanya apa saja — mulai dari cek saldo & pengeluaran bulan ini, kurs mata uang, cara pakai fitur, hingga solusi kendala."
-      : "Halo! Saya **Asisten NUSARTA**. Ada yang bisa saya bantu soal cara pakai NUSARTA, pasang di iPhone/Android, lupa sandi/PIN, atau keluhan lainnya?",
+      ? `Halo! Saya **Asisten NUSARTA** dengan **${totalQ.toLocaleString("id-ID")}+ panduan tanya-jawab bergambar**. Ketik fitur apa saja (mis. *\"ajari fungsi budget 50/30/20\"*), cek saldo, kurs mata uang, atau kendala.`
+      : `Halo! Saya **Asisten NUSARTA** dengan **${totalQ.toLocaleString("id-ID")}+ panduan tanya-jawab bergambar**. Tanyakan cara pakai fitur apa saja, pasang di iPhone/Android Play Protect, lupa sandi/PIN, atau keluhan — lengkap dengan gambar tutorial!`,
     suggestions: inWorkspace
       ? [
           "Cek saldo saya",
-          "Pengeluaran bulan ini berapa?",
-          "Cara mulai pakai NUSARTA",
-          "Kurs 100 USD ke IDR",
-          "Solusi lupa PIN / sandi",
+          "Ajari cara mulai pakai NUSARTA",
+          "Ajari fungsi scan foto struk",
+          "Ajari fungsi kalkulator & kurs",
+          "Ajari pasang APK Auto-Notif",
         ]
       : [
-          "Cara mulai pakai NUSARTA",
-          "Cara pasang di iPhone",
-          "APK diblokir Play Protect",
-          "Kurs 100 USD ke IDR",
-          "Lupa kata sandi / tidak bisa login",
+          "Ajari cara mulai pakai NUSARTA",
+          "Ajari pasang APK Auto-Notif Play Protect",
+          "Ajari cara pasang di iPhone",
+          "Ajari fungsi budget 50/30/20",
+          "Kenapa versi lama APK dikunci?",
         ],
     at: makeTimeNow(),
   };
@@ -131,6 +147,9 @@ export function NusartaChatBot({
   const [panelPos, setPanelPos] = useState<Point2D | null>(null);
   const [isDraggingLauncher, setIsDraggingLauncher] = useState(false);
   const [isDraggingPanel, setIsDraggingPanel] = useState(false);
+  const [lightbox, setLightbox] = useState<{ images: BotTutorialImage[]; index: number } | null>(
+    null,
+  );
 
   const launcherRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
@@ -144,6 +163,13 @@ export function NusartaChatBot({
   } | null>(null);
   const suppressNextClickRef = useRef(false);
   const endRef = useRef<HTMLDivElement | null>(null);
+
+  const totalQuestions = useMemo(() => getKnowledgeCatalogCount(), []);
+  const liveMatches = useMemo(() => {
+    const trimmed = input.trim();
+    if (trimmed.length < 2) return [];
+    return searchKnowledgeQuestions(trimmed, 5);
+  }, [input]);
 
   // Load saved launcher position from localStorage
   useEffect(() => {
@@ -319,13 +345,15 @@ export function NusartaChatBot({
           role: "bot",
           text: reply.text,
           bullets: reply.bullets,
+          example: reply.example,
+          images: reply.images,
           actions: reply.actions,
           suggestions: reply.suggestions,
           at: makeTimeNow(),
         },
       ]);
       setTyping(false);
-    }, 240);
+    }, 220);
   }
 
   function handleActionClick(action: BotAction) {
@@ -351,8 +379,8 @@ export function NusartaChatBot({
     : "bottom-5 right-4 sm:bottom-6 sm:right-6";
 
   const panelPosClass = inWorkspace
-    ? "bottom-[5.25rem] right-3 left-3 sm:left-auto sm:right-5 sm:w-[390px] lg:bottom-6 lg:right-6"
-    : "bottom-4 right-3 left-3 sm:left-auto sm:bottom-6 sm:right-6 sm:w-[390px]";
+    ? "bottom-[5.25rem] right-3 left-3 sm:left-auto sm:right-5 sm:w-[410px] lg:bottom-6 lg:right-6"
+    : "bottom-4 right-3 left-3 sm:left-auto sm:bottom-6 sm:right-6 sm:w-[410px]";
 
   return (
     <>
@@ -389,7 +417,9 @@ export function NusartaChatBot({
             <span className="block font-display text-xs font-extrabold leading-tight text-white">
               Asisten NUSARTA
             </span>
-            <span className="block text-[10px] text-[#F1D58B]">Ketuk · Geser bebas</span>
+            <span className="block text-[10px] text-[#F1D58B]">
+              2.000+ Panduan · Geser bebas
+            </span>
           </span>
         </button>
       )}
@@ -406,11 +436,11 @@ export function NusartaChatBot({
               ? {
                   left: panelPos.x,
                   top: panelPos.y,
-                  width: "min(390px, calc(100vw - 16px))",
+                  width: "min(410px, calc(100vw - 16px))",
                 }
               : undefined
           }
-          className={`fixed z-50 flex h-[min(76dvh,560px)] flex-col overflow-hidden rounded-3xl border border-nusa-gold/40 bg-card text-foreground shadow-[0_24px_64px_rgba(0,0,0,0.45)] ${
+          className={`fixed z-50 flex h-[min(78dvh,590px)] flex-col overflow-hidden rounded-3xl border border-nusa-gold/40 bg-card text-foreground shadow-[0_24px_64px_rgba(0,0,0,0.45)] ${
             panelPos ? "" : panelPosClass
           }`}
         >
@@ -439,7 +469,7 @@ export function NusartaChatBot({
                   <GripHorizontal className="h-3.5 w-3.5 text-nusa-goldlight/75" aria-hidden="true" />
                 </p>
                 <p className="text-[11px] text-[#CFE0D7]">
-                  Geser header untuk pindah · Aktif 24/7
+                  {totalQuestions.toLocaleString("id-ID")}+ panduan bergambar · Geser bebas
                 </p>
               </div>
             </div>
@@ -485,19 +515,80 @@ export function NusartaChatBot({
                   <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center">
                     <BotMascotLogo className="h-8 w-8" />
                   </span>
-                  <div className="min-w-0 max-w-[86%] space-y-2">
+                  <div className="min-w-0 max-w-[88%] space-y-2">
                     <div className="rounded-2xl rounded-tl-md border border-border bg-card px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground shadow-xs">
                       <p>{renderRichLine(msg.text)}</p>
+
                       {msg.bullets && msg.bullets.length > 0 && (
                         <ul className="mt-2 space-y-1.5 border-t border-border/70 pt-2">
                           {msg.bullets.map((b) => (
                             <li key={b} className="flex items-start gap-1.5">
                               <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
-                              <span>{b}</span>
+                              <span>{renderRichLine(b)}</span>
                             </li>
                           ))}
                         </ul>
                       )}
+
+                      {msg.example && (
+                        <div className="mt-2 rounded-xl border border-nusa-gold/35 bg-nusa-gold/10 px-2.5 py-2 text-[11px] leading-snug text-foreground">
+                          <span className="font-bold text-accent-foreground">Contoh Praktik: </span>
+                          <span>{msg.example}</span>
+                        </div>
+                      )}
+
+                      {/* Official Tutorial Images Attachment */}
+                      {msg.images && msg.images.length > 0 && (
+                        <div className="mt-2.5 space-y-1.5">
+                          <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-brand">
+                            <BookOpen className="h-3 w-3" aria-hidden="true" />
+                            Gambar Panduan ({msg.images.length}) · Ketuk untuk perbesar
+                          </p>
+                          <div
+                            className={
+                              msg.images.length > 1
+                                ? "flex gap-2 overflow-x-auto pb-1.5"
+                                : "block"
+                            }
+                          >
+                            {msg.images.map((img, imgIdx) => (
+                              <button
+                                key={`${img.src}-${imgIdx}`}
+                                type="button"
+                                onClick={() =>
+                                  setLightbox({ images: msg.images!, index: imgIdx })
+                                }
+                                className={`group relative overflow-hidden rounded-xl border border-nusa-gold/35 bg-[#031D16] text-left transition-transform hover:border-nusa-gold ${
+                                  msg.images!.length > 1
+                                    ? "w-44 shrink-0"
+                                    : "w-full"
+                                }`}
+                              >
+                                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#031D16]">
+                                  <img
+                                    src={img.src}
+                                    alt={img.caption}
+                                    loading="lazy"
+                                    className="h-full w-full object-contain"
+                                  />
+                                  {img.stepBadge && (
+                                    <span className="absolute left-1.5 top-1.5 rounded-full bg-nusa-gold px-2 py-0.5 text-[9px] font-extrabold text-nusa-deepest shadow">
+                                      {img.stepBadge}
+                                    </span>
+                                  )}
+                                  <span className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white opacity-90 transition-opacity group-hover:opacity-100">
+                                    <Maximize2 className="h-3 w-3" />
+                                  </span>
+                                </div>
+                                <p className="line-clamp-2 bg-[#052B21] px-2 py-1.5 text-[10px] font-medium leading-tight text-[#E3EFE9]">
+                                  {img.caption}
+                                </p>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
                       {msg.actions && msg.actions.length > 0 && (
                         <div className="mt-2.5 flex flex-wrap gap-1.5 pt-1">
                           {msg.actions.map((act) => (
@@ -550,6 +641,30 @@ export function NusartaChatBot({
             <div ref={endRef} />
           </div>
 
+          {/* Live Autocomplete from 2,600+ Question Knowledge Bank */}
+          {liveMatches.length > 0 && !typing && (
+            <div className="max-h-36 overflow-y-auto border-t border-border/80 bg-muted/60 px-2.5 py-1.5">
+              <p className="px-1.5 pb-1 text-[9.5px] font-bold uppercase tracking-wider text-muted-foreground">
+                Saran dari {totalQuestions.toLocaleString("id-ID")}+ Pertanyaan
+              </p>
+              <div className="space-y-1">
+                {liveMatches.map((m) => (
+                  <button
+                    key={m.question}
+                    type="button"
+                    onClick={() => pushUserAndReply(m.question)}
+                    className="flex w-full items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-left text-[11px] text-foreground transition-colors hover:bg-nusa-primary/12"
+                  >
+                    <span className="truncate font-medium">{m.question}</span>
+                    <span className="shrink-0 rounded-full bg-nusa-primary/12 px-2 py-0.5 text-[9px] font-bold text-brand">
+                      {m.category}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Input Bar */}
           <form
             onSubmit={(e) => {
@@ -562,7 +677,7 @@ export function NusartaChatBot({
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Tulis pertanyaan atau keluhanmu..."
+              placeholder="Ketik 'Ajari fungsi...' atau keluhanmu..."
               aria-label="Tulis pesan untuk Asisten Bot NUSARTA"
               className="w-full rounded-2xl border border-border bg-background px-3.5 py-2 text-xs text-foreground outline-none focus:border-brand"
             />
@@ -576,6 +691,87 @@ export function NusartaChatBot({
             </button>
           </form>
         </section>
+      )}
+
+      {/* Full-Screen Tutorial Image Lightbox Modal */}
+      {lightbox && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Perbesar Gambar Panduan NUSARTA"
+          onClick={() => setLightbox(null)}
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-3 backdrop-blur-xs sm:p-6"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-nusa-gold/45 bg-[#04241B] text-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+              <div className="flex items-center gap-2 min-w-0">
+                {lightbox.images[lightbox.index]?.stepBadge && (
+                  <span className="shrink-0 rounded-full bg-nusa-gold px-2.5 py-0.5 text-[11px] font-extrabold text-nusa-deepest">
+                    {lightbox.images[lightbox.index].stepBadge}
+                  </span>
+                )}
+                <p className="truncate text-xs font-semibold text-white sm:text-sm">
+                  {lightbox.images[lightbox.index]?.caption}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLightbox(null)}
+                aria-label="Tutup pratinjau gambar"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white hover:bg-white/20"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="relative flex flex-1 items-center justify-center overflow-auto bg-[#021610] p-3 sm:p-5">
+              <img
+                src={lightbox.images[lightbox.index]?.src}
+                alt={lightbox.images[lightbox.index]?.caption ?? "Panduan NUSARTA"}
+                className="max-h-[68dvh] w-auto max-w-full rounded-xl object-contain"
+              />
+            </div>
+
+            {lightbox.images.length > 1 && (
+              <div className="flex items-center justify-between gap-2 border-t border-white/10 bg-[#04241B] px-4 py-3">
+                <button
+                  type="button"
+                  disabled={lightbox.index === 0}
+                  onClick={() =>
+                    setLightbox((prev) =>
+                      prev ? { ...prev, index: Math.max(0, prev.index - 1) } : null,
+                    )
+                  }
+                  className="inline-flex items-center gap-1 rounded-xl border border-white/20 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/10 disabled:opacity-40"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Sebelumnya
+                </button>
+                <span className="text-xs font-semibold text-nusa-goldlight">
+                  {lightbox.index + 1} / {lightbox.images.length}
+                </span>
+                <button
+                  type="button"
+                  disabled={lightbox.index >= lightbox.images.length - 1}
+                  onClick={() =>
+                    setLightbox((prev) =>
+                      prev
+                        ? { ...prev, index: Math.min(prev.images.length - 1, prev.index + 1) }
+                        : null,
+                    )
+                  }
+                  className="inline-flex items-center gap-1 rounded-xl bg-nusa-gold px-3 py-1.5 text-xs font-bold text-nusa-deepest hover:bg-nusa-goldlight disabled:opacity-40"
+                >
+                  Selanjutnya
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </>
   );

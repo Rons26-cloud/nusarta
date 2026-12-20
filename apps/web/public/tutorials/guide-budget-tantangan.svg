@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="Atur Budget 50/30/20, Tujuan &amp; Tantangan Menabung">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#031D16"/>
+      <stop offset="55%" stop-color="#053327"/>
+      <stop offset="100%" stop-color="#094A38"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#C89B2B"/>
+      <stop offset="50%" stop-color="#F1D58B"/>
+      <stop offset="100%" stop-color="#D4AF37"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="800" height="500" rx="24" fill="url(#bg)"/>
+  <circle cx="740" cy="56" r="130" fill="#D4AF37" fill-opacity="0.06"/>
+  <circle cx="70" cy="460" r="140" fill="#38D39F" fill-opacity="0.06"/>
+  <rect x="1.5" y="1.5" width="797" height="497" rx="23" fill="none" stroke="#D4AF37" stroke-opacity="0.3" stroke-width="1.5"/>
+
+  <!-- Top Header -->
+  <g transform="translate(36, 26)">
+    <rect x="0" y="0" width="38" height="38" rx="10" fill="#063B2D" stroke="#D4AF37" stroke-width="1.5"/>
+    <text x="19" y="26" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="800" fill="url(#gold)">N</text>
+    <text x="50" y="16" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="800" letter-spacing="1.6" fill="#F1D58B">PANDUAN RESMI NUSARTA</text>
+    <text x="50" y="34" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#B7CBBF">Kontrol batas belanja &amp; bangun streak tabungan harian</text>
+    <rect x="530" y="5" width="198" height="28" rx="14" fill="#D4AF37" fill-opacity="0.18" stroke="#D4AF37" stroke-opacity="0.5"/>
+    <text x="629" y="23" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#F7E29C">Budget 50/30/20 &amp; Tantangan</text>
+  </g>
+
+  <!-- Title -->
+  <text x="36" y="102" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="800" fill="#FFFFFF">Atur Budget 50/30/20, Tujuan &amp; Tantangan Menabung</text>
+  <rect x="36" y="114" width="110" height="3.5" rx="2" fill="url(#gold)"/>
+
+  <!-- Left Phone Mockup -->
+  <g filter="url(#shadow)">
+    <rect x="44" y="136" width="292" height="334" rx="28" fill="#031B14" stroke="#D4AF37" stroke-opacity="0.55" stroke-width="2"/>
+    <rect x="148" y="146" width="84" height="6" rx="3" fill="#184739"/>
+    <rect x="56" y="162" width="268" height="28" rx="9" fill="#084233"/>
+    <text x="70" y="180" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#F1D58B">Menu Budget &amp; Papan Tantangan</text>
+    
+    <g transform="translate(62, 198)">
+      <rect x="0" y="0" width="256" height="44" rx="11" fill="#0B5842" stroke="#F1D58B" stroke-width="1.8"/>
+      <text x="12" y="18" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#9EC2B3">Template Gaji 50 / 30 / 20</text>
+      <text x="12" y="34" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#F7E29C">Kebutuhan 50% · Ingin 30% · Tabung 20%</text>
+      <rect x="172" y="11" width="74" height="22" rx="11" fill="#D4AF37"/><text x="209" y="26" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#031D16">1-Klik</text>
+    </g>
+    <g transform="translate(62, 252)">
+      <rect x="0" y="0" width="256" height="44" rx="11" fill="#062F24" stroke="#1F5F4C" stroke-width="1"/>
+      <text x="12" y="18" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#9EC2B3">Peringatan Batas Anggaran</text>
+      <text x="12" y="34" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF">Makanan: 82% terpakai (Hati-hati)</text>
+      <rect x="172" y="11" width="74" height="22" rx="11" fill="#104F3C"/><text x="209" y="26" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#A7F3D0">Alert</text>
+    </g>
+    <g transform="translate(62, 306)">
+      <rect x="0" y="0" width="256" height="44" rx="11" fill="#062F24" stroke="#1F5F4C" stroke-width="1"/>
+      <text x="12" y="18" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#9EC2B3">Sisa Anggaran Akhir Bulan</text>
+      <text x="12" y="34" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF">Pindahkan Sisa ke Tujuan Tabungan</text>
+      <rect x="172" y="11" width="74" height="22" rx="11" fill="#104F3C"/><text x="209" y="26" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#A7F3D0">Sweep</text>
+    </g>
+    <g transform="translate(62, 360)">
+      <rect x="0" y="0" width="256" height="44" rx="11" fill="#062F24" stroke="#1F5F4C" stroke-width="1"/>
+      <text x="12" y="18" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#9EC2B3">Tantangan Menabung 30 Hari</text>
+      <text x="12" y="34" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF">Streak 12 Hari · Rp 240.000</text>
+      <rect x="172" y="11" width="74" height="22" rx="11" fill="#104F3C"/><text x="209" y="26" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#A7F3D0">Aktif</text>
+    </g>
+    <!-- Bottom CTA Button inside phone -->
+    <rect x="62" y="416" width="256" height="38" rx="12" fill="url(#gold)"/>
+    <text x="190" y="440" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="800" fill="#031D16">Terapkan 50/30/20 &amp; Ceklis Tabungan</text>
+  </g>
+
+  <!-- Connector Arrow -->
+  <path d="M 342 300 L 380 300" stroke="#F1D58B" stroke-width="2.5" stroke-dasharray="5 4"/>
+  <polygon points="384,300 374,294 374,306" fill="#F1D58B"/>
+
+  <!-- Right Step Cards -->
+  
+    <g transform="translate(390, 148)">
+      <rect x="0" y="0" width="370" height="78" rx="16" fill="#073B2D" stroke="#D4AF37" stroke-opacity="0.38" stroke-width="1.2"/>
+      <circle cx="28" cy="39" r="16" fill="#D4AF37"/>
+      <text x="28" y="44" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" fill="#031D16">1</text>
+      <text x="56" y="30" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF">Buat Budget 50/30/20 Otomatis</text>
+      <text x="56" y="50" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#CFE0D7">Buka menu Budget → masukkan gaji bulananmu.</text>
+      <text x="56" y="66" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#CFE0D7">Klik 'Terapkan 50/30/20' untuk buat batas otomatis.</text>
+    </g>
+    <g transform="translate(390, 240)">
+      <rect x="0" y="0" width="370" height="78" rx="16" fill="#073B2D" stroke="#D4AF37" stroke-opacity="0.38" stroke-width="1.2"/>
+      <circle cx="28" cy="39" r="16" fill="#D4AF37"/>
+      <text x="28" y="44" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" fill="#031D16">2</text>
+      <text x="56" y="30" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF">Pindahkan Sisa Budget ke Tujuan</text>
+      <text x="56" y="50" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#CFE0D7">Jika ada sisa anggaran di akhir bulan, klik tombol</text>
+      <text x="56" y="66" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#CFE0D7">'Pindahkan Sisa ke Tujuan' agar masuk ke tabunganmu.</text>
+    </g>
+    <g transform="translate(390, 332)">
+      <rect x="0" y="0" width="370" height="78" rx="16" fill="#073B2D" stroke="#D4AF37" stroke-opacity="0.38" stroke-width="1.2"/>
+      <circle cx="28" cy="39" r="16" fill="#D4AF37"/>
+      <text x="28" y="44" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" fill="#031D16">3</text>
+      <text x="56" y="30" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF">Mainkan Papan Tantangan Menabung</text>
+      <text x="56" y="50" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#CFE0D7">Di menu Tujuan, pilih Tantangan 30 Hari, 12 Minggu,</text>
+      <text x="56" y="66" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#CFE0D7">atau 52 Minggu — ketuk kotak tiap kali menabung!</text>
+    </g>
+
+  <!-- Bottom Tip Strip -->
+  <g transform="translate(390, 428)">
+    <rect x="0" y="0" width="370" height="42" rx="12" fill="#D4AF37" fill-opacity="0.14" stroke="#D4AF37" stroke-opacity="0.45"/>
+    <text x="14" y="25" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#F7E29C">Tip: Pantau Skor Kesehatan Keuangan (0–100) di Beranda agar bebas boros.</text>
+  </g>
+</svg>

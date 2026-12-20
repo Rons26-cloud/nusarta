@@ -153,9 +153,16 @@ export default async function ReleasesPage() {
                     <p className="text-[11px] text-muted-foreground">
                       Dirilis {releaseDate(item.publishedAt)} &middot; {apkSize(item.apkSize)}
                     </p>
-                    <p className="text-[11px] font-medium text-amber-800 dark:text-amber-200">
-                      Maaf, developer tidak mengizinkan untuk mendownload versi ini.
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-medium text-amber-800 dark:text-amber-200">
+                      <span>Maaf, developer tidak mengizinkan untuk mendownload versi ini.</span>
+                      <span
+                        aria-disabled="true"
+                        className="inline-flex cursor-not-allowed items-center gap-1 rounded-md bg-amber-600/15 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-900 dark:text-amber-100"
+                      >
+                        <Lock aria-hidden="true" className="h-2.5 w-2.5" />
+                        Dikunci
+                      </span>
+                    </div>
                   </div>
                 ))}
               </div>

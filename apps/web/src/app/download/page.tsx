@@ -447,9 +447,18 @@ export default async function DownloadPage() {
                         Dirilis {releaseDate(item.publishedAt)} &middot; {apkSize(item.apkSize)}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-800 dark:text-amber-200">
-                      <Lock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                      <span>Maaf, developer tidak mengizinkan untuk mendownload versi ini.</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-800 dark:text-amber-200">
+                      <span className="flex items-center gap-2">
+                        <Lock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                        <span>Maaf, developer tidak mengizinkan untuk mendownload versi ini.</span>
+                      </span>
+                      <span
+                        aria-disabled="true"
+                        className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg bg-amber-600/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-900 dark:text-amber-100"
+                      >
+                        <Lock aria-hidden="true" className="h-3 w-3" />
+                        Unduhan Dikunci
+                      </span>
                     </div>
                   </article>
                 ))}

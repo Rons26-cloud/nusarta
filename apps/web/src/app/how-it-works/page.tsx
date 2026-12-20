@@ -19,6 +19,7 @@ import { SectionHeading } from "@/components/SectionHeading";
 import { Reveal } from "@/components/Reveal";
 import { CTASection } from "@/components/CTASection";
 import { howItWorksSteps } from "@/lib/data";
+import { OFFICIAL_TUTORIAL_GALLERY } from "@/lib/chatbot-knowledge";
 
 export const metadata: Metadata = {
   title: "Cara Pakai & Tutorial",
@@ -212,6 +213,44 @@ export default function HowItWorksPage() {
                   </div>
                 );
               })}
+            </div>
+          </div>
+
+          {/* Official Visual Tutorial Cards Gallery (also attached automatically by Asisten Bot NUSARTA) */}
+          <div className="mt-16">
+            <SectionHeading
+              eyebrow="Galeri Panduan Bergambar"
+              title="10 Kartu Panduan Visual Setiap Fungsi NUSARTA"
+              description="Pelajari langkah demi langkah tiap menu dengan ilustrasi resmi. Kamu juga bisa menanyakan fungsi apa saja langsung ke Asisten Bot NUSARTA di pojok layar untuk menampilkan panduan bergambar secara instan."
+            />
+            <div className="mt-8 grid gap-6 md:grid-cols-2">
+              {OFFICIAL_TUTORIAL_GALLERY.map((card, idx) => (
+                <article
+                  key={card.id}
+                  className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md"
+                >
+                  <div className="aspect-[16/10] w-full overflow-hidden bg-[#031D16]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={card.src}
+                      alt={`Panduan visual ${card.title}`}
+                      loading="lazy"
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
+                  <div className="p-4 sm:p-5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-brand">
+                      Panduan Visual #{idx + 1}
+                    </p>
+                    <h3 className="mt-1 font-display text-base font-bold text-foreground">
+                      {card.title}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                      {card.caption}
+                    </p>
+                  </div>
+                </article>
+              ))}
             </div>
           </div>
         </div>
