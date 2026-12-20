@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, RotateCcw, Send, X } from "lucide-react";
+import { ArrowRight, GripHorizontal, RotateCcw, Send, X } from "lucide-react";
 import {
   generateBotReply,
   type BotAction,
@@ -78,6 +78,38 @@ function createWelcomeMessage(inWorkspace: boolean): ChatMessage {
   };
 }
 
+const BOT_POS_NAME = "nusarta.bot_pos.v1";
+
+interface Point2D {
+  x: number;
+  y: number;
+}
+
+function clampLauncherToViewport(x: number, y: number, w: number, h: number): Point2D {
+  if (typeof window === "undefined") return { x, y };
+  const pad = 2;
+  const maxX = Math.max(pad, window.innerWidth - w - pad);
+  const maxY = Math.max(pad, window.innerHeight - h - pad);
+  return {
+    x: Math.round(Math.max(pad, Math.min(maxX, x))),
+    y: Math.round(Math.max(pad, Math.min(maxY, y))),
+  };
+}
+
+/** Allow dragging the open chat dialog freely anywhere (even tucked aside on mobile) while keeping the header reachable. */
+function clampPanelToViewport(x: number, y: number, w: number): Point2D {
+  if (typeof window === "undefined") return { x, y };
+  const keepVisibleX = Math.min(96, Math.max(64, w * 0.3));
+  const minX = Math.round(-(w - keepVisibleX));
+  const maxX = Math.round(window.innerWidth - keepVisibleX);
+  const minY = 4;
+  const maxY = Math.max(minY, Math.round(window.innerHeight - 64));
+  return {
+    x: Math.round(Math.max(minX, Math.min(maxX, x))),
+    y: Math.round(Math.max(minY, Math.min(maxY, y))),
+  };
+}
+
 export function NusartaChatBot({
   inWorkspace = false,
   workspace = null,
@@ -95,7 +127,160 @@ export function NusartaChatBot({
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
     createWelcomeMessage(inWorkspace),
   ]);
+  const [launcherPos, setLauncherPos] = useState<Point2D | null>(null);
+  const [panelPos, setPanelPos] = useState<Point2D | null>(null);
+  const [isDraggingLauncher, setIsDraggingLauncher] = useState(false);
+  const [isDraggingPanel, setIsDraggingPanel] = useState(false);
+
+  const launcherRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLElement | null>(null);
+  const dragStateRef = useRef<{
+    pointerId: number;
+    startClientX: number;
+    startClientY: number;
+    origX: number;
+    origY: number;
+    moved: boolean;
+  } | null>(null);
+  const suppressNextClickRef = useRef(false);
   const endRef = useRef<HTMLDivElement | null>(null);
+
+  // Load saved launcher position from localStorage
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(BOT_POS_NAME);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<Point2D>;
+        if (typeof parsed.x === "number" && typeof parsed.y === "number") {
+          const rect = launcherRef.current?.getBoundingClientRect();
+          setLauncherPos(
+            clampLauncherToViewport(parsed.x, parsed.y, rect?.width ?? 64, rect?.height ?? 64),
+          );
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  // Re-clamp dragged positions smoothly when viewport resizes or rotates
+  useEffect(() => {
+    const onResize = () => {
+      setLauncherPos((prev) => {
+        if (!prev) return null;
+        const rect = launcherRef.current?.getBoundingClientRect();
+        return clampLauncherToViewport(prev.x, prev.y, rect?.width ?? 64, rect?.height ?? 64);
+      });
+      setPanelPos((prev) => {
+        if (!prev) return null;
+        const rect = panelRef.current?.getBoundingClientRect();
+        return clampPanelToViewport(prev.x, prev.y, rect?.width ?? 360);
+      });
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  const persistLauncherPos = useCallback((pos: Point2D) => {
+    try {
+      window.localStorage.setItem(BOT_POS_NAME, JSON.stringify(pos));
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  function handleLauncherPointerDown(e: React.PointerEvent<HTMLButtonElement>) {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    const el = launcherRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    el.setPointerCapture(e.pointerId);
+    dragStateRef.current = {
+      pointerId: e.pointerId,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      origX: rect.left,
+      origY: rect.top,
+      moved: false,
+    };
+  }
+
+  function handleLauncherPointerMove(e: React.PointerEvent<HTMLButtonElement>) {
+    const st = dragStateRef.current;
+    const el = launcherRef.current;
+    if (!st || st.pointerId !== e.pointerId || !el) return;
+    const dx = e.clientX - st.startClientX;
+    const dy = e.clientY - st.startClientY;
+    if (!st.moved && Math.hypot(dx, dy) >= 6) {
+      st.moved = true;
+      setIsDraggingLauncher(true);
+    }
+    if (st.moved) {
+      const rect = el.getBoundingClientRect();
+      setLauncherPos(clampLauncherToViewport(st.origX + dx, st.origY + dy, rect.width, rect.height));
+    }
+  }
+
+  function handleLauncherPointerUp(e: React.PointerEvent<HTMLButtonElement>) {
+    const st = dragStateRef.current;
+    const el = launcherRef.current;
+    if (!st || st.pointerId !== e.pointerId) return;
+    if (el && el.hasPointerCapture(e.pointerId)) {
+      el.releasePointerCapture(e.pointerId);
+    }
+    if (st.moved) {
+      suppressNextClickRef.current = true;
+      const rect = el?.getBoundingClientRect();
+      if (rect) {
+        const finalPos = clampLauncherToViewport(rect.left, rect.top, rect.width, rect.height);
+        setLauncherPos(finalPos);
+        persistLauncherPos(finalPos);
+      }
+      window.setTimeout(() => {
+        suppressNextClickRef.current = false;
+      }, 60);
+    }
+    dragStateRef.current = null;
+    setIsDraggingLauncher(false);
+  }
+
+  function handlePanelHeaderPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    if ((e.target as HTMLElement | null)?.closest("button")) return;
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    const panel = panelRef.current;
+    if (!panel) return;
+    const rect = panel.getBoundingClientRect();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragStateRef.current = {
+      pointerId: e.pointerId,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      origX: rect.left,
+      origY: rect.top,
+      moved: true,
+    };
+    setIsDraggingPanel(true);
+  }
+
+  function handlePanelHeaderPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    const st = dragStateRef.current;
+    const panel = panelRef.current;
+    if (!st || st.pointerId !== e.pointerId || !panel) return;
+    const dx = e.clientX - st.startClientX;
+    const dy = e.clientY - st.startClientY;
+    const rect = panel.getBoundingClientRect();
+    setPanelPos(clampPanelToViewport(st.origX + dx, st.origY + dy, rect.width));
+  }
+
+  function handlePanelHeaderPointerUp(e: React.PointerEvent<HTMLDivElement>) {
+    const st = dragStateRef.current;
+    if (!st || st.pointerId !== e.pointerId) return;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    dragStateRef.current = null;
+    setIsDraggingPanel(false);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -171,14 +356,27 @@ export function NusartaChatBot({
 
   return (
     <>
-      {/* Floating Bot Mascot Launcher Button */}
+      {/* Freely Draggable Bot Mascot Launcher Button */}
       {!open && (
         <button
+          ref={launcherRef}
           type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Buka Asisten Bot NUSARTA"
-          title="Asisten Bot NUSARTA — Tanya cara pakai & keluhan"
-          className={`group fixed z-40 flex items-center gap-2 rounded-full border border-nusa-gold/50 bg-gradient-to-br from-[#042A21]/95 via-[#064534]/95 to-[#085E46]/95 p-1.5 text-white shadow-[0_12px_32px_rgba(3,29,22,0.45)] backdrop-blur-md transition-transform hover:scale-105 active:scale-95 sm:pr-4 ${launcherPosClass}`}
+          onPointerDown={handleLauncherPointerDown}
+          onPointerMove={handleLauncherPointerMove}
+          onPointerUp={handleLauncherPointerUp}
+          onPointerCancel={handleLauncherPointerUp}
+          onClick={() => {
+            if (suppressNextClickRef.current) return;
+            setOpen(true);
+          }}
+          aria-label="Buka atau geser Asisten Bot NUSARTA"
+          title="Ketuk untuk chat · Tahan & geser ke mana saja"
+          style={launcherPos ? { left: launcherPos.x, top: launcherPos.y } : undefined}
+          className={`group fixed z-40 flex touch-none select-none items-center gap-2 rounded-full border border-nusa-gold/50 bg-gradient-to-br from-[#042A21]/95 via-[#064534]/95 to-[#085E46]/95 p-1.5 text-white shadow-[0_12px_32px_rgba(3,29,22,0.45)] backdrop-blur-md sm:pr-4 ${
+            isDraggingLauncher
+              ? "scale-105 cursor-grabbing shadow-[0_18px_40px_rgba(3,29,22,0.6)]"
+              : "cursor-grab transition-transform hover:scale-105 active:scale-95"
+          } ${launcherPos ? "" : launcherPosClass}`}
         >
           <span className="relative flex h-12 w-12 items-center justify-center sm:h-11 sm:w-11">
             <BotMascotLogo className="h-12 w-12 sm:h-11 sm:w-11" />
@@ -191,21 +389,42 @@ export function NusartaChatBot({
             <span className="block font-display text-xs font-extrabold leading-tight text-white">
               Asisten NUSARTA
             </span>
-            <span className="block text-[10px] text-[#F1D58B]">Tanya Bot 24/7</span>
+            <span className="block text-[10px] text-[#F1D58B]">Ketuk · Geser bebas</span>
           </span>
         </button>
       )}
 
-      {/* Floating Chat Window */}
+      {/* Freely Draggable Chat Window */}
       {open && (
         <section
+          ref={panelRef}
           role="dialog"
           aria-modal="false"
           aria-label="Asisten Bot NUSARTA"
-          className={`fixed z-50 flex h-[min(76dvh,560px)] flex-col overflow-hidden rounded-3xl border border-nusa-gold/40 bg-card text-foreground shadow-[0_24px_64px_rgba(0,0,0,0.45)] ${panelPosClass}`}
+          style={
+            panelPos
+              ? {
+                  left: panelPos.x,
+                  top: panelPos.y,
+                  width: "min(390px, calc(100vw - 16px))",
+                }
+              : undefined
+          }
+          className={`fixed z-50 flex h-[min(76dvh,560px)] flex-col overflow-hidden rounded-3xl border border-nusa-gold/40 bg-card text-foreground shadow-[0_24px_64px_rgba(0,0,0,0.45)] ${
+            panelPos ? "" : panelPosClass
+          }`}
         >
-          {/* Header with Bot Mascot Logo */}
-          <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#042A21] via-[#063E30] to-[#0A5E46] px-4 py-3 text-white">
+          {/* Draggable Header with Bot Mascot Logo */}
+          <div
+            onPointerDown={handlePanelHeaderPointerDown}
+            onPointerMove={handlePanelHeaderPointerMove}
+            onPointerUp={handlePanelHeaderPointerUp}
+            onPointerCancel={handlePanelHeaderPointerUp}
+            title="Tahan & geser untuk memindahkan jendela chat"
+            className={`flex touch-none select-none items-center justify-between gap-2 bg-gradient-to-r from-[#042A21] via-[#063E30] to-[#0A5E46] px-4 py-3 text-white ${
+              isDraggingPanel ? "cursor-grabbing" : "cursor-grab"
+            }`}
+          >
             <div className="flex items-center gap-2.5">
               <span className="relative flex h-11 w-11 shrink-0 items-center justify-center">
                 <BotMascotLogo className="h-11 w-11" />
@@ -215,11 +434,12 @@ export function NusartaChatBot({
                 />
               </span>
               <div className="min-w-0">
-                <p className="font-display text-sm font-extrabold leading-tight text-white">
+                <p className="flex items-center gap-1.5 font-display text-sm font-extrabold leading-tight text-white">
                   Asisten NUSARTA
+                  <GripHorizontal className="h-3.5 w-3.5 text-nusa-goldlight/75" aria-hidden="true" />
                 </p>
                 <p className="text-[11px] text-[#CFE0D7]">
-                  Bot Bantuan &amp; Panduan · Aktif 24/7
+                  Geser header untuk pindah · Aktif 24/7
                 </p>
               </div>
             </div>
