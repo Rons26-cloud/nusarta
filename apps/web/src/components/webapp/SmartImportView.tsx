@@ -23,6 +23,7 @@ import {
 } from "@/lib/finance-api";
 import { sanitizeCsvCell } from "@/lib/security-guard";
 import { parseCsvTransactions, type ParsedCsvRow } from "@/lib/smart-categorizer";
+import { parseIndonesianReceiptOcr } from "@/lib/receipt-ocr";
 import {
   parseReceiptOrNotificationText,
   type ParsedReceiptOrNotif,
@@ -86,12 +87,45 @@ export function SmartImportView() {
     setScanPreviewUrl(url);
     setScanningPhoto(true);
     try {
-      // Try native browser TextDetector OCR when supported (Chrome Android / Desktop)
       const w = window as unknown as {
+        BarcodeDetector?: new (opts?: { formats?: string[] }) => {
+          detect: (img: ImageBitmap) => Promise<Array<{ rawValue?: string }>>;
+        };
         TextDetector?: new () => { detect: (img: ImageBitmap) => Promise<Array<{ rawValue?: string }>> };
       };
-      if (w.TextDetector && typeof createImageBitmap === "function") {
-        const bitmap = await createImageBitmap(file);
+      const bitmap =
+        typeof createImageBitmap === "function" ? await createImageBitmap(file) : null;
+
+      // 1. Try native QRIS / QR barcode reader first
+      if (bitmap && w.BarcodeDetector) {
+        try {
+          const qrDetector = new w.BarcodeDetector({ formats: ["qr_code"] });
+          const codes = await qrDetector.detect(bitmap);
+          for (const c of codes) {
+            if (!c.rawValue) continue;
+            const qrisParsed = parseIndonesianReceiptOcr(c.rawValue, data.categories);
+            if (qrisParsed) {
+              setScanTitle(qrisParsed.merchant);
+              if (qrisParsed.amount > 0) {
+                setScanAmount(formatMoneyInput(String(qrisParsed.amount), "IDR"));
+              }
+              if (qrisParsed.suggestedCategoryId) setScanCategoryId(qrisParsed.suggestedCategoryId);
+              setScanNote("Terdeteksi otomatis dari kode QRIS");
+              setScanHint(
+                qrisParsed.amount > 0
+                  ? `QRIS "${qrisParsed.merchant}" & nominal terbaca otomatis! Periksa lalu klik Simpan.`
+                  : `QRIS "${qrisParsed.merchant}" terbaca otomatis! Masukkan nominal bayar lalu klik Simpan.`,
+              );
+              return;
+            }
+          }
+        } catch {
+          /* continue to TextDetector OCR */
+        }
+      }
+
+      // 2. Try native browser TextDetector OCR + smart Indonesian cash-register parser
+      if (bitmap && w.TextDetector) {
         const detector = new w.TextDetector();
         const blocks = await detector.detect(bitmap);
         const extracted = blocks
@@ -99,11 +133,26 @@ export function SmartImportView() {
           .filter(Boolean)
           .join("\n");
         if (extracted.trim()) {
-          const parsed = parseReceiptOrNotificationText(extracted, data.categories);
-          if (parsed) {
-            setScanTitle(parsed.title);
-            setScanAmount(formatMoneyInput(String(parsed.amount), "IDR"));
-            if (parsed.suggestedCategoryId) setScanCategoryId(parsed.suggestedCategoryId);
+          const ocrParsed = parseIndonesianReceiptOcr(extracted, data.categories);
+          if (ocrParsed) {
+            setScanTitle(ocrParsed.merchant);
+            setScanAmount(formatMoneyInput(String(ocrParsed.amount), "IDR"));
+            if (ocrParsed.suggestedCategoryId) setScanCategoryId(ocrParsed.suggestedCategoryId);
+            setScanNote(
+              ocrParsed.dateIso
+                ? `OCR Struk otomatis · Tgl struk ${ocrParsed.dateIso}`
+                : "Hasil OCR foto struk otomatis",
+            );
+            setScanHint(
+              `Struk "${ocrParsed.merchant}" (${formatIdr(ocrParsed.amount)}) terbaca otomatis! Periksa lalu klik Simpan.`,
+            );
+            return;
+          }
+          const fallbackParsed = parseReceiptOrNotificationText(extracted, data.categories);
+          if (fallbackParsed) {
+            setScanTitle(fallbackParsed.title);
+            setScanAmount(formatMoneyInput(String(fallbackParsed.amount), "IDR"));
+            if (fallbackParsed.suggestedCategoryId) setScanCategoryId(fallbackParsed.suggestedCategoryId);
             setScanNote("Hasil scan foto struk");
             setScanHint("Teks struk terbaca otomatis. Periksa nominal lalu simpan.");
             return;

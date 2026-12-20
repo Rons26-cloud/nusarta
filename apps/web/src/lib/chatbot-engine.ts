@@ -44,6 +44,13 @@ export interface BotWorkspaceSnapshot {
   topBudgetAlertText: string | null;
   duplicateCount: number;
   pinConfigured: boolean;
+  todayExpense?: number;
+  todayTxCount?: number;
+  weekExpense?: number;
+  lastMonthExpense?: number;
+  expenseDeltaPercent?: number | null;
+  goalsSummary?: Array<{ name: string; current: number; target: number; remaining: number }>;
+  upcomingBills?: Array<{ title: string; amount: number; urgencyLabel: string }>;
 }
 
 export interface BotReply {
@@ -292,6 +299,148 @@ function tryLiveWorkspaceQuery(
         { label: "Buka Menu Transaksi", tab: "transactions" },
       ],
       suggestions: ["Pengeluaran bulan ini berapa?", "Ajari cara edit transaksi"],
+    };
+  }
+
+  // 5. Today & This Week spending breakdown
+  if (
+    /\b(hari ini habis|pengeluaran hari ini|belanja hari ini|transaksi hari ini|minggu ini berapa|pengeluaran minggu ini|belanja minggu ini)\b/.test(
+      q,
+    )
+  ) {
+    const todayExp = ws.todayExpense ?? 0;
+    const todayCnt = ws.todayTxCount ?? 0;
+    const weekExp = ws.weekExpense ?? 0;
+    return {
+      topicId: "ws-today-week",
+      text: `Ringkasan belanja terbaru akun **${ws.displayName}**:`,
+      bullets: [
+        `Pengeluaran hari ini: **${fmt(todayExp)}** (${todayCnt} transaksi tercatat hari ini).`,
+        `Total pengeluaran 7 hari terakhir: **${fmt(weekExp)}** (rata-rata ${fmt(Math.round(weekExp / 7))}/hari).`,
+        `Total pengeluaran bulan ini: **${fmt(ws.monthExpense)}**.`,
+      ],
+      actions: [
+        { label: "Catat Transaksi Baru", command: "addTransaction" },
+        { label: "Lihat Riwayat Transaksi", tab: "transactions" },
+      ],
+      suggestions: ["Bandingkan bulan ini vs bulan lalu", "Tagihan saya yang jatuh tempo?"],
+    };
+  }
+
+  // 6. Month-over-Month spending comparison
+  if (
+    /\b(bandingkan bulan|dibanding bulan lalu|bulan lalu|lebih boros|lebih hemat|perbandingan bulan|naik atau turun)\b/.test(
+      q,
+    )
+  ) {
+    const lastExp = ws.lastMonthExpense ?? 0;
+    const diff = ws.monthExpense - lastExp;
+    const deltaPct = ws.expenseDeltaPercent;
+    const verdict =
+      lastExp <= 0
+        ? "Belum ada catatan pengeluaran di bulan lalu sebagai pembanding."
+        : diff > 0
+          ? `Bulan ini lebih tinggi **+${fmt(diff)}** (${deltaPct !== null && deltaPct !== undefined ? `+${deltaPct}%` : ""}) dibanding bulan lalu.`
+          : diff < 0
+            ? `Keren! Bulan ini lebih hemat **${fmt(Math.abs(diff))}** (${deltaPct !== null && deltaPct !== undefined ? `${deltaPct}%` : ""}) dibanding bulan lalu.`
+            : "Pengeluaran bulan ini persis sama dengan bulan lalu.";
+    return {
+      topicId: "ws-mom",
+      text: `Perbandingan pengeluaran **${ws.displayName}** bulan ini vs bulan lalu:`,
+      bullets: [
+        `Pengeluaran bulan ini: **${fmt(ws.monthExpense)}**`,
+        `Pengeluaran bulan lalu: **${fmt(lastExp)}**`,
+        verdict,
+      ],
+      actions: [
+        { label: "Lihat Perbandingan Lengkap di Laporan", tab: "reports" },
+        { label: "Atur Budget 50/30/20", tab: "budgets" },
+      ],
+      suggestions: ["Hari ini habis berapa?", "Skor kesehatan keuangan saya?"],
+    };
+  }
+
+  // 7. Active Goals ETA & Monthly Saving Simulator
+  if (
+    /\b(kapan target|berapa bulan lagi|kalau nabung|progres tujuan saya|status target saya|target tabungan saya)\b/.test(
+      q,
+    )
+  ) {
+    const goals = ws.goalsSummary ?? [];
+    // Parse optional monthly saving pace from query (e.g. "kalau nabung 1 juta", "500 ribu", "2000000")
+    let monthlyPace = Math.max(0, ws.monthIncome - ws.monthExpense);
+    const paceMatch = q.match(/(\d+(?:[.,]\d+)?)\s*(juta|jt|ribu|rb|k)?\b/);
+    if (paceMatch && /\b(nabung|menabung|sisihkan|per bulan|sebulan)\b/.test(q)) {
+      const n = Number(paceMatch[1].replace(",", "."));
+      const u = (paceMatch[2] ?? "").toLowerCase();
+      if (Number.isFinite(n) && n > 0) {
+        if (u === "juta" || u === "jt") monthlyPace = Math.round(n * 1_000_000);
+        else if (u === "ribu" || u === "rb" || u === "k") monthlyPace = Math.round(n * 1_000);
+        else if (n >= 10_000) monthlyPace = Math.round(n);
+      }
+    }
+
+    if (goals.length === 0) {
+      return {
+        topicId: "ws-goals-eta",
+        text: "Kamu belum membuat Tujuan Keuangan aktif. Yuk buat target pertamamu agar NUSARTA bisa menghitung estimasi waktu tercapainya!",
+        bullets: [
+          "Buka menu Tujuan → Tambah Tujuan (misal Dana Darurat Rp 10.000.000 atau DP Rumah).",
+          "Atau mulai dari Papan Tantangan Menabung 30 Hari / 52 Minggu.",
+        ],
+        actions: [{ label: "Buat Tujuan Keuangan", tab: "goals" }],
+        suggestions: ["Ajari fungsi budget 50/30/20", "Cek saldo saya"],
+      };
+    }
+
+    const goalBullets = goals.slice(0, 4).map((g) => {
+      const pct = g.target > 0 ? Math.min(100, Math.round((g.current / g.target) * 100)) : 0;
+      if (g.remaining <= 0) {
+        return `**${g.name}**: Tercapai 100% (${fmt(g.current)})!`;
+      }
+      const monthsText =
+        monthlyPace > 0
+          ? `≈ **${Math.ceil(g.remaining / monthlyPace)} bulan lagi** (dengan nabung ${fmt(monthlyPace)}/bln)`
+          : "isi pemasukan/setoran bulanan untuk estimasi waktu";
+      return `**${g.name}**: ${pct}% terkumpul (kurang ${fmt(g.remaining)}) → ${monthsText}.`;
+    });
+
+    return {
+      topicId: "ws-goals-eta",
+      text: `Simulasi estimasi tercapainya **${goals.length} Tujuan Keuangan** aktif milik ${ws.displayName}:`,
+      bullets: goalBullets,
+      actions: [{ label: "Buka Menu Tujuan & Tantangan", tab: "goals" }],
+      suggestions: ["Pengeluaran bulan ini berapa?", "Bandingkan bulan ini vs bulan lalu"],
+    };
+  }
+
+  // 8. Upcoming Due Bills & Recurring Schedules
+  if (
+    /\b(tagihan jatuh tempo|tagihan saya|jadwal rutin saya|apa yang harus dibayar|hutang jatuh tempo|tagihan besok)\b/.test(
+      q,
+    )
+  ) {
+    const bills = ws.upcomingBills ?? [];
+    return {
+      topicId: "ws-upcoming-bills",
+      text:
+        bills.length > 0
+          ? `Ada **${bills.length} tagihan/jadwal** yang jatuh tempo hari ini, besok (H-1), atau terlewat:`
+          : "Aman! Tidak ada tagihan rutin atau hutang yang jatuh tempo hari ini maupun besok (H-1).",
+      bullets:
+        bills.length > 0
+          ? bills
+              .slice(0, 5)
+              .map((b) => `**${b.title}** — ${fmt(b.amount)} (${b.urgencyLabel})`)
+          : [
+              "Kamu bisa menambah jadwal rutin (gaji, kos, Wi-Fi, listrik) di menu Hutang & Tagihan.",
+              "Aktifkan Pengingat Harian & H-1 di menu Pengaturan agar selalu diingatkan otomatis.",
+            ],
+      actions: [
+        { label: "Buka Hutang & Tagihan", tab: "debts" },
+        { label: "Atur Pengingat H-1", tab: "settings" },
+      ],
+      suggestions: ["Cek saldo saya", "Hari ini habis berapa?"],
     };
   }
 

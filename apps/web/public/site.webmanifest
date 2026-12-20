@@ -28,9 +28,10 @@
   ],
   "shortcuts": [
     {
-      "name": "Buka Dashboard",
-      "short_name": "Dashboard",
-      "url": "/app",
+      "name": "Catat Pengeluaran",
+      "short_name": "Pengeluaran",
+      "description": "Langsung catat pengeluaran baru 1-ketuk",
+      "url": "/app?action=add-expense",
       "icons": [
         {
           "src": "/android-chrome-192x192.png?v=official-n",
@@ -40,9 +41,36 @@
       ]
     },
     {
-      "name": "Masuk Akun",
-      "short_name": "Masuk",
-      "url": "/login",
+      "name": "Catat Pemasukan",
+      "short_name": "Pemasukan",
+      "description": "Langsung catat gaji atau pemasukan",
+      "url": "/app?action=add-income",
+      "icons": [
+        {
+          "src": "/android-chrome-192x192.png?v=official-n",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Scan Foto Struk",
+      "short_name": "Scan Struk",
+      "description": "Potret struk belanja atau tempel notifikasi bank",
+      "url": "/app?action=scan",
+      "icons": [
+        {
+          "src": "/android-chrome-192x192.png?v=official-n",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Kalkulator & Kurs Live",
+      "short_name": "Kurs Live",
+      "description": "Buka kalkulator 10 mode & kurs 166 mata uang",
+      "url": "/app?action=fx",
       "icons": [
         {
           "src": "/android-chrome-192x192.png?v=official-n",

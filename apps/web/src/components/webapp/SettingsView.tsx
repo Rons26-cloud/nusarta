@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Bell, Check, Loader2, Plus, ShieldAlert, Trash2 } from "lucide-react";
+import { Bell, BellRing, Check, Loader2, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import {
   createCategory,
   deleteCategory,
   deleteMyAccountWithPassword,
   formatDateTimeId,
+  formatIdr,
   markAllNotificationsRead,
   updateProfile,
 } from "@/lib/finance-api";
@@ -16,6 +17,14 @@ import {
   getAllWorldCurrencies,
   type AppLanguageCode,
 } from "@/lib/global-locale";
+import {
+  computeUpcomingDueAlerts,
+  loadReminderPrefs,
+  loadUserLocalBillsAndDebts,
+  saveReminderPrefs,
+  sendBrowserReminderNotification,
+  type ReminderPrefs,
+} from "@/lib/reminder-engine";
 import { getSupabaseClient } from "@/lib/supabase";
 import { DevicesListCard } from "./DevicesListCard";
 import { useWorkspace } from "./WorkspaceContext";
@@ -77,6 +86,44 @@ export function SettingsView() {
   const [delConfirm, setDelConfirm] = useState("");
   const [delLoading, setDelLoading] = useState(false);
   const [delError, setDelError] = useState<string | null>(null);
+
+  // Daily & H-1 bill reminders
+  const [reminderPrefs, setReminderPrefs] = useState<ReminderPrefs>(() => loadReminderPrefs());
+  const [notifPerm, setNotifPerm] = useState<string>("default");
+  const [reminderStatus, setReminderStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    setReminderPrefs(loadReminderPrefs());
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setNotifPerm(window.Notification.permission);
+    } else {
+      setNotifPerm("unsupported");
+    }
+  }, []);
+
+  const upcomingAlerts = useMemo(() => {
+    const { recurring, debts } = loadUserLocalBillsAndDebts(user?.id);
+    return computeUpcomingDueAlerts(recurring, debts);
+  }, [user?.id]);
+
+  async function handleEnableDeviceReminders() {
+    setReminderStatus(null);
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      setReminderStatus("Browser perangkat ini tidak mendukung notifikasi sistem; pengingat tetap tampil di dalam aplikasi.");
+      return;
+    }
+    const perm = await window.Notification.requestPermission();
+    setNotifPerm(perm);
+    if (perm === "granted") {
+      sendBrowserReminderNotification(
+        "Pengingat NUSARTA Aktif",
+        "Kamu akan mendapat pengingat lembut harian & tagihan H-1 langsung di perangkat ini.",
+      );
+      setReminderStatus("Notifikasi perangkat aktif & notifikasi tes berhasil dikirim!");
+    } else {
+      setReminderStatus("Izin notifikasi ditolak browser. Pengingat tetap tampil di banner dalam aplikasi.");
+    }
+  }
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -355,6 +402,120 @@ export function SettingsView() {
             </span>
           ))}
         </div>
+      </section>
+
+      {/* Daily Reminder & H-1 Due Bill Alerts */}
+      <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 font-display text-base font-bold text-foreground">
+              <BellRing className="h-4 w-4 text-brand" />
+              Pengingat Harian &amp; Tagihan H-1
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Pengingat lembut agar tidak lupa mencatat pengeluaran harian dan notifikasi H-1 sebelum
+              tagihan rutin atau hutang jatuh tempo.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleEnableDeviceReminders()}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-nusa-gold px-3.5 py-2 text-xs font-bold text-nusa-deepest hover:bg-nusa-goldlight"
+          >
+            <Bell className="h-3.5 w-3.5" />
+            {notifPerm === "granted" ? "Kirim Notifikasi Tes" : "Aktifkan Notifikasi Perangkat"}
+          </button>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-background p-3.5">
+            <div>
+              <p className="text-xs font-bold text-foreground">Pengingat Catat Harian</p>
+              <p className="text-[11px] text-muted-foreground">
+                Jika belum ada transaksi hari ini pada jam pilihan
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="time"
+                aria-label="Jam pengingat harian"
+                value={reminderPrefs.dailyTime}
+                onChange={(e) => {
+                  const updated = saveReminderPrefs({ dailyTime: e.target.value });
+                  setReminderPrefs(updated);
+                }}
+                className="rounded-lg border border-border bg-card px-2 py-1 text-xs text-foreground"
+              />
+              <button
+                type="button"
+                role="switch"
+                aria-checked={reminderPrefs.dailyEnabled}
+                onClick={() => {
+                  const updated = saveReminderPrefs({ dailyEnabled: !reminderPrefs.dailyEnabled });
+                  setReminderPrefs(updated);
+                }}
+                className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
+                  reminderPrefs.dailyEnabled
+                    ? "bg-nusa-primary text-white"
+                    : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {reminderPrefs.dailyEnabled ? "Aktif" : "Nonaktif"}
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-background p-3.5">
+            <div>
+              <p className="text-xs font-bold text-foreground">Pengingat Tagihan H-1 &amp; H-0</p>
+              <p className="text-[11px] text-muted-foreground">
+                Peringatan otomatis 1 hari sebelum tagihan rutin &amp; hutang jatuh tempo
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={reminderPrefs.billAlertsEnabled}
+              onClick={() => {
+                const updated = saveReminderPrefs({
+                  billAlertsEnabled: !reminderPrefs.billAlertsEnabled,
+                });
+                setReminderPrefs(updated);
+              }}
+              className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
+                reminderPrefs.billAlertsEnabled
+                  ? "bg-nusa-primary text-white"
+                  : "bg-muted text-muted-foreground"
+              }`}
+            >
+              {reminderPrefs.billAlertsEnabled ? "Aktif" : "Nonaktif"}
+            </button>
+          </div>
+        </div>
+
+        {reminderStatus && (
+          <p className="mt-3 rounded-xl bg-nusa-primary/10 px-3 py-2 text-xs font-medium text-brand">
+            {reminderStatus}
+          </p>
+        )}
+
+        {upcomingAlerts.length > 0 && (
+          <div className="mt-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5">
+            <p className="text-xs font-bold text-amber-800 dark:text-amber-200">
+              Tagihan &amp; Jadwal Mendekati Jatuh Tempo ({upcomingAlerts.length})
+            </p>
+            <ul className="mt-2 space-y-1.5 text-xs">
+              {upcomingAlerts.slice(0, 5).map((a) => (
+                <li key={a.id} className="flex items-center justify-between gap-2">
+                  <span className="truncate font-medium text-foreground">
+                    {a.title} · <span className="text-amber-700 dark:text-amber-300">{a.urgencyLabel}</span>
+                  </span>
+                  <span className="shrink-0 font-bold text-foreground">{formatIdr(a.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       {/* Notifications */}

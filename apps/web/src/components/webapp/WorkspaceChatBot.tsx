@@ -9,6 +9,7 @@ import {
   detectDuplicateTransactions,
 } from "@/lib/insights-engine";
 import { computeBudgetAlerts, computeMonthlyInsight } from "@/lib/smart-features";
+import { computeUpcomingDueAlerts, loadUserLocalBillsAndDebts } from "@/lib/reminder-engine";
 import { useWorkspace } from "./WorkspaceContext";
 
 export function WorkspaceChatBot() {
@@ -31,15 +32,61 @@ export function WorkspaceChatBot() {
     const now = new Date();
     const curY = now.getFullYear();
     const curM = now.getMonth();
+    const prevDate = new Date(curY, curM - 1, 1);
+    const prevY = prevDate.getFullYear();
+    const prevM = prevDate.getMonth();
+    const todayKey = `${curY}-${curM}-${now.getDate()}`;
+    const sevenDaysAgoMs = now.getTime() - 7 * 86_400_000;
+
     let monthIncome = 0;
     let monthExpense = 0;
+    let lastMonthExpense = 0;
+    let todayExpense = 0;
+    let todayTxCount = 0;
+    let weekExpense = 0;
+
     for (const tx of data.transactions) {
       const d = new Date(tx.occurred_at);
-      if (d.getFullYear() === curY && d.getMonth() === curM) {
+      const y = d.getFullYear();
+      const m = d.getMonth();
+      if (y === curY && m === curM) {
         if (tx.kind === "income") monthIncome += tx.amount;
         if (tx.kind === "expense") monthExpense += tx.amount;
+      } else if (y === prevY && m === prevM && tx.kind === "expense") {
+        lastMonthExpense += tx.amount;
+      }
+      if (`${y}-${m}-${d.getDate()}` === todayKey) {
+        todayTxCount += 1;
+        if (tx.kind === "expense") todayExpense += tx.amount;
+      }
+      if (d.getTime() >= sevenDaysAgoMs && tx.kind === "expense") {
+        weekExpense += tx.amount;
       }
     }
+
+    const expenseDeltaPercent =
+      lastMonthExpense > 0
+        ? Math.round(((monthExpense - lastMonthExpense) / lastMonthExpense) * 100)
+        : null;
+
+    const goalsSummary = data.goals
+      .filter((g) => !g.is_archived)
+      .slice(0, 6)
+      .map((g) => ({
+        name: g.name,
+        current: g.current,
+        target: g.target,
+        remaining: Math.max(0, g.target - g.current),
+      }));
+
+    const { recurring, debts } = loadUserLocalBillsAndDebts(user?.id);
+    const upcomingBills = computeUpcomingDueAlerts(recurring, debts, now)
+      .slice(0, 6)
+      .map((a) => ({
+        title: a.title,
+        amount: a.amount,
+        urgencyLabel: a.urgencyLabel,
+      }));
 
     const health = computeFinancialHealthScore({
       monthIncome,
@@ -90,6 +137,13 @@ export function WorkspaceChatBot() {
       topBudgetAlertText,
       duplicateCount: duplicates.length,
       pinConfigured,
+      todayExpense,
+      todayTxCount,
+      weekExpense,
+      lastMonthExpense,
+      expenseDeltaPercent,
+      goalsSummary,
+      upcomingBills,
     };
   }, [data, user, pinConfigured, localePrefs.currency]);
 

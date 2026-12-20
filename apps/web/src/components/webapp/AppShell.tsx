@@ -36,6 +36,12 @@ import {
   X,
 } from "lucide-react";
 import { flushOfflineQueue, loadOfflineQueue } from "@/lib/offline-queue";
+import {
+  loadReminderPrefs,
+  saveReminderPrefs,
+  sendBrowserReminderNotification,
+  shouldTriggerDailyReminder,
+} from "@/lib/reminder-engine";
 import { getSupabaseClient, getSupabaseUrl } from "@/lib/supabase";
 import { type AppTab, useWorkspace } from "./WorkspaceContext";
 import { DashboardView } from "./DashboardView";
@@ -193,6 +199,44 @@ export function AppShell() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  // Handle PWA Home Screen / iOS Shortcuts deep-link actions (/app?action=...)
+  useEffect(() => {
+    if (loading || !user || splashHold) return;
+    const params = new URLSearchParams(window.location.search);
+    const action = params.get("action");
+    if (!action) return;
+    if (action === "add-expense") openAddTransaction("expense");
+    else if (action === "add-income") openAddTransaction("income");
+    else if (action === "scan") setActiveTab("import");
+    else if (action === "fx") setActiveTab("calculators");
+    else if (action === "debts") setActiveTab("debts");
+    window.history.replaceState({}, "", "/app");
+  }, [loading, user, splashHold, openAddTransaction, setActiveTab]);
+
+  // Handle gentle daily transaction reminder notification if enabled by user
+  useEffect(() => {
+    if (loading || !user || splashHold) return;
+    const now = new Date();
+    const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+    const todayTxCount = data.transactions.filter((tx) => {
+      const d = new Date(tx.occurred_at);
+      return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` === todayKey;
+    }).length;
+    const prefs = loadReminderPrefs();
+    if (shouldTriggerDailyReminder(prefs, todayTxCount, now)) {
+      const sent = sendBrowserReminderNotification(
+        "Pengingat Harian NUSARTA",
+        "Belum ada transaksi tercatat hari ini. Luangkan 10 detik untuk mencatat pengeluaranmu!",
+      );
+      if (sent) {
+        const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+          now.getDate(),
+        ).padStart(2, "0")}`;
+        saveReminderPrefs({ lastDailyNotifiedDate: todayIso });
+      }
+    }
+  }, [loading, user, splashHold, data.transactions]);
 
   if (!configured) {
     return (
