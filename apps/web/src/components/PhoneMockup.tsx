@@ -133,7 +133,7 @@ function SlideContent({ id, onSelect }: { id: string; onSelect: (index: number) 
               </div>
               <div>
                 <p className="text-[9.5px] leading-tight text-[#4E635A]">Halo, Selamat Pagi</p>
-                <p className="text-[11.5px] font-bold leading-tight text-[#082E27]">Nusantara User</p>
+                <p className="text-[11.5px] font-bold leading-tight text-[#082E27]">Rony Saputra</p>
               </div>
             </div>
             <div className="flex items-center gap-1.5">
