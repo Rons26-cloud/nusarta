@@ -61,6 +61,17 @@ export const metadata: Metadata = {
   },
   applicationName: "NUSARTA",
   manifest: "/site.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "NUSARTA",
+    statusBarStyle: "black-translucent",
+  },
+  formatDetection: {
+    telephone: false,
+    date: false,
+    address: false,
+    email: false,
+  },
   icons: {
     icon: [
       { url: "/favicon.ico?v=official-n", sizes: "16x16 32x32 48x48", type: "image/x-icon" },
@@ -110,11 +121,14 @@ const organizationWithIdentity = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FBFAF6" },
+    { media: "(prefers-color-scheme: light)", color: "#042A20" },
     { media: "(prefers-color-scheme: dark)", color: "#041D16" },
   ],
   width: "device-width",
   initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -126,7 +140,7 @@ export default function RootLayout({
       className={`${inter.variable} ${plusJakarta.variable}`}
       suppressHydrationWarning
     >
-      <body className="min-h-screen bg-background font-sans text-foreground">
+      <body className="min-h-[100dvh] w-full overflow-x-clip bg-background font-sans text-foreground">
         <ThemeProvider>
           <script
             type="application/ld+json"

@@ -201,17 +201,17 @@ export function AuthShell({
 
   return (
     <AutoTranslateBoundary language={language} currency={currency}>
-    <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-gradient-to-br from-[#031D16] via-[#063B2F] to-[#04241B] px-4 py-6 sm:px-6 lg:px-8">
+    <div className="nusarta-app-shell relative flex min-h-[100dvh] w-full flex-col justify-between overflow-x-clip bg-[#FAF8F2] p-0 sm:bg-gradient-to-br sm:from-[#031D16] sm:via-[#063B2F] sm:to-[#04241B] sm:px-6 sm:py-6 lg:px-8">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-nusa-gold/15 blur-3xl"
+        className="pointer-events-none absolute -left-24 -top-24 hidden h-72 w-72 rounded-full bg-nusa-gold/15 blur-3xl sm:block"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 right-0 h-80 w-80 rounded-full bg-nusa-bright/20 blur-3xl"
+        className="pointer-events-none absolute -bottom-24 right-0 hidden h-80 w-80 rounded-full bg-nusa-bright/20 blur-3xl sm:block"
       />
 
-      <div className="relative mx-auto flex w-full max-w-6xl items-center justify-between">
+      <div className="relative mx-auto hidden w-full max-w-6xl items-center justify-between sm:flex">
         <Link
           href="/"
           className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-medium text-[#CFE0D7] transition-colors hover:text-white"
@@ -242,10 +242,10 @@ export function AuthShell({
         </div>
       </div>
 
-      <main className="relative mx-auto my-5 w-full max-w-[430px]">
-        <div className="overflow-hidden rounded-[2rem] border border-[#D4DDD8]/25 bg-[#FAF8F2] text-[#0E241D] shadow-2xl shadow-black/45">
+      <main className="relative mx-auto flex w-full flex-1 flex-col sm:my-5 sm:max-w-[430px] sm:flex-none">
+        <div className="flex flex-1 flex-col overflow-hidden bg-[#FAF8F2] text-[#0E241D] sm:flex-none sm:rounded-[2rem] sm:border sm:border-[#D4DDD8]/25 sm:shadow-2xl sm:shadow-black/45">
           {/* Top Emerald Brand Header — matches Android APK exactly */}
-          <div className="relative bg-gradient-to-b from-[#032018] via-[#064534] to-[#0B5D45] px-6 pb-11 pt-5 text-center text-white">
+          <div className="nusarta-safe-top relative bg-gradient-to-b from-[#032018] via-[#064534] to-[#0B5D45] px-6 pb-11 pt-5 text-center text-white">
             <div className="flex items-center justify-between text-xs text-white/85">
               <Link
                 href="/"

@@ -16,9 +16,13 @@ export function PwaInstallButton({ compact = false }: { compact?: boolean }) {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
+    const isIosStandalone =
+      typeof navigator !== "undefined" &&
+      Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
     if (
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(display-mode: standalone)").matches
+      isIosStandalone ||
+      (typeof window.matchMedia === "function" &&
+        window.matchMedia("(display-mode: standalone)").matches)
     ) {
       setInstalled(true);
     }
@@ -108,10 +112,10 @@ export function PwaInstallButton({ compact = false }: { compact?: boolean }) {
 
       {showManualHint && (
         <p className="rounded-xl border border-border bg-muted p-3 text-xs leading-relaxed text-muted-foreground">
-          <strong className="text-foreground">Cara install ke layar utama:</strong>{" "}
-          Di <strong>Android Chrome</strong> ketuk menu <strong>⋮ → Instal aplikasi</strong>. Di{" "}
-          <strong>iPhone Safari</strong> ketuk ikon <strong>Bagikan → Tambah ke Layar Utama</strong>.
-          Di <strong>Desktop Chrome/Edge</strong> klik ikon install di bilah alamat.
+          <strong className="text-foreground">Pasang seperti aplikasi asli:</strong>{" "}
+          Di <strong>iPhone (Safari)</strong> ketuk ikon <strong>Bagikan (↑)</strong> di bawah lalu
+          pilih <strong>Tambah ke Layar Utama</strong>. Di <strong>Android (Chrome)</strong> ketuk
+          menu <strong>⋮ → Instal aplikasi</strong>.
         </p>
       )}
     </div>

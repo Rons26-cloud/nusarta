@@ -41,17 +41,52 @@
     --brand: 134 221 176;
     --accent-foreground: 241 199 91;
   }
-  html { scroll-behavior: smooth; }
-  body { @apply bg-background text-foreground text-sm leading-relaxed antialiased sm:text-base; }
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overflow-x: clip;
+    touch-action: manipulation;
+  }
+  body {
+    @apply bg-background text-foreground text-sm leading-relaxed antialiased sm:text-base;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
   :where(a, button, input, select, textarea):focus-visible {
     outline: 2px solid rgb(var(--brand));
     outline-offset: 4px;
   }
   :where(input, select, textarea) { min-height: 44px; }
+  /* Prevent iOS Safari auto-zoom on input focus (<16px triggers zoom in/out on iPhone) */
+  @media (max-width: 1024px) {
+    :where(input, select, textarea) {
+      font-size: 16px !important;
+    }
+  }
   :where(input, textarea)::placeholder { color: rgb(var(--muted-foreground)); opacity: 1; }
   :where(svg) { flex-shrink: 0; }
 }
-@layer utilities { .text-balance { text-wrap: balance; } }
+@layer utilities {
+  .text-balance { text-wrap: balance; }
+  .nusarta-app-shell {
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+  }
+  .nusarta-safe-top {
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+  }
+  .nusarta-safe-bottom {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
 @keyframes nusarta-splash-shimmer {
   0% { transform: translateX(-110%); }
   100% { transform: translateX(280%); }

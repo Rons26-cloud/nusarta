@@ -18,6 +18,7 @@ import {
   HelpCircle,
   Home,
   Landmark,
+  LayoutGrid,
   Lock,
   LogOut,
   Moon,
@@ -32,6 +33,7 @@ import {
   Target,
   Wallet,
   WifiOff,
+  X,
 } from "lucide-react";
 import { flushOfflineQueue, loadOfflineQueue } from "@/lib/offline-queue";
 import { getSupabaseClient, getSupabaseUrl } from "@/lib/supabase";
@@ -128,6 +130,7 @@ export function AppShell() {
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
   const [pendingOfflineCount, setPendingOfflineCount] = useState(0);
   const [syncingOffline, setSyncingOffline] = useState(false);
@@ -271,7 +274,7 @@ export function AppShell() {
 
   return (
     <AutoTranslateBoundary language={localePrefs.language} currency={localePrefs.currency}>
-    <div className="flex min-h-screen bg-[#F7F4EC] text-foreground dark:bg-background">
+    <div className="nusarta-app-shell flex w-full overflow-x-clip bg-[#F7F4EC] text-foreground dark:bg-background">
       {/* Desktop Sidebar — permanently fixed on screen so it never scrolls with page content */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-nusa-deepest text-nusa-offwhite lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex">
         <div className="flex h-20 items-center gap-3 border-b border-white/10 px-6">
@@ -335,11 +338,11 @@ export function AppShell() {
       </aside>
 
       {/* Main Content — offset by fixed desktop sidebar width */}
-      <div className="flex min-w-0 flex-1 flex-col pb-20 lg:pl-64 lg:pb-0">
-        <header className="sticky top-0 z-30 border-b border-nusa-gold/20 bg-gradient-to-r from-[#042A21] via-[#063E30] to-[#08523F] px-4 py-3 text-white shadow-md sm:px-6 lg:px-8">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-white/10 p-1 lg:hidden">
+      <div className="flex min-w-0 max-w-full flex-1 flex-col overflow-x-clip pb-24 lg:pl-64 lg:pb-0">
+        <header className="nusarta-safe-top sticky top-0 z-30 select-none border-b border-nusa-gold/20 bg-gradient-to-r from-[#042A21] via-[#063E30] to-[#08523F] px-3.5 pb-3 text-white shadow-md sm:px-6 sm:py-3 lg:px-8">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 sm:gap-3">
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+              <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl bg-white/10 p-1 sm:h-10 sm:w-10 lg:hidden">
                 <Image
                   src="/nusarta02.webp"
                   alt="NUSARTA"
@@ -349,7 +352,7 @@ export function AppShell() {
                 />
               </div>
               <div className="min-w-0">
-                <p className="truncate font-display text-base font-extrabold tracking-tight text-white sm:text-lg">
+                <p className="truncate font-display text-sm font-extrabold tracking-tight text-white sm:text-lg">
                   {activeTab === "dashboard" ? (
                     <>
                       <span>{uiStrings.hello}, </span>
@@ -367,14 +370,14 @@ export function AppShell() {
               </div>
             </div>
 
-            <div data-tour="header-controls" className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div data-tour="header-controls" className="flex shrink-0 items-center gap-1 sm:gap-2">
               <button
                 type="button"
                 data-tour="header-search"
                 onClick={() => setSearchOpen(true)}
                 aria-label="Pencarian cepat"
                 title="Cari cepat (Ctrl+K)"
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 text-xs font-medium text-[#E5F2EB] transition-colors hover:bg-white/20 hover:text-white"
+                className="hidden h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 text-xs font-medium text-[#E5F2EB] transition-colors hover:bg-white/20 hover:text-white sm:inline-flex"
               >
                 <Search className="h-4 w-4" />
                 <span className="hidden md:inline">{uiStrings.search}</span>
@@ -417,7 +420,7 @@ export function AppShell() {
                   onClick={lockNow}
                   aria-label="Kunci aplikasi sekarang"
                   title="Kunci dengan PIN"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#E5F2EB] transition-colors hover:bg-white/20 hover:text-white"
+                  className="hidden h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#E5F2EB] transition-colors hover:bg-white/20 hover:text-white sm:inline-flex"
                 >
                   <Lock className="h-4 w-4" />
                 </button>
@@ -428,7 +431,7 @@ export function AppShell() {
                 onClick={() => void refresh()}
                 disabled={refreshing}
                 aria-label="Segarkan data"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#E5F2EB] transition-colors hover:bg-white/20 hover:text-white disabled:opacity-50"
+                className="hidden h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#E5F2EB] transition-colors hover:bg-white/20 hover:text-white disabled:opacity-50 sm:inline-flex"
               >
                 <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
               </button>
@@ -440,7 +443,7 @@ export function AppShell() {
                 aria-label="Ganti tema"
                 disabled={!mounted}
                 onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#E5F2EB] transition-colors hover:bg-white/20 hover:text-white"
+                className="hidden h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#E5F2EB] transition-colors hover:bg-white/20 hover:text-white sm:inline-flex"
               >
                 {mounted && resolvedTheme === "dark" ? (
                   <Sun className="h-4 w-4" />
@@ -463,7 +466,7 @@ export function AppShell() {
         </header>
 
         {/* Mobile quick tab switcher for all modules */}
-        <div className="flex gap-1.5 overflow-x-auto border-b border-border/70 bg-white/90 px-4 py-2 dark:bg-card lg:hidden">
+        <div className="no-scrollbar flex select-none gap-1.5 overflow-x-auto border-b border-border/70 bg-white/95 px-3.5 py-2 dark:bg-card lg:hidden">
           {NAV_ITEMS.map((item) => {
             const active = activeTab === item.id;
             return (
@@ -542,27 +545,27 @@ export function AppShell() {
         </main>
       </div>
 
-      {/* Mobile Bottom Nav matching Android APK (Beranda | Transaksi | Akun | Laporan | Lainnya) */}
+      {/* Native APK / iOS App Bottom Nav (Beranda | Transaksi | + | Akun | Menu) */}
       <nav
         aria-label="Navigasi bawah mobile"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border/80 bg-white/95 px-1.5 py-2 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur dark:bg-card/95 lg:hidden"
+        className="nusarta-safe-bottom fixed inset-x-0 bottom-0 z-40 grid select-none grid-cols-5 items-end border-t border-border/80 bg-white/95 px-1.5 pt-1.5 shadow-[0_-6px_22px_rgba(0,0,0,0.08)] backdrop-blur-md dark:bg-card/95 lg:hidden"
       >
         {(
           [
             { id: "dashboard", label: uiStrings.nav.dashboard, icon: Home },
             { id: "transactions", label: uiStrings.nav.transactions, icon: ArrowLeftRight },
-            { id: "accounts", label: uiStrings.nav.accounts, icon: Wallet },
-            { id: "reports", label: uiStrings.nav.reports, icon: BarChart3 },
-            { id: "settings", label: uiStrings.more, icon: Settings },
           ] as const
         ).map((item) => {
           const Icon = item.icon;
-          const active = activeTab === item.id;
+          const active = activeTab === item.id && !mobileMenuOpen;
           return (
             <button
               key={item.id}
               type="button"
-              onClick={() => setActiveTab(item.id)}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setActiveTab(item.id);
+              }}
               className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1 text-[11px] font-semibold transition-colors ${
                 active
                   ? "text-[#06523C] dark:text-[#86DDB0]"
@@ -570,7 +573,7 @@ export function AppShell() {
               }`}
             >
               <span
-                className={`inline-flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
+                className={`inline-flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
                   active ? "bg-[#06523C]/12 dark:bg-[#86DDB0]/15" : ""
                 }`}
               >
@@ -580,7 +583,212 @@ export function AppShell() {
             </button>
           );
         })}
+
+        {/* Raised Center Gold '+' Action Button matching native NUSARTA APK */}
+        <div className="flex flex-col items-center justify-center pb-0.5">
+          <button
+            type="button"
+            aria-label="Catat transaksi baru"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              openAddTransaction("expense");
+            }}
+            className="-mt-5 inline-flex h-12 w-12 items-center justify-center rounded-2xl border-4 border-white bg-gradient-to-br from-[#F1C75B] to-[#D4AF37] text-[#031D16] shadow-lg transition-transform active:scale-95 dark:border-card"
+          >
+            <Plus className="h-6 w-6 stroke-[2.75]" />
+          </button>
+          <span className="mt-0.5 text-[10px] font-bold text-[#06523C] dark:text-nusa-goldlight">
+            {uiStrings.add}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setMobileMenuOpen(false);
+            setActiveTab("accounts");
+          }}
+          className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1 text-[11px] font-semibold transition-colors ${
+            activeTab === "accounts" && !mobileMenuOpen
+              ? "text-[#06523C] dark:text-[#86DDB0]"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <span
+            className={`inline-flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+              activeTab === "accounts" && !mobileMenuOpen
+                ? "bg-[#06523C]/12 dark:bg-[#86DDB0]/15"
+                : ""
+            }`}
+          >
+            <Wallet className="h-4 w-4" />
+          </span>
+          <span className="truncate">{uiStrings.nav.accounts}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen((v) => !v)}
+          className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1 text-[11px] font-semibold transition-colors ${
+            mobileMenuOpen
+              ? "text-[#06523C] dark:text-[#86DDB0]"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <span
+            className={`inline-flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+              mobileMenuOpen ? "bg-[#06523C]/12 dark:bg-[#86DDB0]/15" : ""
+            }`}
+          >
+            <LayoutGrid className="h-4 w-4" />
+          </span>
+          <span className="truncate">{uiStrings.more}</span>
+        </button>
       </nav>
+
+      {/* Native Mobile App Launcher Bottom Sheet ("Semua Fitur") */}
+      {mobileMenuOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Semua Menu NUSARTA"
+          className="fixed inset-0 z-50 flex items-end bg-black/55 backdrop-blur-[2px] lg:hidden"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMobileMenuOpen(false);
+          }}
+        >
+          <div className="nusarta-safe-bottom max-h-[82dvh] w-full overflow-y-auto rounded-t-3xl border-t border-border bg-card px-4 pb-5 pt-3 shadow-2xl">
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border" />
+            <div className="flex items-center justify-between gap-2 pb-3">
+              <div className="min-w-0">
+                <p className="font-display text-base font-extrabold text-foreground">
+                  Semua Fitur NUSARTA
+                </p>
+                <p className="truncate text-xs text-muted-foreground" data-no-translate="true">
+                  {displayName} · {user.email}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Tutup menu"
+                onClick={() => setMobileMenuOpen(false)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-muted text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* 3-Column Native App Feature Grid */}
+            <div className="grid grid-cols-3 gap-2">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-center transition-colors ${
+                      active
+                        ? "border-brand bg-nusa-primary/12 text-brand"
+                        : "border-border bg-background text-foreground hover:border-brand/50"
+                    }`}
+                  >
+                    <Icon className="h-5 w-5" />
+                    <span className="line-clamp-1 text-[11px] font-semibold">
+                      {uiStrings.nav[item.id] ?? item.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Quick App Utility Controls */}
+            <div className="mt-4 grid grid-cols-2 gap-2 border-t border-border pt-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setSearchOpen(true);
+                }}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-background py-2.5 text-xs font-semibold text-foreground"
+              >
+                <Search className="h-3.5 w-3.5 text-brand" />
+                {uiStrings.search}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setTheme(resolvedTheme === "dark" ? "light" : "dark");
+                }}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-background py-2.5 text-xs font-semibold text-foreground"
+              >
+                {mounted && resolvedTheme === "dark" ? (
+                  <Sun className="h-3.5 w-3.5 text-nusa-gold" />
+                ) : (
+                  <Moon className="h-3.5 w-3.5 text-brand" />
+                )}
+                Ganti Tema
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  void refresh();
+                }}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-background py-2.5 text-xs font-semibold text-foreground"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 text-brand ${refreshing ? "animate-spin" : ""}`} />
+                Segarkan Data
+              </button>
+              {pinConfigured ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    lockNow();
+                  }}
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-background py-2.5 text-xs font-semibold text-foreground"
+                >
+                  <Lock className="h-3.5 w-3.5 text-nusa-gold" />
+                  Kunci PIN
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    openTour();
+                  }}
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-background py-2.5 text-xs font-semibold text-foreground"
+                >
+                  <HelpCircle className="h-3.5 w-3.5 text-brand" />
+                  Panduan
+                </button>
+              )}
+            </div>
+
+            <div className="mt-3 space-y-2">
+              <PwaInstallButton />
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  void signOut();
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 py-2.5 text-xs font-bold text-negative"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                {uiStrings.signOut}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <AddTransactionModal />
       <AddAccountModal />

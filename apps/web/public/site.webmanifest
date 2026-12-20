@@ -6,9 +6,10 @@
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait-primary",
-  "background_color": "#031D16",
-  "theme_color": "#031D16",
+  "background_color": "#042A20",
+  "theme_color": "#042A20",
   "lang": "id",
   "categories": ["finance", "productivity"],
   "icons": [
