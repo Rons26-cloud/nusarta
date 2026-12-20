@@ -60,6 +60,7 @@ import { GlobalSearchModal } from "./GlobalSearchModal";
 import { GlobalLocaleSwitcher } from "./GlobalLocaleSwitcher";
 import { AutoTranslateBoundary } from "./AutoTranslateBoundary";
 import { OnboardingTourModal } from "./OnboardingTourModal";
+import { WorkspaceChatBot } from "./WorkspaceChatBot";
 import { WorkspaceSplashScreen } from "./WorkspaceSplashScreen";
 import { PwaInstallButton } from "@/components/PwaInstallButton";
 
@@ -793,6 +794,7 @@ export function AppShell() {
       <AddTransactionModal />
       <AddAccountModal />
       <OnboardingTourModal />
+      <WorkspaceChatBot />
       <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
       {privacyShieldActive && !locked && (
         <div
