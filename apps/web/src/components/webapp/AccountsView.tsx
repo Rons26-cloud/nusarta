@@ -240,7 +240,10 @@ export function AccountsView() {
   return (
     <div className="space-y-6">
       {/* Summary Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-nusa-gold/25 bg-gradient-to-br from-nusa-deepest via-nusa-dark to-[#063426] p-6 text-white shadow-md">
+      <div
+        data-tour="accounts-header"
+        className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-nusa-gold/25 bg-gradient-to-br from-nusa-deepest via-nusa-dark to-[#063426] p-6 text-white shadow-md"
+      >
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-[#B7CBBF]">
             Total Saldo Akun Aktif ({activeAccounts.length} akun)

@@ -176,7 +176,7 @@ export function DashboardView() {
               <BookOpen className="h-4 w-4" />
             </span>
             <p className="truncate text-xs font-bold text-foreground">
-              Panduan Cepat Pengguna Baru ({onboardingDoneCount}/3 selesai)
+              Panduan Interaktif Cara Pakai NUSARTA ({onboardingDoneCount}/3 selesai)
             </p>
           </div>
           <button
@@ -184,7 +184,7 @@ export function DashboardView() {
             onClick={openTour}
             className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-xl bg-nusa-gold px-3.5 py-1.5 text-xs font-bold text-nusa-deepest hover:bg-nusa-goldlight"
           >
-            Lihat Tutorial
+            Mulai Panduan
           </button>
         </div>
       )}
@@ -309,7 +309,10 @@ export function DashboardView() {
       {/* Hero balance card + APK-matched Pemasukan/Pengeluaran strip & 4 quick action buttons */}
       <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
         <div className="space-y-4">
-          <div className="relative overflow-hidden rounded-3xl border border-nusa-gold/25 bg-gradient-to-br from-[#042A21] via-[#063E30] to-[#085742] p-6 text-white shadow-lg sm:p-7">
+          <div
+            data-tour="hero-balance"
+            className="relative overflow-hidden rounded-3xl border border-nusa-gold/25 bg-gradient-to-br from-[#042A21] via-[#063E30] to-[#085742] p-6 text-white shadow-lg sm:p-7"
+          >
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-nusa-gold/15 blur-3xl"
@@ -367,6 +370,7 @@ export function DashboardView() {
           </div>
 
           {/* 4 Quick Action Tiles matching Android APK (Tambah | Transfer | Budget | Laporan) */}
+          <div data-tour="quick-actions" className="space-y-4">
           <div className="grid grid-cols-4 gap-2.5">
             <button
               type="button"
@@ -403,6 +407,7 @@ export function DashboardView() {
           </div>
 
           <QuickTemplatesBar compact />
+          </div>
         </div>
 
         {/* 6-month cashflow chart */}
@@ -457,7 +462,7 @@ export function DashboardView() {
       </div>
 
       {/* Financial Health Score & Month-End Balance Forecast */}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div data-tour="health-forecast" className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-3xl border border-border bg-card p-5 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">

@@ -167,7 +167,10 @@ export function ReportsView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-card p-5 shadow-sm">
+      <div
+        data-tour="reports-toolbar"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-card p-5 shadow-sm"
+      >
         <div className="flex flex-wrap gap-1.5 rounded-2xl bg-muted p-1">
           {PERIOD_LABELS.map((item) => (
             <button

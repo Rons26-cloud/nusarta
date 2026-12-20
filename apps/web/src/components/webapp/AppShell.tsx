@@ -367,9 +367,10 @@ export function AppShell() {
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div data-tour="header-controls" className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
+                data-tour="header-search"
                 onClick={() => setSearchOpen(true)}
                 aria-label="Pencarian cepat"
                 title="Cari cepat (Ctrl+K)"
@@ -450,6 +451,7 @@ export function AppShell() {
 
               <button
                 type="button"
+                data-tour="header-add-tx"
                 onClick={() => openAddTransaction("expense")}
                 className="hidden min-h-9 items-center gap-1.5 rounded-xl bg-nusa-gold px-4 py-2 text-xs font-bold text-nusa-deepest transition-colors hover:bg-nusa-goldlight sm:inline-flex"
               >

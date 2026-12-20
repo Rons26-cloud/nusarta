@@ -1,408 +1,504 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Image from "next/image";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
+  Activity,
   ArrowLeft,
   ArrowRight,
   BarChart3,
-  BookOpen,
+  Calculator,
   CheckCircle2,
-  FileSpreadsheet,
-  Globe,
+  Compass,
   Landmark,
+  Lightbulb,
+  PieChart,
+  PlusCircle,
   ShieldCheck,
   Sparkles,
+  Wallet,
   X,
+  Zap,
 } from "lucide-react";
-import { useWorkspace } from "./WorkspaceContext";
+import { computeCoachmarkLayout, type RectBox, type TourPlacement } from "@/lib/tour-layout";
+import { type AppTab, useWorkspace } from "./WorkspaceContext";
+
+interface GuidedStep {
+  id: string;
+  tab: AppTab;
+  tabLabel: string;
+  selector: string;
+  fallbackSelector?: string;
+  preferredPlacement: Exclude<TourPlacement, "center">;
+  title: string;
+  description: string;
+  example: string;
+  icon: typeof Sparkles;
+  tryLabel?: string;
+  tryAction?: "addAccount" | "addTransaction" | "openPin";
+}
+
+const GUIDED_STEPS: GuidedStep[] = [
+  {
+    id: "hero-balance",
+    tab: "dashboard",
+    tabLabel: "Beranda",
+    selector: '[data-tour="hero-balance"]',
+    preferredPlacement: "bottom",
+    title: "Total Saldo Gabungan & Privasi",
+    description:
+      "Semua saldo dari dompet tunai, rekening bank, dan e-wallet langsung terjumlah otomatis di kartu ini. Tekan ikon mata di pojok kanan kartu untuk menyembunyikan nominal saat berada di tempat umum.",
+    example:
+      "Tunai Rp 500.000 + BCA Rp 3.000.000 + GoPay Rp 250.000 otomatis tampil sebagai Total Saldo Rp 3.750.000.",
+    icon: Sparkles,
+  },
+  {
+    id: "quick-actions",
+    tab: "dashboard",
+    tabLabel: "Beranda",
+    selector: '[data-tour="quick-actions"]',
+    preferredPlacement: "bottom",
+    title: "Tombol Aksi Cepat & Catat 1-Ketuk",
+    description:
+      "Gunakan 4 tombol utama (Tambah, Transfer, Budget, Laporan) untuk lompat cepat, lalu pakai bar Catat Cepat 1-Ketuk di bawahnya untuk pengeluaran harian yang berulang tanpa perlu mengisi formulir panjang.",
+    example:
+      "Habis beli kopi Rp 25.000? Cukup ketuk 1 kali tombol Kopi — langsung tercatat & saldo otomatis berkurang.",
+    icon: Zap,
+  },
+  {
+    id: "health-forecast",
+    tab: "dashboard",
+    tabLabel: "Beranda",
+    selector: '[data-tour="health-forecast"]',
+    preferredPlacement: "top",
+    title: "Skor Kesehatan & Proyeksi Akhir Bulan",
+    description:
+      "NUSARTA otomatis menghitung Skor Kesehatan Keuangan (0–100) dari rasio tabungan & disiplin budget, sekaligus memproyeksikan sisa saldomu di akhir bulan berdasarkan rata-rata belanja harian.",
+    example:
+      "Jika rata-rata belanja Rp 120.000/hari dan tersisa 10 hari, kartu ini memperingatkan jika saldo berisiko kurang.",
+    icon: Activity,
+  },
+  {
+    id: "add-tx",
+    tab: "dashboard",
+    tabLabel: "Catat Transaksi",
+    selector: '[data-tour="header-add-tx"]',
+    fallbackSelector: '[data-tour="quick-actions"]',
+    preferredPlacement: "bottom",
+    title: "Catat Pemasukan, Pengeluaran & Suara",
+    description:
+      "Klik tombol emas Tambah untuk mencatat transaksi baru, pindah saldo antar rekening, melampirkan foto struk, menambahkan #Tag, atau cukup bicara lewat tombol Suara.",
+    example:
+      "Tekan ikon mikrofon lalu ucapkan: \"Beli bensin 50 ribu pakai GoPay\" — nominal, judul, dan kategori langsung terisi.",
+    icon: PlusCircle,
+    tryLabel: "Coba Catat Transaksi",
+    tryAction: "addTransaction",
+  },
+  {
+    id: "accounts",
+    tab: "accounts",
+    tabLabel: "Menu Akun",
+    selector: '[data-tour="accounts-header"]',
+    preferredPlacement: "bottom",
+    title: "Kelola Bank, E-Wallet & Kantong Tabungan",
+    description:
+      "Di halaman Akun ini kamu bisa menambah dompet tunai, rekening bank (BCA, BRI, Mandiri, SeaBank), e-wallet (GoPay, DANA, OVO), memisahkan Kantong Tabungan, dan menyinkronkan notifikasi mutasi bank.",
+    example:
+      "Langkah awal terbaik: tambahkan minimal 1 akun (misal Dompet Tunai atau BCA) beserta saldo saat ini.",
+    icon: Landmark,
+    tryLabel: "Tambah Akun Sekarang",
+    tryAction: "addAccount",
+  },
+  {
+    id: "transactions",
+    tab: "transactions",
+    tabLabel: "Menu Transaksi",
+    selector: '[data-tour="transactions-toolbar"]',
+    preferredPlacement: "bottom",
+    title: "Cari, Filter #Tag, Edit & Deteksi Dobel",
+    description:
+      "Semua riwayat transaksi tersimpan rapi di sini. Kamu bisa mencari transaksi, menyaring berdasarkan #Kantor atau #Liburan, mengubah transaksi salah lewat ikon pensil, dan menghapus catatan dobel otomatis.",
+    example:
+      "Salah ketik Rp 500.000 padahal Rp 50.000? Klik ikon pensil di transaksi tersebut, ubah angkanya, dan saldo langsung terkoreksi.",
+    icon: Wallet,
+  },
+  {
+    id: "budgets",
+    tab: "budgets",
+    tabLabel: "Menu Budget",
+    selector: '[data-tour="budget-template"]',
+    preferredPlacement: "bottom",
+    title: "Template Budget Otomatis 50 / 30 / 20",
+    description:
+      "Bingung membagi gaji? Masukkan pemasukan bulanan di kotak ini untuk langsung membuat batas Kebutuhan (50%), Keinginan (30%), dan Tabungan (20%). Sisa budget bulanan juga bisa dipindahkan 1 klik ke Tujuan Tabungan.",
+    example:
+      "Isi gaji Rp 6.000.000 → otomatis terbentuk batas Kebutuhan Rp 3.000.000 & Keinginan Rp 1.800.000.",
+    icon: PieChart,
+  },
+  {
+    id: "reports",
+    tab: "reports",
+    tabLabel: "Menu Laporan",
+    selector: '[data-tour="reports-toolbar"]',
+    preferredPlacement: "bottom",
+    title: "Laporan Visual, Langganan & Ekspor PDF",
+    description:
+      "Pilih periode Harian, 7 Hari, Bulanan, atau Tahunan untuk melihat perbandingan pengeluaran bulan ini vs bulan lalu, pelacak langganan rutin, serta cetak laporan PDF, unduh CSV, atau buka di Google Sheets.",
+    example:
+      "Klik \"Cetak / Simpan PDF\" di akhir bulan untuk menyimpan rekap keuangan rapi dalam 1 dokumen.",
+    icon: BarChart3,
+  },
+  {
+    id: "calculators",
+    tab: "calculators",
+    tabLabel: "Menu Kalkulator",
+    selector: '[data-tour="calculators-nav"]',
+    preferredPlacement: "bottom",
+    title: "Kalkulator Lengkap & Kurs Online Live",
+    description:
+      "Gunakan 10 kalkulator bawaan: Kalkulator Standar/Ilmiah, Kurs Online 166 mata uang bergaya Google + grafik tren, Investasi, KPR & Cicilan, Diskon & PPN, Gaji Bersih, Dana Pensiun, Dana Darurat, dan Zakat.",
+    example:
+      "Hitung harga belanja di Kalkulator lalu klik tombol \"Ke Kurs\" untuk langsung mengubah Rupiah ke USD/SGD/MYR.",
+    icon: Calculator,
+  },
+  {
+    id: "header-controls",
+    tab: "dashboard",
+    tabLabel: "Bilah Atas",
+    selector: '[data-tour="header-controls"]',
+    preferredPlacement: "bottom",
+    title: "Cari Cepat, Bahasa/Mata Uang & Kunci PIN",
+    description:
+      "Di bar atas kanan kamu bisa mencari apa saja (Ctrl+K), mengganti negara/bahasa/mata uang, mengunci aplikasi dengan PIN 6 digit, mengganti tema terang/gelap, dan menekan ikon tanda tanya (?) kapan saja untuk mengulang panduan ini.",
+    example:
+      "Tekan ikon gembok saat meninggalkan perangkat agar saldo tetap terlindungi PIN 6 digit.",
+    icon: ShieldCheck,
+    tryLabel: "Pasang PIN 6 Digit",
+    tryAction: "openPin",
+  },
+];
+
+function findVisibleRect(selector: string, fallbackSelector?: string): RectBox | null {
+  const trySelect = (sel?: string): HTMLElement | null => {
+    if (!sel) return null;
+    const el = document.querySelector<HTMLElement>(sel);
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    return el;
+  };
+  const el = trySelect(selector) ?? trySelect(fallbackSelector);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { top: r.top, left: r.left, width: r.width, height: r.height };
+}
 
 export function OnboardingTourModal() {
   const {
     tourOpen,
     closeTour,
-    data,
     pinConfigured,
     openAddAccount,
     openAddTransaction,
     openPinSetup,
     setActiveTab,
   } = useWorkspace();
-  const [stepIndex, setStepIndex] = useState(0);
 
+  const [stepIndex, setStepIndex] = useState(0);
+  const [targetRect, setTargetRect] = useState<RectBox | null>(null);
+  const [viewport, setViewport] = useState({ width: 1280, height: 800 });
+  const [cardHeight, setCardHeight] = useState(310);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+
+  const step = GUIDED_STEPS[stepIndex] ?? GUIDED_STEPS[0];
+  const isFirst = stepIndex === 0;
+  const isLast = stepIndex === GUIDED_STEPS.length - 1;
+
+  // Reset to step 0 when opened
   useEffect(() => {
     if (!tourOpen) return;
     setStepIndex(0);
   }, [tourOpen]);
 
+  // Navigate to the step's real tab & smoothly scroll target element into view
+  useEffect(() => {
+    if (!tourOpen) return;
+    setActiveTab(step.tab);
+
+    let cancelled = false;
+    const measureAndScroll = (shouldScroll: boolean) => {
+      if (cancelled) return;
+      const el =
+        document.querySelector<HTMLElement>(step.selector) ??
+        (step.fallbackSelector ? document.querySelector<HTMLElement>(step.fallbackSelector) : null);
+
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          if (shouldScroll) {
+            const isOutOfView = rect.top < 84 || rect.bottom > window.innerHeight - 120;
+            if (isOutOfView) {
+              el.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+          }
+          const updated = el.getBoundingClientRect();
+          setTargetRect({
+            top: updated.top,
+            left: updated.left,
+            width: updated.width,
+            height: updated.height,
+          });
+          return;
+        }
+      }
+      setTargetRect(null);
+    };
+
+    // Multiple timed measurements to catch React tab mount + smooth scroll settle
+    const t1 = window.setTimeout(() => measureAndScroll(true), 60);
+    const t2 = window.setTimeout(() => measureAndScroll(false), 260);
+    const t3 = window.setTimeout(() => measureAndScroll(false), 520);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
+    };
+  }, [tourOpen, step, setActiveTab]);
+
+  // Track viewport size, scroll, and DOM resizes so spotlight stays glued to the real element
+  useEffect(() => {
+    if (!tourOpen) return;
+
+    const update = () => {
+      setViewport({ width: window.innerWidth, height: window.innerHeight });
+      setTargetRect(findVisibleRect(step.selector, step.fallbackSelector));
+    };
+
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+    };
+  }, [tourOpen, step]);
+
+  // Measure actual rendered card height so vertical clamping & top-placement never overlap
+  useLayoutEffect(() => {
+    if (!tourOpen || !cardRef.current) return;
+    const h = cardRef.current.getBoundingClientRect().height;
+    if (h > 100 && Math.abs(h - cardHeight) > 4) {
+      setCardHeight(Math.round(h));
+    }
+  }, [tourOpen, stepIndex, viewport.width, cardHeight]);
+
+  // Keyboard shortcuts
   useEffect(() => {
     if (!tourOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeTour();
-      if (e.key === "ArrowRight") setStepIndex((prev) => Math.min(4, prev + 1));
-      if (e.key === "ArrowLeft") setStepIndex((prev) => Math.max(0, prev - 1));
+      if (e.key === "ArrowRight") {
+        setStepIndex((prev) => Math.min(GUIDED_STEPS.length - 1, prev + 1));
+      }
+      if (e.key === "ArrowLeft") {
+        setStepIndex((prev) => Math.max(0, prev - 1));
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [tourOpen, closeTour]);
 
+  const handleTryAction = useCallback(() => {
+    closeTour();
+    if (step.tryAction === "addAccount") openAddAccount();
+    else if (step.tryAction === "addTransaction") openAddTransaction("expense");
+    else if (step.tryAction === "openPin") openPinSetup();
+  }, [closeTour, step.tryAction, openAddAccount, openAddTransaction, openPinSetup]);
+
+  const layout = useMemo(
+    () =>
+      computeCoachmarkLayout({
+        targetRect,
+        viewportWidth: viewport.width,
+        viewportHeight: viewport.height,
+        preferredPlacement: step.preferredPlacement,
+        desiredCardWidth: 380,
+        estimatedCardHeight: cardHeight,
+      }),
+    [targetRect, viewport.width, viewport.height, step.preferredPlacement, cardHeight],
+  );
+
   if (!tourOpen) return null;
 
-  const activeAccounts = data.accounts.filter((a) => !a.is_archived);
-  const checklist = [
-    {
-      id: "acc",
-      label: "Buat akun keuangan pertama (Kas / Bank / E-Wallet)",
-      done: activeAccounts.length > 0,
-      cta: "Buat Akun",
-      onAction: () => {
-        closeTour();
-        openAddAccount();
-      },
-    },
-    {
-      id: "tx",
-      label: "Catat transaksi pemasukan atau pengeluaran pertama",
-      done: data.transactions.length > 0,
-      cta: "Catat Transaksi",
-      onAction: () => {
-        closeTour();
-        openAddTransaction("expense");
-      },
-    },
-    {
-      id: "pin",
-      label: "Amankan ruang kerja dengan PIN 6 digit",
-      done: pinConfigured,
-      cta: "Pasang PIN",
-      onAction: () => {
-        closeTour();
-        openPinSetup();
-      },
-    },
-  ];
-  const doneCount = checklist.filter((item) => item.done).length;
-  const progressPct = Math.round((doneCount / checklist.length) * 100);
-
-  const slides = [
-    {
-      badge: "1 / 5",
-      title: `Panduan Cepat (${doneCount}/3 selesai)`,
-      description: "Lengkapi 3 langkah awal berikut.",
-      icon: Sparkles,
-      accent: "from-[#042A21] via-[#064534] to-[#0B664A]",
-      content: (
-        <div className="space-y-3">
-          <div className="rounded-2xl border border-border bg-muted/40 p-3">
-            <div className="flex items-center justify-between text-xs font-semibold">
-              <span className="text-foreground">Progres Awal Akunmu</span>
-              <span className="text-brand">{progressPct}%</span>
-            </div>
-            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#0B6E4F] to-nusa-gold transition-all duration-300"
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            {checklist.map((item) => (
-              <div
-                key={item.id}
-                className={`flex items-center justify-between gap-3 rounded-2xl border p-3 text-xs transition-colors ${
-                  item.done
-                    ? "border-positive/30 bg-positive/5"
-                    : "border-border bg-background hover:border-brand/40"
-                }`}
-              >
-                <div className="flex min-w-0 items-start gap-2.5">
-                  <CheckCircle2
-                    className={`mt-0.5 h-4 w-4 shrink-0 ${
-                      item.done ? "text-positive" : "text-muted-foreground/40"
-                    }`}
-                  />
-                  <span
-                    className={
-                      item.done
-                        ? "font-semibold text-positive line-through"
-                        : "font-medium text-foreground"
-                    }
-                  >
-                    {item.label}
-                  </span>
-                </div>
-                {item.done ? (
-                  <span className="shrink-0 rounded-full bg-positive/15 px-2.5 py-1 text-[10px] font-bold text-positive">
-                    Selesai
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={item.onAction}
-                    className="shrink-0 rounded-xl bg-nusa-gold px-3 py-1.5 text-[11px] font-bold text-nusa-deepest hover:bg-nusa-goldlight"
-                  >
-                    {item.cta}
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      ),
-    },
-    {
-      badge: "2 / 5",
-      title: "Akun Bank, E-Wallet & Mata Uang",
-      description: "Kelola rekening bank, dompet digital, dan uang tunai dalam satu tempat.",
-      icon: Landmark,
-      accent: "from-[#063E30] via-[#0B5D45] to-[#117A5A]",
-      content: (
-        <div className="space-y-3 text-xs text-muted-foreground">
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="rounded-2xl border border-border bg-background p-3">
-              <p className="font-bold text-foreground">Bank &amp; E-Wallet</p>
-              <p className="mt-1 leading-relaxed">
-                Pilih cepat BCA, BRI, Mandiri, SeaBank, DANA, GoPay, atau OVO.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-border bg-background p-3">
-              <p className="font-bold text-foreground">Multi Mata Uang</p>
-              <p className="mt-1 leading-relaxed">
-                Mendukung Rupiah dan mata uang negara lain untuk tiap rekening.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              closeTour();
-              setActiveTab("accounts");
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-nusa-primary/12 px-3.5 py-2 text-xs font-bold text-brand hover:bg-nusa-primary/20"
-          >
-            Buka Menu Akun
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      ),
-    },
-    {
-      badge: "3 / 5",
-      title: "Catat Transaksi & Struk",
-      description: "Catat cepat, lampirkan foto struk, atau tempel notifikasi bank.",
-      icon: FileSpreadsheet,
-      accent: "from-[#074435] via-[#0C664C] to-[#147F60]",
-      content: (
-        <div className="space-y-3 text-xs text-muted-foreground">
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="rounded-2xl border border-border bg-background p-3">
-              <p className="font-bold text-foreground">Tempel Struk &amp; CSV</p>
-              <p className="mt-1 leading-relaxed">
-                Nominal dan kategori terisi otomatis dari teks struk atau file CSV.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-border bg-background p-3">
-              <p className="font-bold text-foreground">Tong Sampah 30 Hari</p>
-              <p className="mt-1 leading-relaxed">
-                Transaksi yang terhapus bisa dipulihkan kembali dalam 30 hari.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              closeTour();
-              setActiveTab("import");
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-nusa-primary/12 px-3.5 py-2 text-xs font-bold text-brand hover:bg-nusa-primary/20"
-          >
-            Buka Impor &amp; Struk
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      ),
-    },
-    {
-      badge: "4 / 5",
-      title: "Laporan, Budget & Usaha",
-      description: "Pantau pengeluaran, target tabungan, kas usaha, dan cetak laporan PDF.",
-      icon: BarChart3,
-      accent: "from-[#042A21] via-[#084D3A] to-[#0E6D51]",
-      content: (
-        <div className="space-y-3 text-xs text-muted-foreground">
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="rounded-2xl border border-border bg-background p-3">
-              <p className="font-bold text-foreground">Ekspor PDF &amp; CSV</p>
-              <p className="mt-1 leading-relaxed">
-                Simpan laporan bulanan dan laporan usaha kapan saja.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-border bg-background p-3">
-              <p className="font-bold text-foreground">Cari Cepat</p>
-              <p className="mt-1 leading-relaxed">
-                Gunakan kolom Cari di atas untuk menemukan transaksi atau menu dengan cepat.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              closeTour();
-              setActiveTab("reports");
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-nusa-primary/12 px-3.5 py-2 text-xs font-bold text-brand hover:bg-nusa-primary/20"
-          >
-            Buka Laporan
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      ),
-    },
-    {
-      badge: "5 / 5",
-      title: "Keamanan & Bahasa",
-      description: "Atur PIN 6 digit, biometrik, verifikasi 2 langkah, dan bahasa pilihanmu.",
-      icon: ShieldCheck,
-      accent: "from-[#031F18] via-[#064232] to-[#0A6248]",
-      content: (
-        <div className="space-y-3 text-xs text-muted-foreground">
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="rounded-2xl border border-border bg-background p-3">
-              <p className="flex items-center gap-1.5 font-bold text-foreground">
-                <ShieldCheck className="h-3.5 w-3.5 text-brand" />
-                PIN &amp; Biometrik
-              </p>
-              <p className="mt-1 leading-relaxed">
-                Kunci aplikasi dan pantau perangkat aktif di menu Keamanan.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-border bg-background p-3">
-              <p className="flex items-center gap-1.5 font-bold text-foreground">
-                <Globe className="h-3.5 w-3.5 text-brand" />
-                Bahasa &amp; Mata Uang
-              </p>
-              <p className="mt-1 leading-relaxed">
-                Ketuk bendera di bar atas untuk mengganti negara, mata uang, atau bahasa.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              closeTour();
-              setActiveTab("security");
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-nusa-primary/12 px-3.5 py-2 text-xs font-bold text-brand hover:bg-nusa-primary/20"
-          >
-            Buka Pusat Keamanan
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      ),
-    },
-  ];
-
-  const activeSlide = slides[stepIndex] ?? slides[0];
-  const SlideIcon = activeSlide.icon;
-  const isFirst = stepIndex === 0;
-  const isLast = stepIndex === slides.length - 1;
+  const StepIcon = step.icon;
+  const showTryButton =
+    Boolean(step.tryAction && step.tryLabel) && !(step.tryAction === "openPin" && pinConfigured);
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-labelledby="onboarding-tour-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm animate-in fade-in duration-150"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) closeTour();
-      }}
+      aria-labelledby="coachmark-tour-title"
+      className="fixed inset-0 z-50"
     >
-      <div className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-nusa-gold/30 bg-card text-foreground shadow-2xl">
-        {/* Floating Emerald-Gold Header */}
-        <div className={`relative bg-gradient-to-br ${activeSlide.accent} px-6 pb-5 pt-5 text-white`}>
+      {/* Click-outside backdrop when centered (no spotlight box) */}
+      {!layout.spotlight && (
+        <div
+          aria-hidden="true"
+          onClick={closeTour}
+          className="fixed inset-0 bg-[#02140F]/75 backdrop-blur-[2px] transition-opacity"
+        />
+      )}
+
+      {/* Real glowing cutout spotlight locked onto the live feature element */}
+      {layout.spotlight && (
+        <>
+          {/* Clickable dim capture layer behind popover */}
+          <div aria-hidden="true" onClick={closeTour} className="fixed inset-0" />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed rounded-3xl border-2 border-[#F1C75B] transition-all duration-300 ease-out"
+            style={{
+              top: layout.spotlight.top,
+              left: layout.spotlight.left,
+              width: layout.spotlight.width,
+              height: layout.spotlight.height,
+              boxShadow:
+                "0 0 0 9999px rgba(2, 20, 15, 0.74), 0 0 0 6px rgba(241, 199, 91, 0.28), 0 0 32px rgba(241, 199, 91, 0.35)",
+            }}
+          />
+        </>
+      )}
+
+      {/* Floating Coachmark Popover Card with Directional Arrow Pointer */}
+      <div
+        ref={cardRef}
+        className="fixed z-10 rounded-3xl border border-nusa-gold/45 bg-card text-foreground shadow-[0_24px_60px_rgba(0,0,0,0.45)] transition-all duration-300 ease-out"
+        style={{
+          top: layout.cardTop,
+          left: layout.cardLeft,
+          width: layout.cardWidth,
+        }}
+      >
+        {/* Directional Pointer Arrow pointing directly toward the highlighted element */}
+        {layout.arrow && (
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute h-4 w-4 rotate-45 border-nusa-gold/45 ${
+              layout.arrow.side === "top"
+                ? "-top-2 border-l border-t bg-[#063E30]"
+                : layout.arrow.side === "bottom"
+                  ? "-bottom-2 border-b border-r bg-card"
+                  : layout.arrow.side === "left"
+                    ? "-left-2 border-b border-l bg-card"
+                    : "-right-2 border-r border-t bg-card"
+            }`}
+            style={
+              layout.arrow.side === "top" || layout.arrow.side === "bottom"
+                ? { left: layout.arrow.offsetPx - 8 }
+                : { top: layout.arrow.offsetPx - 8 }
+            }
+          />
+        )}
+
+        {/* Emerald-Gold Header */}
+        <div className="relative overflow-hidden rounded-t-3xl bg-gradient-to-br from-[#042A21] via-[#063E30] to-[#0A5E46] px-5 pb-4 pt-4 text-white">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold text-[#F6DF9A]">
-              <BookOpen className="h-3.5 w-3.5" />
-              {activeSlide.badge}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full border border-nusa-gold/40 bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-[#F6DF9A]">
+                <Compass className="h-3 w-3" />
+                Langkah {stepIndex + 1} / {GUIDED_STEPS.length}
+              </span>
+              <span className="rounded-full bg-black/25 px-2.5 py-0.5 text-[10px] font-semibold text-[#CFE0D7]">
+                {step.tabLabel}
+              </span>
+            </div>
             <button
               type="button"
               onClick={closeTour}
-              aria-label="Tutup modal"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white/90 transition-colors hover:bg-white/20 hover:text-white"
+              aria-label="Tutup panduan"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-white/90 transition-colors hover:bg-white/20"
             >
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          <div className="mt-4 flex items-center gap-3.5">
-            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-nusa-gold/40 bg-white/10 shadow-inner">
-              {stepIndex === 0 ? (
-                <Image
-                  src="/nusarta02.webp"
-                  alt="NUSARTA"
-                  width={34}
-                  height={34}
-                  className="object-contain"
-                />
-              ) : (
-                <SlideIcon className="h-6 w-6 text-nusa-goldlight" />
-              )}
-            </div>
-            <div className="min-w-0">
-              <h2
-                id="onboarding-tour-title"
-                className="font-display text-lg font-extrabold leading-snug text-white"
-              >
-                {activeSlide.title}
-              </h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-[#D2E5DC]">
-                {activeSlide.description}
-              </p>
-            </div>
+          <div className="mt-3 flex items-center gap-3">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-nusa-gold/40 bg-white/10 text-nusa-goldlight">
+              <StepIcon className="h-5 w-5" />
+            </span>
+            <h2
+              id="coachmark-tour-title"
+              className="font-display text-base font-extrabold leading-snug text-white"
+            >
+              {step.title}
+            </h2>
           </div>
 
-          {/* Interactive Step Indicators */}
-          <div className="mt-4 flex items-center gap-1.5">
-            {slides.map((s, idx) => (
+          {/* Clickable progress bar */}
+          <div className="mt-3 flex items-center gap-1">
+            {GUIDED_STEPS.map((s, idx) => (
               <button
-                key={s.badge}
+                key={s.id}
                 type="button"
-                aria-label={`Langkah ${idx + 1}`}
+                aria-label={`Lompat ke langkah ${idx + 1}: ${s.title}`}
                 onClick={() => setStepIndex(idx)}
                 className={`h-1.5 rounded-full transition-all ${
                   idx === stepIndex
-                    ? "w-7 bg-nusa-goldlight"
+                    ? "flex-[2] bg-nusa-goldlight"
                     : idx < stepIndex
-                      ? "w-3 bg-white/60"
-                      : "w-3 bg-white/25 hover:bg-white/45"
+                      ? "flex-1 bg-white/65"
+                      : "flex-1 bg-white/25 hover:bg-white/45"
                 }`}
               />
             ))}
           </div>
         </div>
 
-        {/* Floating Body */}
-        <div className="max-h-[55vh] overflow-y-auto p-6">{activeSlide.content}</div>
+        {/* Body: Function explanation + Concrete Example */}
+        <div className="space-y-3 p-5">
+          <p className="text-xs leading-relaxed text-foreground sm:text-[13px]">
+            {step.description}
+          </p>
 
-        {/* Footer Controls */}
-        <div className="flex items-center justify-between gap-2 border-t border-border bg-muted/35 px-6 py-4">
-          <div className="flex items-center gap-2">
+          <div className="rounded-2xl border border-nusa-gold/30 bg-nusa-gold/10 p-3 text-xs">
+            <p className="flex items-center gap-1.5 font-bold text-foreground">
+              <Lightbulb className="h-3.5 w-3.5 shrink-0 text-nusa-gold" />
+              Contoh Pemakaian
+            </p>
+            <p className="mt-1 leading-relaxed text-muted-foreground">{step.example}</p>
+          </div>
+
+          {showTryButton && (
+            <button
+              type="button"
+              onClick={handleTryAction}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-brand/35 bg-nusa-primary/10 px-3.5 py-2 text-xs font-bold text-brand transition-colors hover:bg-nusa-primary/15"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              {step.tryLabel}
+            </button>
+          )}
+        </div>
+
+        {/* Navigation Footer */}
+        <div className="flex items-center justify-between gap-2 rounded-b-3xl border-t border-border bg-muted/40 px-5 py-3.5">
+          <div className="flex items-center gap-1.5">
             {!isFirst ? (
               <button
                 type="button"
                 onClick={() => setStepIndex((prev) => Math.max(0, prev - 1))}
-                className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-border bg-background px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted"
+                className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
-                Sebelumnya
+                Kembali
               </button>
             ) : (
               <button
                 type="button"
                 onClick={closeTour}
-                className="inline-flex min-h-9 items-center rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+                className="inline-flex min-h-9 items-center rounded-xl px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
               >
                 Lewati
               </button>
@@ -413,8 +509,10 @@ export function OnboardingTourModal() {
             {!isLast ? (
               <button
                 type="button"
-                onClick={() => setStepIndex((prev) => Math.min(slides.length - 1, prev + 1))}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-nusa-gold px-4 py-2 text-xs font-bold text-nusa-deepest hover:bg-nusa-goldlight"
+                onClick={() =>
+                  setStepIndex((prev) => Math.min(GUIDED_STEPS.length - 1, prev + 1))
+                }
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-nusa-gold px-4 py-1.5 text-xs font-bold text-nusa-deepest hover:bg-nusa-goldlight"
               >
                 Lanjut
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -422,10 +520,14 @@ export function OnboardingTourModal() {
             ) : (
               <button
                 type="button"
-                onClick={closeTour}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-nusa-primary px-4 py-2 text-xs font-bold text-white hover:bg-nusa-primarydark"
+                onClick={() => {
+                  setActiveTab("dashboard");
+                  closeTour();
+                }}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-nusa-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-nusa-primarydark"
               >
-                Mulai Pakai NUSARTA
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Selesai &amp; Mulai Pakai
               </button>
             )}
           </div>

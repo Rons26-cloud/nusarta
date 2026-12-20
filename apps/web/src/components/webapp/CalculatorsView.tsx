@@ -346,7 +346,10 @@ export function CalculatorsView() {
   return (
     <div className="space-y-6">
       {/* Unified Calculator Suite Navigation + Active Currency Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-card p-4 shadow-sm sm:p-5">
+      <div
+        data-tour="calculators-nav"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-card p-4 shadow-sm sm:p-5"
+      >
         <div className="flex flex-wrap gap-1.5">
           {TABS.map((item) => {
             const Icon = item.icon;

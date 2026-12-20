@@ -172,7 +172,10 @@ export function BudgetsView() {
   return (
     <div className="space-y-6">
       {/* 1-Click 50/30/20 Smart Budget Template */}
-      <section className="rounded-3xl border border-nusa-gold/30 bg-gradient-to-br from-[#042A21] via-[#063E30] to-[#08523F] p-5 text-white shadow-sm sm:p-6">
+      <section
+        data-tour="budget-template"
+        className="rounded-3xl border border-nusa-gold/30 bg-gradient-to-br from-[#042A21] via-[#063E30] to-[#08523F] p-5 text-white shadow-sm sm:p-6"
+      >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="inline-flex items-center gap-1.5 text-xs font-bold text-nusa-goldlight">
