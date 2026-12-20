@@ -1278,6 +1278,225 @@ export const KNOWLEDGE_TOPICS: KnowledgeTopicSpec[] = [
   },
 
   {
+    id: "about-nusarta",
+    category: "Tentang NUSARTA",
+    title: "Apa Itu NUSARTA, Keunggulan & Daftar Fitur Lengkap",
+    keywords: [
+      ["apa itu nusarta", 8],
+      ["tentang nusarta", 7],
+      ["fitur apa saja", 8],
+      ["semua fitur", 7],
+      ["daftar fitur", 7],
+      ["keunggulan", 6],
+      ["siapa pembuat", 7],
+      ["developer", 6],
+      ["cara kerja", 6],
+      ["fungsi nusarta", 7],
+      ["kegunaan nusarta", 7],
+      ["daftar menu", 6],
+    ],
+    phrases: [
+      "apa itu aplikasi keuangan NUSARTA",
+      "daftar lengkap semua fitur dan menu di NUSARTA",
+      "keunggulan NUSARTA dibanding aplikasi pencatat keuangan lain",
+      "cara kerja sinkronisasi Web iPhone dan Android di NUSARTA",
+    ],
+    extraQuestions: [
+      "Apa itu NUSARTA?",
+      "Fitur apa saja yang ada di NUSARTA?",
+      "Siapa pembuat aplikasi NUSARTA?",
+      "Apa saja yang bisa dijawab oleh Asisten NUSARTA?",
+    ],
+    summary: () =>
+      "**NUSARTA (Nusa Arta — Keuanganmu, Dalam Kendalimu)** adalah aplikasi pengelola keuangan pribadi & usaha UMKM serba lengkap untuk **Web, iPhone, dan Android** dalam 1 akun tersinkronisasi:",
+    steps: () => [
+      "1. **Pencatatan Super Cepat**: Catat 1-ketuk, Input Suara, Scan Foto Struk Kamera, Tempel Notif Bank/QRIS, hingga Auto-Input Notifikasi Bank & E-Wallet di Android.",
+      "2. **Kontrol Penuh Arus Kas**: Multi-akun Bank/E-Wallet berlogo resmi, Kantong Tabungan, Budget 50/30/20, Jadwal Rutin, Hutang-Piutang, Split Bill WA, dan Tantangan Menabung.",
+      "3. **Analisis & Alat Hitung Lengkap**: Skor Kesehatan Keuangan (0–100), Proyeksi Akhir Bulan, Kartu Rekap PNG/WA, Pelacak Langganan, Mode UMKM PPh 0,5%, serta Kalkulator 10 Mode + Kurs 166 Mata Uang.",
+      "4. **Keamanan & Global**: PIN 6 Digit, Biometrik Wajah/Sidik Jari, Pantau Perangkat Login, 17 Bahasa Dunia, dan Mode Offline Auto-Sync.",
+    ],
+    images: [
+      {
+        src: "/hero.webp",
+        stepBadge: "Tentang NUSARTA",
+        caption: "Ekosistem keuangan NUSARTA: Beranda, Akun Bank/E-Wallet, Budget & Laporan",
+      },
+      {
+        src: "/splash-nusarta.webp",
+        stepBadge: "Keuanganmu, Dalam Kendalimu",
+        caption: "Tampilan resmi aplikasi NUSARTA untuk Web, iPhone & Android",
+      },
+    ],
+    actions: (inApp) =>
+      inApp
+        ? [{ label: "Mulai Panduan Spotlight (?)", command: "openTour" }]
+        : [
+            { label: "Lihat Semua Fitur", href: "/features" },
+            { label: "Coba Aplikasi Web Gratis", href: "/app" },
+          ],
+    suggestions: () => [
+      "Apakah NUSARTA gratis atau berbayar?",
+      "Ajari cara mulai pakai NUSARTA",
+      "Ajari pasang APK Auto-Notif Play Protect",
+      "Ajari cara pasang di iPhone",
+    ],
+  },
+
+  {
+    id: "pricing-free",
+    category: "Biaya & Gratis",
+    title: "Apakah NUSARTA Gratis atau Berbayar?",
+    keywords: [
+      ["gratis", 7],
+      ["bayar", 6],
+      ["berbayar", 7],
+      ["harga", 7],
+      ["biaya", 6],
+      ["premium", 6],
+      ["pro", 4],
+      ["iklan", 6],
+      ["free", 6],
+    ],
+    phrases: [
+      "apakah aplikasi NUSARTA gratis dipakai",
+      "apakah ada biaya langganan atau iklan di NUSARTA",
+    ],
+    extraQuestions: [
+      "Apakah NUSARTA gratis atau berbayar?",
+      "Berapa harga aplikasi NUSARTA?",
+      "Apakah ada iklan di dalam aplikasi NUSARTA?",
+    ],
+    summary: () =>
+      "**NUSARTA 100% gratis digunakan** tanpa iklan yang mengganggu untuk seluruh fitur utama pengelolaan keuangan harian, budget, kalkulator, kurs online, hingga sinkronisasi lintas perangkat!",
+    steps: () => [
+      "1. **Gratis di Semua Perangkat**: Bebas dipakai di Web, iPhone (Web-APK Safari), maupun Android (APK Input Manual & Auto-Input).",
+      "2. **Bebas Fitur Terkunci untuk Kebutuhan Harian**: Akun tak terbatas, Budget 50/30/20, Scan Foto Struk, Kalkulator 10 Mode, Kurs 166 Mata Uang, Kartu Rekap PNG, dan PIN Keamanan langsung bisa dipakai.",
+      "3. **Privasi Terjaga**: NUSARTA tidak menjual data transaksimu dan tidak pernah meminta PIN/kata sandi rekening bank.",
+    ],
+    images: [
+      {
+        src: "/tutorials/guide-daftar-login.svg",
+        stepBadge: "Gratis Selamanya",
+        caption: "Daftar gratis dalam 30 detik dan langsung masuk ke Beranda NUSARTA",
+      },
+    ],
+    actions: (inApp) =>
+      inApp
+        ? [{ label: "Buka Beranda", tab: "dashboard" }]
+        : [
+            { label: "Daftar Gratis Sekarang", href: "/register" },
+            { label: "Halaman Download", href: "/download" },
+          ],
+    suggestions: () => [
+      "Apa itu NUSARTA?",
+      "Ajari cara mulai pakai NUSARTA",
+      "Ajari cara pasang di iPhone",
+    ],
+  },
+
+  {
+    id: "money-tips-saving",
+    category: "Tips Keuangan",
+    title: "Tips Atur Gaji Bulanan, Cara Hemat & Biar Tidak Boros dengan NUSARTA",
+    keywords: [
+      ["tips hemat", 8],
+      ["cara hemat", 8],
+      ["biar tidak boros", 8],
+      ["jangan boros", 7],
+      ["atur gaji", 8],
+      ["mengatur gaji", 8],
+      ["gaji umr", 7],
+      ["cara menabung", 7],
+      ["cara nabung", 7],
+      ["mengelola uang", 7],
+      ["kelola keuangan", 6],
+      ["keuangan sehat", 6],
+    ],
+    phrases: [
+      "tips mengatur gaji bulanan biar tidak habis di tengah bulan",
+      "cara menabung rutin untuk gaji UMR dengan NUSARTA",
+      "cara berhenti boros dan kontrol pengeluaran harian",
+    ],
+    summary: () =>
+      "Ini **4 strategi praktis mengatur gaji & mencegah boros** yang bisa langsung kamu praktikkan di NUSARTA hari ini:",
+    steps: () => [
+      "1. **Begitu Gaji Masuk, Langsung Bagi 50/30/20**: Buka menu **Budget**, masukkan gaji bulananmu, klik **Terapkan 50/30/20** — sisihkan 20% tabungan di awal bulan (jangan tunggu sisa).",
+      "2. **Pisahkan Uang di Kantong Tabungan**: Di menu **Akun**, buat kantong *Dana Darurat* dan *Tagihan Wajib* agar uang makan harian tidak tercampur uang kos/listrik.",
+      "3. **Catat Tiap Keluar Uang (< 3 Detik)**: Pakai **Catat Cepat 1-Ketuk**, **Suara**, atau **Auto-Notif Android** — kebiasaan mencatat terbukti menekan belanja impulsif hingga 20–30%.",
+      "4. **Cek Pelacak Langganan & Tantangan 30 Hari**: Hentikan langganan yang jarang dipakai di menu **Laporan**, lalu mainkan papan **Tantangan Menabung 30 Hari** di menu **Tujuan**!",
+    ],
+    example: "Contoh Gaji Rp 4.000.000: Rp 2.000.000 Kebutuhan (kos/makan/transport), Rp 1.200.000 Keinginan, dan Rp 800.000 langsung masuk Kantong Tabungan!",
+    images: [
+      {
+        src: "/tutorials/guide-budget-tantangan.svg",
+        stepBadge: "Tips Atur Gaji",
+        caption: "Terapkan 50/30/20 dan papan Tantangan Menabung agar gaji tidak habis di tengah bulan",
+      },
+    ],
+    actions: (inApp) =>
+      inApp
+        ? [
+            { label: "Atur Budget 50/30/20", tab: "budgets" },
+            { label: "Mulai Tantangan Menabung", tab: "goals" },
+          ]
+        : [{ label: "Mulai Atur Keuanganmu", href: "/app" }],
+    suggestions: () => [
+      "Ajari fungsi budget 50/30/20",
+      "Ajari fungsi pelacak langganan",
+      "Ajari fungsi kalkulator dana darurat",
+    ],
+  },
+
+  {
+    id: "casual-thanks-ping",
+    category: "Obrolan Cepat",
+    title: "Sapaan Singkat, Tes Bot & Ucapan Terima Kasih",
+    keywords: [
+      ["terima kasih", 6],
+      ["makasih", 6],
+      ["thanks", 6],
+      ["thank you", 6],
+      ["mantap", 5],
+      ["keren", 5],
+      ["bagus", 4],
+      ["oke", 4],
+      ["ok", 4],
+      ["siap", 4],
+      ["tes", 5],
+      ["test", 5],
+      ["ping", 5],
+      ["cek bot", 6],
+    ],
+    phrases: [
+      "tes apakah Asisten Bot NUSARTA aktif membalas",
+    ],
+    summary: (inApp) =>
+      inApp
+        ? "Siap, sama-sama! **Asisten NUSARTA aktif 24/7** dan siap membalas kapan saja. Mau cek saldo, belajar fitur pakai gambar, hitung kurs, atau atasi kendala?"
+        : "Siap, sama-sama! **Asisten NUSARTA aktif 24/7** dan siap membalas cepat. Ketik pertanyaan apa saja (mis. *\"Ajari fungsi budget\"*, *\"100 USD ke IDR\"*, atau ketuk salah satu tombol cepat di bawah)!",
+    steps: () => [
+      "Ketik **\"Ajari fungsi ...\"** untuk penjelasan detail + gambar tutorial (contoh: *Ajari fungsi scan struk*, *Ajari pasang auto notif*).",
+      "Ketik angka & kurs untuk hitung instan (contoh: *100 USD ke IDR* atau *hitung 50000 * 30*).",
+      "Atau ketuk salah satu chip topik di bawah header chat agar langsung tampil panduannya!",
+    ],
+    images: [
+      {
+        src: "/hero.webp",
+        stepBadge: "Siap Membantu",
+        caption: "Asisten NUSARTA siap memandu semua fitur aplikasi dengan gambar",
+      },
+    ],
+    actions: (inApp) =>
+      inApp
+        ? [{ label: "Mulai Panduan Spotlight (?)", command: "openTour" }]
+        : [{ label: "Buka Halaman Tutorial", href: "/how-it-works" }],
+    suggestions: (inApp) =>
+      inApp
+        ? ["Cek saldo saya", "Ajari fungsi budget 50/30/20", "Ajari fungsi scan foto struk", "100 USD ke IDR"]
+        : ["Apa itu NUSARTA?", "Ajari cara mulai pakai NUSARTA", "Ajari pasang APK Auto-Notif Play Protect", "100 USD ke IDR"],
+  },
+
+  {
     id: "complaint-support",
     category: "Keluhan & Bantuan",
     title: "Solusi Kendala Teknis, Bug & Cara Hubungi Tim Dukungan NUSARTA",

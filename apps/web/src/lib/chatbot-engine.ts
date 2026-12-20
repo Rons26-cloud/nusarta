@@ -408,6 +408,12 @@ export function generateBotReply(
     return formatTopicReply(KNOWLEDGE_TOPICS[0], inWorkspace);
   }
 
+  // 0. Instant friendly ping / casual greeting (e.g. "p", "pp", "oi", "bot", "min")
+  if (/^(p+|oi+|woy|bot|min|admin|kak|bang|bro|gan|sis)$/i.test(raw)) {
+    const pingTopic = KNOWLEDGE_TOPICS.find((t) => t.id === "casual-thanks-ping") ?? KNOWLEDGE_TOPICS[0];
+    return formatTopicReply(pingTopic, inWorkspace);
+  }
+
   // 1. Live currency conversion in chat (e.g. "100 USD ke IDR", "50 SGD berapa rupiah")
   const fxReply = tryLiveFxQuery(raw, options?.fxTable);
   if (fxReply) return fxReply;
@@ -457,6 +463,8 @@ export function generateBotReply(
     const matchedMeaningful = queryTokens.filter((t) => topHit.normalized.includes(t)).length;
     if (matchedMeaningful >= 2 || topHit.normalized === normalized) {
       topicScores.set(topHit.topicId, (topicScores.get(topHit.topicId) ?? 0) + 4);
+    } else if (queryTokens.length === 1 && matchedMeaningful === 1 && queryTokens[0].length >= 4) {
+      topicScores.set(topHit.topicId, (topicScores.get(topHit.topicId) ?? 0) + 3);
     }
   }
 

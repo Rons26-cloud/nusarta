@@ -163,6 +163,35 @@ export function NusartaChatBot({
   } | null>(null);
   const suppressNextClickRef = useRef(false);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const latestBotRef = useRef<HTMLDivElement | null>(null);
+
+  const quickTopicChips = useMemo(
+    () =>
+      inWorkspace
+        ? [
+            { label: "Cek Saldo", q: "Cek saldo saya" },
+            { label: "Pemula", q: "Ajari cara mulai pakai NUSARTA" },
+            { label: "Akun Bank", q: "Ajari cara tambah akun bank & e-wallet" },
+            { label: "Catat & Suara", q: "Ajari cara catat transaksi cepat & suara" },
+            { label: "Scan Struk", q: "Ajari fungsi scan foto struk" },
+            { label: "Budget 50/30/20", q: "Ajari fungsi budget 50/30/20" },
+            { label: "Auto-Notif", q: "Ajari pasang APK Auto-Notif Play Protect" },
+            { label: "Kalkulator/Kurs", q: "Ajari fungsi kalkulator & kurs" },
+            { label: "PIN & Aman", q: "Ajari cara pasang PIN 6 digit & biometrik" },
+          ]
+        : [
+            { label: "Apa itu NUSARTA?", q: "Apa itu NUSARTA?" },
+            { label: "Pemula", q: "Ajari cara mulai pakai NUSARTA" },
+            { label: "Auto-Notif APK", q: "Ajari pasang APK Auto-Notif Play Protect" },
+            { label: "Pasang iPhone", q: "Ajari cara pasang di iPhone" },
+            { label: "Akun Bank", q: "Ajari cara tambah akun bank & e-wallet" },
+            { label: "Budget 50/30/20", q: "Ajari fungsi budget 50/30/20" },
+            { label: "Scan Struk", q: "Ajari fungsi scan foto struk" },
+            { label: "Kalkulator/Kurs", q: "Ajari fungsi kalkulator & kurs" },
+            { label: "Versi Dikunci", q: "Kenapa versi lama APK dikunci?" },
+          ],
+    [inWorkspace],
+  );
 
   const totalQuestions = useMemo(() => getKnowledgeCatalogCount(), []);
   const liveMatches = useMemo(() => {
@@ -314,15 +343,24 @@ export function NusartaChatBot({
   }, [open]);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (!open) return;
+    const last = messages[messages.length - 1];
+    if (typing || !last || last.role === "user") {
+      endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+      return;
+    }
+    // Scroll to the TOP of the newest bot reply so text + tutorial images are immediately visible
+    if (messages.length > 1 && latestBotRef.current) {
+      latestBotRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }, [messages, typing, open]);
 
   function pushUserAndReply(text: string) {
     const trimmed = text.trim();
-    if (!trimmed || typing) return;
+    if (!trimmed) return;
 
     const userMsg: ChatMessage = {
-      id: `u-${Date.now()}`,
+      id: `u-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       role: "user",
       text: trimmed,
       at: makeTimeNow(),
@@ -331,17 +369,26 @@ export function NusartaChatBot({
     setInput("");
     setTyping(true);
 
-    const reply: BotReply = generateBotReply(trimmed, {
-      inWorkspace,
-      workspace,
-      fxTable,
-    });
+    let reply: BotReply;
+    try {
+      reply = generateBotReply(trimmed, {
+        inWorkspace,
+        workspace,
+        fxTable,
+      });
+    } catch {
+      reply = {
+        topicId: "safe-fallback",
+        text: "Maaf, terjadi gangguan sesaat. Coba ketik ulang pertanyaanmu atau ketuk salah satu topik cepat di atas!",
+        suggestions: ["Ajari cara mulai pakai NUSARTA", "Ajari fungsi budget 50/30/20"],
+      };
+    }
 
     window.setTimeout(() => {
       setMessages((prev) => [
         ...prev,
         {
-          id: `b-${Date.now()}`,
+          id: `b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           role: "bot",
           text: reply.text,
           bullets: reply.bullets,
@@ -353,7 +400,7 @@ export function NusartaChatBot({
         },
       ]);
       setTyping(false);
-    }, 220);
+    }, 180);
   }
 
   function handleActionClick(action: BotAction) {
@@ -495,6 +542,20 @@ export function NusartaChatBot({
             </div>
           </div>
 
+          {/* Quick 1-Tap Topic Strip so users immediately see what the bot teaches */}
+          <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border/80 bg-card px-3 py-2">
+            {quickTopicChips.map((chip) => (
+              <button
+                key={chip.label}
+                type="button"
+                onClick={() => pushUserAndReply(chip.q)}
+                className="shrink-0 rounded-full border border-nusa-primary/25 bg-nusa-primary/10 px-2.5 py-1 text-[10.5px] font-bold text-brand transition-colors hover:bg-nusa-primary hover:text-white"
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+
           {/* Messages Stream */}
           <div className="flex-1 space-y-3 overflow-y-auto bg-[#F7F4EC]/70 p-3.5 dark:bg-background/60">
             {messages.map((msg, idx) => {
@@ -511,7 +572,11 @@ export function NusartaChatBot({
               }
 
               return (
-                <div key={msg.id} className="flex items-start gap-2">
+                <div
+                  key={msg.id}
+                  ref={isLast ? latestBotRef : undefined}
+                  className="flex scroll-mt-2 items-start gap-2"
+                >
                   <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center">
                     <BotMascotLogo className="h-8 w-8" />
                   </span>
@@ -679,11 +744,11 @@ export function NusartaChatBot({
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ketik 'Ajari fungsi...' atau keluhanmu..."
               aria-label="Tulis pesan untuk Asisten Bot NUSARTA"
-              className="w-full rounded-2xl border border-border bg-background px-3.5 py-2 text-xs text-foreground outline-none focus:border-brand"
+              className="w-full rounded-2xl border border-border bg-background px-3.5 py-2 text-[16px] text-foreground outline-none focus:border-brand sm:text-xs"
             />
             <button
               type="submit"
-              disabled={!input.trim() || typing}
+              disabled={!input.trim()}
               aria-label="Kirim pesan"
               className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-nusa-gold text-nusa-deepest transition-colors hover:bg-nusa-goldlight disabled:opacity-45"
             >

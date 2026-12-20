@@ -163,6 +163,15 @@ describe("chatbot-engine (2,000+ Q&A + visual tutorials)", () => {
     expect(budgetHits[0].topicId).toBe("budget-goals-challenges");
   });
 
+  it("answers everyday casual pings, about, pricing, and money tips naturally", () => {
+    expect(generateBotReply("p").topicId).toBe("casual-thanks-ping");
+    expect(generateBotReply("tes").topicId).toBe("casual-thanks-ping");
+    expect(generateBotReply("makasih banyak").topicId).toBe("casual-thanks-ping");
+    expect(generateBotReply("Apa itu NUSARTA?").topicId).toBe("about-nusarta");
+    expect(generateBotReply("Apakah NUSARTA gratis atau berbayar?").topicId).toBe("pricing-free");
+    expect(generateBotReply("tips atur gaji biar tidak boros").topicId).toBe("money-tips-saving");
+  });
+
   it("returns a helpful fallback with preview image for unrelated queries", () => {
     const res = generateBotReply("cuaca mars hari ini bagaimana");
     expect(res.topicId).toBe("fallback");
