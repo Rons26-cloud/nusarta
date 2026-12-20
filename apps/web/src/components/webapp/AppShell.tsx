@@ -487,7 +487,7 @@ export function AppShell() {
           })}
         </div>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main className="nusarta-safe-x mx-auto w-full max-w-6xl flex-1 pb-24 pt-4 sm:px-6 sm:py-6 lg:px-8 lg:pb-8">
           {(isOffline || pendingOfflineCount > 0) && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200">
               <span className="flex items-center gap-2 font-medium">
@@ -549,7 +549,7 @@ export function AppShell() {
       {/* Native APK / iOS App Bottom Nav (Beranda | Transaksi | + | Akun | Menu) */}
       <nav
         aria-label="Navigasi bawah mobile"
-        className="nusarta-safe-bottom fixed inset-x-0 bottom-0 z-40 grid select-none grid-cols-5 items-end border-t border-border/80 bg-white/95 px-1.5 pt-1.5 shadow-[0_-6px_22px_rgba(0,0,0,0.08)] backdrop-blur-md dark:bg-card/95 lg:hidden"
+        className="nusarta-safe-bottom nusarta-safe-x fixed inset-x-0 bottom-0 z-40 grid select-none grid-cols-5 items-end border-t border-border/80 bg-white/95 pt-1.5 shadow-[0_-6px_22px_rgba(0,0,0,0.08)] backdrop-blur-md dark:bg-card/95 lg:hidden"
       >
         {(
           [

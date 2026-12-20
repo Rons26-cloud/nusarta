@@ -51,7 +51,9 @@
   body {
     @apply bg-background text-foreground text-sm leading-relaxed antialiased sm:text-base;
     overflow-x: clip;
+    overscroll-behavior-x: none;
     -webkit-tap-highlight-color: transparent;
+    -webkit-overflow-scrolling: touch;
   }
   :where(a, button, input, select, textarea):focus-visible {
     outline: 2px solid rgb(var(--brand));
@@ -71,6 +73,7 @@
   .text-balance { text-wrap: balance; }
   .nusarta-app-shell {
     min-height: 100dvh;
+    min-height: var(--nusarta-vvh, 100dvh);
     overscroll-behavior-y: none;
   }
   .nusarta-safe-top {
@@ -79,12 +82,31 @@
   .nusarta-safe-bottom {
     padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
   }
+  .nusarta-safe-x {
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+  }
+  .nusarta-vvh-dialog {
+    max-height: calc(var(--nusarta-vvh, 100dvh) - 16px);
+  }
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;
+  }
+}
+/* Universal ultra-small phone & foldable cover screen support (280px - 359px) */
+@media (max-width: 359px) {
+  body {
+    font-size: 13px;
+  }
+}
+/* Short landscape viewport protection for phones in horizontal mode */
+@media (max-height: 520px) and (orientation: landscape) {
+  .nusarta-safe-bottom {
+    padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
   }
 }
 @keyframes nusarta-splash-shimmer {

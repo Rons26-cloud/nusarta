@@ -13,6 +13,7 @@ import { BackNavigation } from "./BackNavigation";
 import { Footer } from "./Footer";
 import { CookieConsentBanner } from "./CookieConsentBanner";
 import { NusartaChatBot } from "./NusartaChatBot";
+import { ViewportCompatSync } from "./ViewportCompatSync";
 
 const APP_PREFIXES = ["/app", "/login", "/register", "/forgot-password", "/reset-password"];
 
@@ -56,6 +57,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   if (isAppRoute) {
     return (
       <div className="min-h-screen bg-background text-foreground">
+        <ViewportCompatSync />
         {children}
         {!isWorkspaceRoute && (
           <AutoTranslateBoundary language={locale.language} currency={locale.currency}>
@@ -68,6 +70,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
 
   return (
     <AutoTranslateBoundary language={locale.language} currency={locale.currency}>
+      <ViewportCompatSync />
       <div className="flex min-h-screen flex-col">
         <Navbar />
         <main className="flex-1">

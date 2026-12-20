@@ -4,11 +4,21 @@
     <uses-permission android:name="android.permission.USE_FINGERPRINT" />
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
 
+    <!-- Support all Android screen sizes, densities, tablets, and foldables -->
+    <supports-screens
+        android:smallScreens="true"
+        android:normalScreens="true"
+        android:largeScreens="true"
+        android:xlargeScreens="true"
+        android:anyDensity="true"
+        android:resizeable="true" />
+
     <application
         android:label="NUSARTA"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
+        android:resizeableActivity="true"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:networkSecurityConfig="@xml/network_security_config"
@@ -36,6 +46,7 @@
             android:name=".MainActivity"
             android:exported="false"
             android:launchMode="singleTop"
+            android:resizeableActivity="true"
             android:theme="@style/FlutterHandoffTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
@@ -45,6 +56,11 @@
                 android:name="io.flutter.embedding.android.NormalTheme"
                 android:resource="@style/NormalTheme" />
         </activity>
+
+        <!-- Full-screen edge-to-edge support for tall 20:9 / 21:9 & foldable Android screens -->
+        <meta-data
+            android:name="android.max_aspect"
+            android:value="2.6" />
 
         <meta-data
             android:name="flutterEmbedding"

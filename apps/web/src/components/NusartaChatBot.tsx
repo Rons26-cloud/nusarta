@@ -571,7 +571,7 @@ export function NusartaChatBot({
                 }
               : undefined
           }
-          className={`fixed z-50 flex h-[min(78dvh,590px)] flex-col overflow-hidden rounded-3xl border border-nusa-gold/40 bg-card text-foreground shadow-[0_24px_64px_rgba(0,0,0,0.45)] ${
+          className={`nusarta-vvh-dialog fixed z-50 flex h-[min(calc(var(--nusarta-vvh,100dvh)-24px),590px)] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-3xl border border-nusa-gold/40 bg-card text-foreground shadow-[0_24px_64px_rgba(0,0,0,0.45)] ${
             panelPos ? "" : panelPosClass
           }`}
         >

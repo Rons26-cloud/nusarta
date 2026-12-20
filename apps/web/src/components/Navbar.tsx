@@ -94,9 +94,9 @@ function SiteLanguagePicker() {
         aria-expanded={open}
         aria-label="Pilih bahasa dunia"
         title={`${current.nativeName} (${WORLD_LANGUAGES.length} bahasa dunia)`}
-        className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-border px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted sm:h-11 sm:px-3"
+        className="inline-flex h-9 items-center gap-1 rounded-xl border border-border px-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted sm:h-11 sm:gap-1.5 sm:px-3"
       >
-        <Globe aria-hidden="true" className="h-3.5 w-3.5 text-accent-foreground" />
+        <Globe aria-hidden="true" className="hidden h-3.5 w-3.5 text-accent-foreground min-[380px]:inline-block" />
         <span aria-hidden="true" className="text-sm leading-none">
           {current.flag}
         </span>
@@ -160,27 +160,27 @@ export function Navbar() {
   return (
     <header className="site-header sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
       <nav
-        className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4 sm:h-20 sm:px-6 lg:px-8"
+        className="nusarta-safe-x mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-1.5 sm:h-20 sm:px-6 lg:px-8"
         aria-label="Navigasi utama"
       >
         <Link
           href="/"
           aria-label="NUSARTA beranda"
-          className="group flex shrink-0 items-center gap-2 sm:gap-3"
+          className="group flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-3"
         >
-          <div className="relative h-10 w-10 shrink-0 sm:h-12 sm:w-12">
+          <div className="relative h-9 w-9 shrink-0 sm:h-12 sm:w-12">
             <Image
               src="/nusarta02.webp"
               alt=""
               fill
               className="object-contain"
-              sizes="(min-width: 640px) 48px, 40px"
+              sizes="(min-width: 640px) 48px, 36px"
             />
           </div>
           <span
             aria-hidden="true"
             data-no-translate="true"
-            className="whitespace-nowrap text-xl font-black tracking-tighter text-foreground sm:text-2xl"
+            className="whitespace-nowrap text-lg font-black tracking-tighter text-foreground min-[380px]:text-xl sm:text-2xl"
           >
             NUS<span className="text-accent-foreground">A</span>RT
             <span className="text-accent-foreground">A</span>
