@@ -21,48 +21,16 @@ interface ChatMessage {
   at: string;
 }
 
-/** Custom sleek NUSARTA Robot/Bot mascot icon */
-export function BotMascotLogo({ className = "h-7 w-7" }: { className?: string }) {
+/** Official NUSARTA Robot Mascot Badge (emerald-gold Nusantara theme + official N logo) */
+export function BotMascotLogo({ className = "h-10 w-10" }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 48 48"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      {/* Glowing gold antenna */}
-      <line x1="24" y1="7" x2="24" y2="14" stroke="#F1C75B" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="24" cy="6" r="3.5" fill="#F1C75B" />
-      {/* Side ear sensors */}
-      <rect x="4" y="21" width="4.5" height="10" rx="2.2" fill="#D4AF37" />
-      <rect x="39.5" y="21" width="4.5" height="10" rx="2.2" fill="#D4AF37" />
-      {/* Rounded robot head shell */}
-      <rect
-        x="9"
-        y="13"
-        width="30"
-        height="26"
-        rx="9"
-        fill="#064534"
-        stroke="#F1C75B"
-        strokeWidth="2.4"
-      />
-      {/* Visor screen */}
-      <rect x="13.5" y="18" width="21" height="12" rx="5" fill="#031D16" />
-      {/* Friendly glowing bot eyes */}
-      <circle cx="19.5" cy="24" r="2.6" fill="#F1C75B" />
-      <circle cx="28.5" cy="24" r="2.6" fill="#F1C75B" />
-      {/* Subtle eye highlights */}
-      <circle cx="20.4" cy="23.1" r="0.8" fill="#FFFFFF" />
-      <circle cx="29.4" cy="23.1" r="0.8" fill="#FFFFFF" />
-      {/* Friendly smile */}
-      <path
-        d="M19.5 33.5C21 35.2 27 35.2 28.5 33.5"
-        stroke="#86DDB0"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/nusarta-bot.webp"
+      alt="Asisten Bot NUSARTA"
+      className={`${className} select-none object-contain drop-shadow-[0_4px_10px_rgba(3,29,22,0.4)]`}
+      draggable={false}
+    />
   );
 }
 
@@ -203,27 +171,27 @@ export function NusartaChatBot({
 
   return (
     <>
-      {/* Floating Bot Logo Launcher Button */}
+      {/* Floating Bot Mascot Launcher Button */}
       {!open && (
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Buka Asisten Bot NUSARTA"
           title="Asisten Bot NUSARTA — Tanya cara pakai & keluhan"
-          className={`fixed z-40 flex items-center gap-2 rounded-full border-2 border-nusa-gold/70 bg-gradient-to-br from-[#042A21] via-[#064534] to-[#085E46] p-2.5 text-white shadow-[0_12px_32px_rgba(3,29,22,0.45)] transition-transform hover:scale-105 active:scale-95 sm:pr-4 ${launcherPosClass}`}
+          className={`group fixed z-40 flex items-center gap-2 rounded-full border border-nusa-gold/50 bg-gradient-to-br from-[#042A21]/95 via-[#064534]/95 to-[#085E46]/95 p-1.5 text-white shadow-[0_12px_32px_rgba(3,29,22,0.45)] backdrop-blur-md transition-transform hover:scale-105 active:scale-95 sm:pr-4 ${launcherPosClass}`}
         >
-          <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white/10">
-            <BotMascotLogo className="h-8 w-8" />
+          <span className="relative flex h-12 w-12 items-center justify-center sm:h-11 sm:w-11">
+            <BotMascotLogo className="h-12 w-12 sm:h-11 sm:w-11" />
             <span
               aria-hidden="true"
-              className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#38D39F] ring-2 ring-[#042A21]"
+              className="absolute bottom-0.5 right-0.5 h-3 w-3 rounded-full bg-[#38D39F] ring-2 ring-[#042A21]"
             />
           </span>
           <span className="hidden text-left sm:block">
             <span className="block font-display text-xs font-extrabold leading-tight text-white">
-              Asisten Bot
+              Asisten NUSARTA
             </span>
-            <span className="block text-[10px] text-[#F1D58B]">Tanya NUSARTA</span>
+            <span className="block text-[10px] text-[#F1D58B]">Tanya Bot 24/7</span>
           </span>
         </button>
       )}
@@ -239,11 +207,11 @@ export function NusartaChatBot({
           {/* Header with Bot Mascot Logo */}
           <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#042A21] via-[#063E30] to-[#0A5E46] px-4 py-3 text-white">
             <div className="flex items-center gap-2.5">
-              <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-nusa-gold/40 bg-white/10">
-                <BotMascotLogo className="h-8 w-8" />
+              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center">
+                <BotMascotLogo className="h-11 w-11" />
                 <span
                   aria-hidden="true"
-                  className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#38D39F] ring-2 ring-[#042A21]"
+                  className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-[#38D39F] ring-2 ring-[#042A21]"
                 />
               </span>
               <div className="min-w-0">
@@ -294,8 +262,8 @@ export function NusartaChatBot({
 
               return (
                 <div key={msg.id} className="flex items-start gap-2">
-                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-nusa-gold/30 bg-[#042A21]">
-                    <BotMascotLogo className="h-5 w-5" />
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center">
+                    <BotMascotLogo className="h-8 w-8" />
                   </span>
                   <div className="min-w-0 max-w-[86%] space-y-2">
                     <div className="rounded-2xl rounded-tl-md border border-border bg-card px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground shadow-xs">
@@ -349,8 +317,8 @@ export function NusartaChatBot({
 
             {typing && (
               <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-nusa-gold/30 bg-[#042A21]">
-                  <BotMascotLogo className="h-5 w-5" />
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center">
+                  <BotMascotLogo className="h-8 w-8" />
                 </span>
                 <div className="inline-flex items-center gap-1 rounded-2xl border border-border bg-card px-3.5 py-2.5">
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-brand [animation-delay:0ms]" />
