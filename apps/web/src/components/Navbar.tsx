@@ -3,12 +3,31 @@
 import { navItems } from "@nusarta/config";
 import { cn } from "@nusarta/utils";
 import { AnimatePresence, motion } from "framer-motion";
-import { Download, LogIn, Menu, Moon, Sun, UserPlus, X } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Download,
+  Globe,
+  LogIn,
+  Menu,
+  Moon,
+  Sun,
+  UserPlus,
+  X,
+} from "lucide-react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  GLOBAL_LOCALE_EVENT,
+  WORLD_LANGUAGES,
+  loadSavedGlobalLocale,
+  setActiveGlobalLocale,
+  type AppLanguageCode,
+  type GlobalLocalePrefs,
+} from "@/lib/global-locale";
 
 function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
@@ -29,6 +48,106 @@ function ThemeToggle() {
         <Moon aria-hidden="true" className="h-4 w-4" />
       )}
     </button>
+  );
+}
+
+function SiteLanguagePicker() {
+  const [open, setOpen] = useState(false);
+  const [lang, setLang] = useState<AppLanguageCode>("id");
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setLang(loadSavedGlobalLocale().language);
+    const onLocaleChange = (ev: Event) => {
+      const detail = (ev as CustomEvent<GlobalLocalePrefs>).detail;
+      setLang(detail?.language ?? loadSavedGlobalLocale().language);
+    };
+    window.addEventListener(GLOBAL_LOCALE_EVENT, onLocaleChange);
+    return () => window.removeEventListener(GLOBAL_LOCALE_EVENT, onLocaleChange);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onOutside);
+    return () => document.removeEventListener("mousedown", onOutside);
+  }, [open]);
+
+  const current = WORLD_LANGUAGES.find((l) => l.code === lang) ?? WORLD_LANGUAGES[0];
+
+  function handleSelect(code: AppLanguageCode) {
+    setActiveGlobalLocale({ language: code });
+    setLang(code);
+    setOpen(false);
+  }
+
+  return (
+    <div ref={containerRef} className="relative" data-no-translate="true">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label="Pilih bahasa dunia"
+        title={`${current.nativeName} (${WORLD_LANGUAGES.length} bahasa dunia)`}
+        className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-border px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted sm:h-11 sm:px-3"
+      >
+        <Globe aria-hidden="true" className="h-3.5 w-3.5 text-accent-foreground" />
+        <span aria-hidden="true" className="text-sm leading-none">
+          {current.flag}
+        </span>
+        <span className="uppercase">{current.code}</span>
+        <ChevronDown
+          aria-hidden="true"
+          className={cn("h-3 w-3 opacity-75 transition-transform", open && "rotate-180")}
+        />
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          aria-label="17 Bahasa Dunia"
+          className="absolute right-0 top-12 z-[60] max-h-80 w-60 overflow-y-auto rounded-2xl border border-nusa-gold/30 bg-[#04241B] p-1.5 text-white shadow-2xl"
+        >
+          <p className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-nusa-goldlight">
+            17 Bahasa Dunia · Worldwide
+          </p>
+          {WORLD_LANGUAGES.map((item) => {
+            const active = item.code === lang;
+            return (
+              <button
+                key={item.code}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => handleSelect(item.code)}
+                className={cn(
+                  "flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-colors",
+                  active
+                    ? "bg-nusa-gold/20 font-bold text-nusa-goldlight"
+                    : "text-white/90 hover:bg-white/10",
+                )}
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <span aria-hidden="true" className="text-base leading-none">
+                    {item.flag}
+                  </span>
+                  <span className="truncate">
+                    <span className="block leading-tight">{item.nativeName}</span>
+                    <span className="block text-[10px] text-[#9EB8AC]">{item.englishName}</span>
+                  </span>
+                </span>
+                {active && <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-nusa-goldlight" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -60,6 +179,7 @@ export function Navbar() {
           </div>
           <span
             aria-hidden="true"
+            data-no-translate="true"
             className="whitespace-nowrap text-xl font-black tracking-tighter text-foreground sm:text-2xl"
           >
             NUS<span className="text-accent-foreground">A</span>RT
@@ -95,7 +215,8 @@ export function Navbar() {
           </Link>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <SiteLanguagePicker />
           <ThemeToggle />
           <Link
             href="/login"

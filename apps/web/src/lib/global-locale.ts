@@ -240,6 +240,8 @@ const DEFAULT_PREFS: GlobalLocalePrefs = {
 
 let activePrefs: GlobalLocalePrefs = { ...DEFAULT_PREFS };
 
+export const GLOBAL_LOCALE_EVENT = "nusarta-locale-change";
+
 export function loadSavedGlobalLocale(): GlobalLocalePrefs {
   if (typeof window === "undefined") return activePrefs;
   try {
@@ -258,6 +260,8 @@ export function loadSavedGlobalLocale(): GlobalLocalePrefs {
         ? parsed.currency.toUpperCase()
         : "IDR";
     activePrefs = { language: lang, country, currency };
+    document.documentElement.lang = lang;
+    document.documentElement.dir = isRtlLanguage(lang) ? "rtl" : "ltr";
     return activePrefs;
   } catch {
     return activePrefs;
@@ -289,6 +293,7 @@ export function setActiveGlobalLocale(next: Partial<GlobalLocalePrefs>): GlobalL
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
       document.documentElement.lang = updated.language;
       document.documentElement.dir = isRtlLanguage(updated.language) ? "rtl" : "ltr";
+      window.dispatchEvent(new CustomEvent(GLOBAL_LOCALE_EVENT, { detail: updated }));
     } catch {
       /* ignore */
     }

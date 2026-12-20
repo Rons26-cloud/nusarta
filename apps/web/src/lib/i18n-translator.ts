@@ -1,4 +1,5 @@
 import type { AppLanguageCode } from "./global-locale";
+import { WEBSITE_EXACT_PHRASES, WEBSITE_GLOSSARY_TERMS } from "./website-i18n";
 
 /**
  * Compact 17-language tuple order (excluding source "id"):
@@ -324,6 +325,9 @@ const DYNAMIC_PREFIXES: Array<{ pattern: RegExp; key: string }> = [
   { pattern: /^Harga Emas per Gram Hari Ini \(([^)]+)\)$/i, key: "gold_price" },
   { pattern: /^Pengeluaran Rutin per Bulan \(([^)]+)\)$/i, key: "monthly_expense" },
   { pattern: /^Pokok Pinjaman \(([^)]+)\)$/i, key: "loan_principal" },
+  { pattern: /^© (\d{4}) NUSARTA\. Dari Nusantara, Untuk Masa Depan yang Lebih Baik\.$/i, key: "footer_copyright" },
+  { pattern: /^(\d+)\s+versi lama terkunci$/i, key: "legacy_locked_count" },
+  { pattern: /^Versi\s+([0-9A-Za-z.+-]+)$/i, key: "version_label" },
 ];
 
 const DYNAMIC_TEMPLATES: Record<string, LangRow> = {
@@ -342,6 +346,9 @@ const DYNAMIC_TEMPLATES: Record<string, LangRow> = {
   gold_price: ["Gold Price per Gram Today ($1)", "Harga Emas per Gram Hari Ini ($1)", "سعر الذهب للغرام اليوم ($1)", "今日每克黄金价格 ($1)", "本日の金価格/g ($1)", "오늘 금 1g 가격 ($1)", "Precio del Oro por Gramo ($1)", "Prix de l'Or par Gramme ($1)", "Goldpreis pro Gramm ($1)", "Preço do Ouro por Grama ($1)", "आज प्रति ग्राम सोने का भाव ($1)", "ราคาทองต่อกรัมวันนี้ ($1)", "Giá vàng mỗi gram hôm nay ($1)", "Bugünkü Gram Altın Fiyatı ($1)", "Цена золота за грамм ($1)", "Goudprijs per gram ($1)"],
   monthly_expense: ["Monthly Routine Expenses ($1)", "Perbelanjaan Bulanan ($1)", "المصاريف الشهرية ($1)", "每月固定支出 ($1)", "毎月の固定費 ($1)", "월 고정 지출 ($1)", "Gastos Mensuales ($1)", "Dépenses Mensuelles ($1)", "Monatliche Ausgaben ($1)", "Despesas Mensais ($1)", "मासिक खर्च ($1)", "รายจ่ายประจำต่อเดือน ($1)", "Chi tiêu hàng tháng ($1)", "Aylık Düzenli Gider ($1)", "Ежемесячные расходы ($1)", "Maandelijkse Uitgaven ($1)"],
   loan_principal: ["Loan Principal ($1)", "Pokok Pinjaman ($1)", "مبلغ القرض ($1)", "贷款本金 ($1)", "借入元金 ($1)", "대출 원금 ($1)", "Monto del Préstamo ($1)", "Montant du Prêt ($1)", "Darlehensbetrag ($1)", "Valor do Empréstimo ($1)", "ऋण मूलधन ($1)", "เงินต้นสินเชื่อ ($1)", "Số tiền vay ($1)", "Kredi Anaparası ($1)", "Сумма кредита ($1)", "Hoofdsom Lening ($1)"],
+  footer_copyright: ["© $1 NUSARTA. From the Archipelago, For a Better Future.", "© $1 NUSARTA. Dari Nusantara, Untuk Masa Depan yang Lebih Baik.", "© $1 NUSARTA. من الأرخبيل لمستقبل أفضل.", "© $1 NUSARTA. 源自群岛，共创更美好的未来。", "© $1 NUSARTA. ヌサンタラから、より良い未来へ。", "© $1 NUSARTA. 누산타라에서 더 나은 미래를 향해.", "© $1 NUSARTA. Desde el Archipiélago, Para un Futuro Mejor.", "© $1 NUSARTA. De l'Archipel, Pour un Avenir Meilleur.", "© $1 NUSARTA. Vom Archipel für eine bessere Zukunft.", "© $1 NUSARTA. Do Arquipélago, Para um Futuro Melhor.", "© $1 NUSARTA. एक बेहतर भविष्य के लिए।", "© $1 NUSARTA. เพื่ออนาคตทางการเงินที่ดีกว่า", "© $1 NUSARTA. Vì một tương lai tài chính tốt đẹp hơn.", "© $1 NUSARTA. Daha İyi Bir Gelecek İçin.", "© $1 NUSARTA. Ради лучшего финансового будущего.", "© $1 NUSARTA. Voor een betere financiële toekomst."],
+  legacy_locked_count: ["$1 legacy versions locked", "$1 versi lama terkunci", "$1 إصدارات قديمة مقفلة", "$1 个旧版本已锁定", "$1 件の旧バージョンをロック", "이전 버전 $1개 잠금됨", "$1 versiones antiguas bloqueadas", "$1 anciennes versions verrouillées", "$1 alte Versionen gesperrt", "$1 versões antigas bloqueadas", "$1 पुराने संस्करण लॉक", "ล็อกเวอร์ชันเก่า $1 รายการ", "Đã khóa $1 phiên bản cũ", "$1 eski sürüm kilitli", "Заблокировано старых версий: $1", "$1 oude versies vergrendeld"],
+  version_label: ["Version $1", "Versi $1", "الإصدار $1", "版本 $1", "バージョン $1", "버전 $1", "Versión $1", "Version $1", "Version $1", "Versão $1", "संस्करण $1", "เวอร์ชัน $1", "Phiên bản $1", "Sürüm $1", "Версия $1", "Versie $1"],
 };
 
 // Compound word/phrase glossary for longer sentences not in EXACT_PHRASES
@@ -414,8 +421,12 @@ export function translateUiText(
   // Normalize whitespace & entities for exact lookup
   const normalized = currencyAdjusted.replace(/\s+/g, " ");
 
-  // 1. Exact phrase match (fast O(1))
-  const exact = EXACT_PHRASES[normalized] ?? EXACT_PHRASES[trimmed.replace(/\s+/g, " ")];
+  // 1. Exact phrase match (fast O(1) across App + Main Website dictionaries)
+  const exact =
+    EXACT_PHRASES[normalized] ??
+    EXACT_PHRASES[trimmed.replace(/\s+/g, " ")] ??
+    WEBSITE_EXACT_PHRASES[normalized] ??
+    WEBSITE_EXACT_PHRASES[trimmed.replace(/\s+/g, " ")];
   if (exact) {
     return `${leading}${exact[idx]}${trailing}`;
   }
@@ -445,6 +456,12 @@ export function translateUiText(
   let out = normalized;
   let changed = false;
   for (const [regex, row] of GLOSSARY_TERMS) {
+    if (regex.test(out)) {
+      out = out.replace(regex, row[idx]);
+      changed = true;
+    }
+  }
+  for (const [regex, row] of WEBSITE_GLOSSARY_TERMS) {
     if (regex.test(out)) {
       out = out.replace(regex, row[idx]);
       changed = true;

@@ -76,4 +76,24 @@ describe("worldwide currencies, countries, and languages", () => {
     expect(translateUiText("user@example.com", "en")).toBe("user@example.com");
     expect(translateUiText("125.000", "ja")).toBe("125.000");
   });
+
+  it("translates main website navigation, hero, features, security, download, and footer across world languages", () => {
+    expect(translateUiText("Fitur", "en")).toBe("Features");
+    expect(translateUiText("Cara Kerja", "en")).toBe("How It Works");
+    expect(translateUiText("Daftar Gratis", "en")).toBe("Sign Up Free");
+    expect(translateUiText("Daftar Gratis", "ar")).toBe("سجّل مجاناً");
+    expect(translateUiText("Daftar Gratis", "ja")).toBe("無料登録");
+    expect(translateUiText("Daftar Gratis", "zh")).toBe("免费注册");
+    expect(translateUiText("Daftar Gratis", "ko")).toBe("무료 가입");
+    expect(translateUiText("Daftar Gratis", "es")).toBe("Regístrate Gratis");
+    expect(translateUiText("Daftar Gratis", "fr")).toBe("Inscription Gratuite");
+    expect(translateUiText("Daftar Gratis", "de")).toBe("Kostenlos starten");
+    expect(translateUiText("Keuanganmu, Dalam Kendalimu.", "en")).toBe("Your finances, in your control.");
+    expect(translateUiText("Siap Mengelola Keuanganmu?", "en")).toBe("Ready to Take Control of Your Finances?");
+    expect(translateUiText("Versi Lama Dikunci", "en")).toBe("Legacy Versions Locked");
+    expect(translateUiText("7 versi lama terkunci", "en")).toBe("7 legacy versions locked");
+    expect(
+      translateUiText("© 2026 NUSARTA. Dari Nusantara, Untuk Masa Depan yang Lebih Baik.", "en"),
+    ).toBe("© 2026 NUSARTA. From the Archipelago, For a Better Future.");
+  });
 });
