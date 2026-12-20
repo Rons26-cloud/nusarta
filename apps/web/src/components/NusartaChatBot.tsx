@@ -37,15 +37,53 @@ interface ChatMessage {
   at: string;
 }
 
-/** Official NUSARTA Robot Mascot Badge (emerald-gold Nusantara theme + official N logo) */
-export function BotMascotLogo({ className = "h-10 w-10" }: { className?: string }) {
+/** Official NUSARTA Robot Mascot Badge with live blinking eyes overlay */
+export function BotMascotLogo({
+  className = "h-10 w-10",
+  blink = true,
+}: {
+  className?: string;
+  blink?: boolean;
+}) {
   return (
-    <img
-      src="/nusarta-bot.webp"
-      alt="Asisten Bot NUSARTA"
-      className={`${className} select-none object-contain drop-shadow-[0_4px_10px_rgba(3,29,22,0.4)]`}
-      draggable={false}
-    />
+    <span className={`relative inline-flex shrink-0 select-none ${className}`}>
+      <img
+        src="/nusarta-bot.webp"
+        alt="Asisten Bot NUSARTA"
+        className="pointer-events-none h-full w-full select-none object-contain drop-shadow-[0_4px_10px_rgba(3,29,22,0.4)]"
+        draggable={false}
+      />
+      {blink && (
+        <svg
+          viewBox="0 0 512 512"
+          aria-hidden="true"
+          className="nusarta-bot-eyelid pointer-events-none absolute inset-0 h-full w-full"
+        >
+          {/* Left eyelid + closed glowing lash line (exact pixel box 184..245, 169..203) */}
+          <g transform="rotate(-7 215 186)">
+            <rect x="175" y="160" width="80" height="52" rx="22" fill="#1D2E36" />
+            <path
+              d="M 186 191 Q 215 198 244 191"
+              fill="none"
+              stroke="#6DF9CB"
+              strokeWidth="7"
+              strokeLinecap="round"
+            />
+          </g>
+          {/* Right eyelid + closed glowing lash line (exact pixel box 313..367, 157..184) */}
+          <g transform="rotate(-7 340 171)">
+            <rect x="304" y="148" width="72" height="44" rx="19" fill="#1D2E36" />
+            <path
+              d="M 314 175 Q 340 182 366 175"
+              fill="none"
+              stroke="#6DF9CB"
+              strokeWidth="7"
+              strokeLinecap="round"
+            />
+          </g>
+        </svg>
+      )}
+    </span>
   );
 }
 
@@ -153,15 +191,8 @@ export function NusartaChatBot({
 
   const launcherRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
-  const dragStateRef = useRef<{
-    pointerId: number;
-    startClientX: number;
-    startClientY: number;
-    origX: number;
-    origY: number;
-    moved: boolean;
-  } | null>(null);
-  const suppressNextClickRef = useRef(false);
+  const lastDragEndAtRef = useRef(0);
+  const lastTouchAtRef = useRef(0);
   const endRef = useRef<HTMLDivElement | null>(null);
   const latestBotRef = useRef<HTMLDivElement | null>(null);
 
@@ -244,97 +275,138 @@ export function NusartaChatBot({
     }
   }, []);
 
-  function handleLauncherPointerDown(e: React.PointerEvent<HTMLButtonElement>) {
-    if (e.button !== 0 && e.pointerType === "mouse") return;
-    const el = launcherRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    el.setPointerCapture(e.pointerId);
-    dragStateRef.current = {
-      pointerId: e.pointerId,
-      startClientX: e.clientX,
-      startClientY: e.clientY,
-      origX: rect.left,
-      origY: rect.top,
-      moved: false,
-    };
-  }
-
-  function handleLauncherPointerMove(e: React.PointerEvent<HTMLButtonElement>) {
-    const st = dragStateRef.current;
-    const el = launcherRef.current;
-    if (!st || st.pointerId !== e.pointerId || !el) return;
-    const dx = e.clientX - st.startClientX;
-    const dy = e.clientY - st.startClientY;
-    if (!st.moved && Math.hypot(dx, dy) >= 6) {
-      st.moved = true;
-      setIsDraggingLauncher(true);
-    }
-    if (st.moved) {
+  const startLauncherDrag = useCallback(
+    (startX: number, startY: number, isTouch: boolean) => {
+      const el = launcherRef.current;
+      if (!el) return;
       const rect = el.getBoundingClientRect();
-      setLauncherPos(clampLauncherToViewport(st.origX + dx, st.origY + dy, rect.width, rect.height));
-    }
-  }
+      const origX = rect.left;
+      const origY = rect.top;
+      const w = rect.width;
+      const h = rect.height;
+      let moved = false;
+      let latestPos: Point2D = { x: origX, y: origY };
 
-  function handleLauncherPointerUp(e: React.PointerEvent<HTMLButtonElement>) {
-    const st = dragStateRef.current;
-    const el = launcherRef.current;
-    if (!st || st.pointerId !== e.pointerId) return;
-    if (el && el.hasPointerCapture(e.pointerId)) {
-      el.releasePointerCapture(e.pointerId);
-    }
-    if (st.moved) {
-      suppressNextClickRef.current = true;
-      const rect = el?.getBoundingClientRect();
-      if (rect) {
-        const finalPos = clampLauncherToViewport(rect.left, rect.top, rect.width, rect.height);
-        setLauncherPos(finalPos);
-        persistLauncherPos(finalPos);
+      const onMove = (clientX: number, clientY: number, prevent?: () => void) => {
+        const dx = clientX - startX;
+        const dy = clientY - startY;
+        if (!moved && Math.hypot(dx, dy) >= 4) {
+          moved = true;
+          setIsDraggingLauncher(true);
+        }
+        if (moved) {
+          prevent?.();
+          latestPos = clampLauncherToViewport(origX + dx, origY + dy, w, h);
+          setLauncherPos(latestPos);
+        }
+      };
+
+      const onMouseMove = (ev: MouseEvent) => onMove(ev.clientX, ev.clientY, () => ev.preventDefault());
+      const onTouchMove = (ev: TouchEvent) => {
+        const t = ev.touches[0];
+        if (!t) return;
+        onMove(t.clientX, t.clientY, () => ev.preventDefault());
+      };
+
+      const finish = () => {
+        if (isTouch) {
+          window.removeEventListener("touchmove", onTouchMove);
+          window.removeEventListener("touchend", finish);
+          window.removeEventListener("touchcancel", finish);
+        } else {
+          window.removeEventListener("mousemove", onMouseMove);
+          window.removeEventListener("mouseup", finish);
+        }
+        if (moved) {
+          lastDragEndAtRef.current = Date.now();
+          persistLauncherPos(latestPos);
+        }
+        setIsDraggingLauncher(false);
+      };
+
+      if (isTouch) {
+        window.addEventListener("touchmove", onTouchMove, { passive: false });
+        window.addEventListener("touchend", finish);
+        window.addEventListener("touchcancel", finish);
+      } else {
+        window.addEventListener("mousemove", onMouseMove);
+        window.addEventListener("mouseup", finish);
       }
-      window.setTimeout(() => {
-        suppressNextClickRef.current = false;
-      }, 60);
-    }
-    dragStateRef.current = null;
-    setIsDraggingLauncher(false);
+    },
+    [persistLauncherPos],
+  );
+
+  function handleLauncherMouseDown(e: React.MouseEvent<HTMLButtonElement>) {
+    if (e.button !== 0) return;
+    if (Date.now() - lastTouchAtRef.current < 500) return;
+    e.preventDefault();
+    startLauncherDrag(e.clientX, e.clientY, false);
   }
 
-  function handlePanelHeaderPointerDown(e: React.PointerEvent<HTMLDivElement>) {
-    if ((e.target as HTMLElement | null)?.closest("button")) return;
-    if (e.button !== 0 && e.pointerType === "mouse") return;
+  function handleLauncherTouchStart(e: React.TouchEvent<HTMLButtonElement>) {
+    const t = e.touches[0];
+    if (!t) return;
+    lastTouchAtRef.current = Date.now();
+    startLauncherDrag(t.clientX, t.clientY, true);
+  }
+
+  const startPanelDrag = useCallback((startX: number, startY: number, isTouch: boolean) => {
     const panel = panelRef.current;
     if (!panel) return;
     const rect = panel.getBoundingClientRect();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    dragStateRef.current = {
-      pointerId: e.pointerId,
-      startClientX: e.clientX,
-      startClientY: e.clientY,
-      origX: rect.left,
-      origY: rect.top,
-      moved: true,
-    };
+    const origX = rect.left;
+    const origY = rect.top;
+    const w = rect.width;
     setIsDraggingPanel(true);
-  }
 
-  function handlePanelHeaderPointerMove(e: React.PointerEvent<HTMLDivElement>) {
-    const st = dragStateRef.current;
-    const panel = panelRef.current;
-    if (!st || st.pointerId !== e.pointerId || !panel) return;
-    const dx = e.clientX - st.startClientX;
-    const dy = e.clientY - st.startClientY;
-    const rect = panel.getBoundingClientRect();
-    setPanelPos(clampPanelToViewport(st.origX + dx, st.origY + dy, rect.width));
-  }
+    const onMove = (clientX: number, clientY: number, prevent?: () => void) => {
+      prevent?.();
+      setPanelPos(clampPanelToViewport(origX + (clientX - startX), origY + (clientY - startY), w));
+    };
 
-  function handlePanelHeaderPointerUp(e: React.PointerEvent<HTMLDivElement>) {
-    const st = dragStateRef.current;
-    if (!st || st.pointerId !== e.pointerId) return;
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
+    const onMouseMove = (ev: MouseEvent) => onMove(ev.clientX, ev.clientY, () => ev.preventDefault());
+    const onTouchMove = (ev: TouchEvent) => {
+      const t = ev.touches[0];
+      if (!t) return;
+      onMove(t.clientX, t.clientY, () => ev.preventDefault());
+    };
+
+    const finish = () => {
+      if (isTouch) {
+        window.removeEventListener("touchmove", onTouchMove);
+        window.removeEventListener("touchend", finish);
+        window.removeEventListener("touchcancel", finish);
+      } else {
+        window.removeEventListener("mousemove", onMouseMove);
+        window.removeEventListener("mouseup", finish);
+      }
+      setIsDraggingPanel(false);
+    };
+
+    if (isTouch) {
+      window.addEventListener("touchmove", onTouchMove, { passive: false });
+      window.addEventListener("touchend", finish);
+      window.addEventListener("touchcancel", finish);
+    } else {
+      window.addEventListener("mousemove", onMouseMove);
+      window.addEventListener("mouseup", finish);
     }
-    dragStateRef.current = null;
-    setIsDraggingPanel(false);
+  }, []);
+
+  function handlePanelHeaderMouseDown(e: React.MouseEvent<HTMLDivElement>) {
+    if ((e.target as HTMLElement | null)?.closest("button")) return;
+    if (e.button !== 0) return;
+    if (Date.now() - lastTouchAtRef.current < 500) return;
+    e.preventDefault();
+    startPanelDrag(e.clientX, e.clientY, false);
+  }
+
+  function handlePanelHeaderTouchStart(e: React.TouchEvent<HTMLDivElement>) {
+    if ((e.target as HTMLElement | null)?.closest("button")) return;
+    const t = e.touches[0];
+    if (!t) return;
+    lastTouchAtRef.current = Date.now();
+    startPanelDrag(t.clientX, t.clientY, true);
   }
 
   useEffect(() => {
@@ -436,21 +508,31 @@ export function NusartaChatBot({
         <button
           ref={launcherRef}
           type="button"
-          onPointerDown={handleLauncherPointerDown}
-          onPointerMove={handleLauncherPointerMove}
-          onPointerUp={handleLauncherPointerUp}
-          onPointerCancel={handleLauncherPointerUp}
+          draggable={false}
+          onDragStart={(e) => e.preventDefault()}
+          onMouseDown={handleLauncherMouseDown}
+          onTouchStart={handleLauncherTouchStart}
           onClick={() => {
-            if (suppressNextClickRef.current) return;
+            if (Date.now() - lastDragEndAtRef.current < 350) return;
             setOpen(true);
           }}
           aria-label="Buka atau geser Asisten Bot NUSARTA"
           title="Ketuk untuk chat · Tahan & geser ke mana saja"
-          style={launcherPos ? { left: launcherPos.x, top: launcherPos.y } : undefined}
-          className={`group fixed z-40 flex touch-none select-none items-center gap-2 rounded-full border border-nusa-gold/50 bg-gradient-to-br from-[#042A21]/95 via-[#064534]/95 to-[#085E46]/95 p-1.5 text-white shadow-[0_12px_32px_rgba(3,29,22,0.45)] backdrop-blur-md sm:pr-4 ${
+          style={
+            launcherPos
+              ? {
+                  left: `${launcherPos.x}px`,
+                  top: `${launcherPos.y}px`,
+                  right: "auto",
+                  bottom: "auto",
+                  touchAction: "none",
+                }
+              : { touchAction: "none" }
+          }
+          className={`group fixed z-50 flex touch-none select-none items-center gap-2 rounded-full border border-nusa-gold/50 bg-gradient-to-br from-[#042A21]/95 via-[#064534]/95 to-[#085E46]/95 p-1.5 text-white shadow-[0_12px_32px_rgba(3,29,22,0.45)] backdrop-blur-md sm:pr-4 ${
             isDraggingLauncher
-              ? "scale-105 cursor-grabbing shadow-[0_18px_40px_rgba(3,29,22,0.6)]"
-              : "cursor-grab transition-transform hover:scale-105 active:scale-95"
+              ? "cursor-grabbing ring-2 ring-nusa-gold/70 shadow-[0_18px_40px_rgba(3,29,22,0.65)]"
+              : "nusarta-bot-float cursor-grab hover:brightness-110"
           } ${launcherPos ? "" : launcherPosClass}`}
         >
           <span className="relative flex h-12 w-12 items-center justify-center sm:h-11 sm:w-11">
@@ -481,8 +563,10 @@ export function NusartaChatBot({
           style={
             panelPos
               ? {
-                  left: panelPos.x,
-                  top: panelPos.y,
+                  left: `${panelPos.x}px`,
+                  top: `${panelPos.y}px`,
+                  right: "auto",
+                  bottom: "auto",
                   width: "min(410px, calc(100vw - 16px))",
                 }
               : undefined
@@ -493,10 +577,9 @@ export function NusartaChatBot({
         >
           {/* Draggable Header with Bot Mascot Logo */}
           <div
-            onPointerDown={handlePanelHeaderPointerDown}
-            onPointerMove={handlePanelHeaderPointerMove}
-            onPointerUp={handlePanelHeaderPointerUp}
-            onPointerCancel={handlePanelHeaderPointerUp}
+            onMouseDown={handlePanelHeaderMouseDown}
+            onTouchStart={handlePanelHeaderTouchStart}
+            style={{ touchAction: "none" }}
             title="Tahan & geser untuk memindahkan jendela chat"
             className={`flex touch-none select-none items-center justify-between gap-2 bg-gradient-to-r from-[#042A21] via-[#063E30] to-[#0A5E46] px-4 py-3 text-white ${
               isDraggingPanel ? "cursor-grabbing" : "cursor-grab"

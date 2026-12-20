@@ -95,6 +95,21 @@
   0%, 100% { opacity: 0.72; transform: scale(1); }
   50% { opacity: 1; transform: scale(1.04); }
 }
+@keyframes nusarta-bot-blink {
+  0%, 76%, 82%, 88%, 100% { opacity: 0; }
+  78%, 80%, 84%, 86% { opacity: 1; }
+}
+@keyframes nusarta-bot-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-3px); }
+}
+.nusarta-bot-eyelid {
+  animation: nusarta-bot-blink 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+.nusarta-bot-float {
+  animation: nusarta-bot-float 3.2s ease-in-out infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
