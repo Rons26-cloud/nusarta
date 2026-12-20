@@ -11,6 +11,7 @@ import {
   Target,
   Trash2,
 } from "lucide-react";
+import { getShortCurrencyPrefix, parseMoneyInput } from "@/lib/currency-input";
 import {
   createBudget,
   createGoal,
@@ -21,6 +22,7 @@ import {
 } from "@/lib/finance-api";
 import type { BudgetPeriod } from "@/lib/finance-types";
 import { getSupabaseClient } from "@/lib/supabase";
+import { CurrencyAmountInput } from "./CurrencyAmountInput";
 import { SavingChallengesPanel } from "./SavingChallengesPanel";
 import { useWorkspace } from "./WorkspaceContext";
 
@@ -38,7 +40,9 @@ function periodStartDate(period: BudgetPeriod): Date {
 }
 
 export function BudgetsView() {
-  const { user, data, hideBalance, refresh } = useWorkspace();
+  const { user, data, hideBalance, refresh, localePrefs } = useWorkspace();
+  const activeCurrency = localePrefs.currency || "IDR";
+  const curPrefix = getShortCurrencyPrefix(activeCurrency);
   const [categoryId, setCategoryId] = useState("");
   const [amount, setAmount] = useState("");
   const [period, setPeriod] = useState<BudgetPeriod>("monthly");
@@ -70,9 +74,9 @@ export function BudgetsView() {
     setError(null);
     const client = getSupabaseClient();
     if (!client || !user) return;
-    const num = Number(amount);
+    const num = parseMoneyInput(amount, activeCurrency);
     if (!Number.isFinite(num) || num <= 0) {
-      setError("Masukkan nominal budget lebih dari Rp 0.");
+      setError(`Masukkan nominal budget lebih dari ${curPrefix} 0.`);
       return;
     }
     setSaving(true);
@@ -94,7 +98,7 @@ export function BudgetsView() {
   }
 
   async function handleApply503020() {
-    const income = Number(salaryInput.replace(/[^0-9.]/g, "")) || 0;
+    const income = parseMoneyInput(salaryInput, activeCurrency);
     if (income <= 0) {
       setError("Masukkan pemasukan bulanan untuk membuat template 50/30/20.");
       return;
@@ -168,7 +172,7 @@ export function BudgetsView() {
   const inputClass =
     "w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-brand";
 
-  const parsedSalary = Number(salaryInput.replace(/[^0-9.]/g, "")) || 0;
+  const parsedSalary = parseMoneyInput(salaryInput, activeCurrency);
 
   return (
     <div className="space-y-6">
@@ -189,14 +193,15 @@ export function BudgetsView() {
             </p>
           </div>
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <input
-              type="number"
-              min="1"
-              value={salaryInput}
-              onChange={(e) => setSalaryInput(e.target.value)}
-              placeholder="Gaji bulanan (mis. 6000000)"
-              className="min-w-[190px] flex-1 rounded-xl border border-white/20 bg-black/25 px-3.5 py-2 text-xs text-white placeholder:text-[#9EB8AC] outline-none focus:border-nusa-gold"
-            />
+            <div className="min-w-[200px] flex-1">
+              <CurrencyAmountInput
+                dark
+                value={salaryInput}
+                onChange={setSalaryInput}
+                currencyCode={activeCurrency}
+                placeholder="Gaji bulanan (mis. 6.000.000)"
+              />
+            </div>
             <button
               type="button"
               disabled={applyingTemplate || parsedSalary <= 0}
@@ -264,17 +269,15 @@ export function BudgetsView() {
           </div>
           <div>
             <label htmlFor="b-amount" className="mb-1 block text-xs text-muted-foreground">
-              Batas Anggaran (Rp)
+              Batas Anggaran ({curPrefix})
             </label>
-            <input
+            <CurrencyAmountInput
               id="b-amount"
-              type="number"
-              min="1000"
               required
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="Contoh: 1500000"
-              className={inputClass}
+              onChange={setAmount}
+              currencyCode={activeCurrency}
+              placeholder="Contoh: 1.500.000"
             />
           </div>
           <div>
@@ -465,7 +468,9 @@ export function BudgetsView() {
 }
 
 export function GoalsView() {
-  const { user, data, hideBalance, refresh } = useWorkspace();
+  const { user, data, hideBalance, refresh, localePrefs } = useWorkspace();
+  const activeCurrency = localePrefs.currency || "IDR";
+  const curPrefix = getShortCurrencyPrefix(activeCurrency);
   const [name, setName] = useState("");
   const [target, setTarget] = useState("");
   const [current, setCurrent] = useState("");
@@ -479,10 +484,10 @@ export function GoalsView() {
     setError(null);
     const client = getSupabaseClient();
     if (!client || !user) return;
-    const t = Number(target);
-    const c = Number(current) || 0;
+    const t = parseMoneyInput(target, activeCurrency);
+    const c = parseMoneyInput(current, activeCurrency);
     if (!name.trim() || !Number.isFinite(t) || t <= 0) {
-      setError("Isi nama tujuan dan target nominal lebih dari Rp 0.");
+      setError(`Isi nama tujuan dan target nominal lebih dari ${curPrefix} 0.`);
       return;
     }
     setSaving(true);
@@ -548,31 +553,27 @@ export function GoalsView() {
           </div>
           <div>
             <label htmlFor="g-target" className="mb-1 block text-xs text-muted-foreground">
-              Target (Rp)
+              Target ({curPrefix})
             </label>
-            <input
+            <CurrencyAmountInput
               id="g-target"
-              type="number"
-              min="1000"
               required
               value={target}
-              onChange={(e) => setTarget(e.target.value)}
-              placeholder="Contoh: 10000000"
-              className={inputClass}
+              onChange={setTarget}
+              currencyCode={activeCurrency}
+              placeholder="Contoh: 10.000.000"
             />
           </div>
           <div>
             <label htmlFor="g-cur" className="mb-1 block text-xs text-muted-foreground">
-              Terkumpul Saat Ini (Rp)
+              Terkumpul Saat Ini ({curPrefix})
             </label>
-            <input
+            <CurrencyAmountInput
               id="g-cur"
-              type="number"
-              min="0"
               value={current}
-              onChange={(e) => setCurrent(e.target.value)}
+              onChange={setCurrent}
+              currencyCode={activeCurrency}
               placeholder="0"
-              className={inputClass}
             />
           </div>
           <div>

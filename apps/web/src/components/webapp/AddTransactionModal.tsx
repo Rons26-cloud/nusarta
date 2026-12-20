@@ -20,14 +20,22 @@ import {
   formatIdr,
   uploadTransactionReceipt,
 } from "@/lib/finance-api";
+import {
+  getShortCurrencyPrefix,
+  isZeroDecimalCurrency,
+  numberToMoneyInput,
+  parseMoneyInput,
+} from "@/lib/currency-input";
 import { getBcp47Locale } from "@/lib/global-locale";
 import { enqueueOfflineTransaction } from "@/lib/offline-queue";
 import { suggestCategory } from "@/lib/smart-categorizer";
 import { getSupabaseClient } from "@/lib/supabase";
 import { parseVoiceTransaction } from "@/lib/voice-and-receipt";
+import { CurrencyAmountInput } from "./CurrencyAmountInput";
 import { useWorkspace } from "./WorkspaceContext";
 
-const QUICK_AMOUNTS = [25_000, 50_000, 100_000, 250_000, 500_000];
+const QUICK_AMOUNTS_IDR = [25_000, 50_000, 100_000, 250_000, 500_000];
+const QUICK_AMOUNTS_DECIMAL = [10, 25, 50, 100, 500];
 const QUICK_TAGS = ["#Kantor", "#Reimburse", "#Liburan", "#Keluarga", "#Usaha"];
 
 export function AddTransactionModal() {
@@ -56,6 +64,12 @@ export function AddTransactionModal() {
   const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const selectedAccount =
+    activeAccounts.find((a) => a.id === accountId) ?? activeAccounts[0] ?? null;
+  const txCurrencyCode = selectedAccount?.currency_code || localePrefs.currency || "IDR";
+  const txCurrencyPrefix = getShortCurrencyPrefix(txCurrencyCode);
+  const isZeroDec = isZeroDecimalCurrency(txCurrencyCode);
 
   useEffect(() => {
     if (!txModalOpen) return;
@@ -130,7 +144,7 @@ export function AddTransactionModal() {
         const parsed = parseVoiceTransaction(transcript, data.accounts, data.categories);
         if (parsed) {
           setKind(parsed.kind);
-          setAmount(String(parsed.amount));
+          setAmount(numberToMoneyInput(parsed.amount, txCurrencyCode));
           setTitle(parsed.title);
           if (parsed.accountId) setAccountId(parsed.accountId);
           if (parsed.categoryId) setCategoryId(parsed.categoryId);
@@ -157,7 +171,7 @@ export function AddTransactionModal() {
     const client = getSupabaseClient();
     if (!client || !user) return;
 
-    const numericAmount = Number(amount.replace(/[^0-9.]/g, ""));
+    const numericAmount = parseMoneyInput(amount, txCurrencyCode);
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
       setError("Masukkan nominal lebih dari 0.");
       return;
@@ -389,28 +403,28 @@ export function AddTransactionModal() {
                 htmlFor="tx-amount"
                 className="mb-1.5 block text-xs font-medium text-muted-foreground"
               >
-                Nominal (Rp)
+                Nominal ({txCurrencyPrefix} · {txCurrencyCode})
               </label>
-              <input
+              <CurrencyAmountInput
                 id="tx-amount"
-                type="number"
                 required
-                min="1"
-                step="any"
+                large
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder="Contoh: 50000"
-                className={`${inputClass} font-display text-lg font-bold`}
+                onChange={setAmount}
+                currencyCode={txCurrencyCode}
+                placeholder={isZeroDec ? "Contoh: 50.000" : "Contoh: 25,50"}
               />
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {QUICK_AMOUNTS.map((val) => (
+                {(isZeroDec ? QUICK_AMOUNTS_IDR : QUICK_AMOUNTS_DECIMAL).map((val) => (
                   <button
                     key={val}
                     type="button"
-                    onClick={() => setAmount(String(val))}
+                    onClick={() => setAmount(numberToMoneyInput(val, txCurrencyCode))}
                     className="rounded-lg border border-border bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground hover:border-brand hover:text-foreground"
                   >
-                    +{(val / 1000).toLocaleString("id-ID")}rb
+                    {isZeroDec
+                      ? `${txCurrencyPrefix} ${(val / 1000).toLocaleString("id-ID")}rb`
+                      : `${txCurrencyPrefix} ${val.toLocaleString("id-ID")}`}
                   </button>
                 ))}
               </div>
@@ -432,7 +446,7 @@ export function AddTransactionModal() {
               >
                 {activeAccounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
-                    {acc.name} ({formatIdr(acc.balance)})
+                    {acc.name} ({formatIdr(acc.balance, acc.currency_code)})
                   </option>
                 ))}
               </select>

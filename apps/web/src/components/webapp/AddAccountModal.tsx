@@ -3,9 +3,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { createAccount } from "@/lib/finance-api";
+import {
+  getShortCurrencyPrefix,
+  isZeroDecimalCurrency,
+  numberToMoneyInput,
+  parseMoneyInput,
+} from "@/lib/currency-input";
 import type { AccountType } from "@/lib/finance-types";
 import { getAllWorldCurrencies } from "@/lib/global-locale";
 import { getSupabaseClient } from "@/lib/supabase";
+import { CurrencyAmountInput } from "./CurrencyAmountInput";
 import { INSTITUTION_PRESETS, InstitutionBadge } from "./InstitutionBadge";
 import { useWorkspace } from "./WorkspaceContext";
 
@@ -55,7 +62,7 @@ export function AddAccountModal() {
       return;
     }
 
-    const numericBalance = Number(openingBalance.replace(/[^0-9.-]/g, "")) || 0;
+    const numericBalance = parseMoneyInput(openingBalance, currencyCode);
     setSaving(true);
     try {
       await createAccount(client, user.id, {
@@ -233,7 +240,12 @@ export function AddAccountModal() {
               id="acc-currency"
               data-no-translate="true"
               value={currencyCode}
-              onChange={(e) => setCurrencyCode(e.target.value)}
+              onChange={(e) => {
+                const nextCode = e.target.value;
+                const curVal = parseMoneyInput(openingBalance, currencyCode);
+                setCurrencyCode(nextCode);
+                setOpeningBalance(curVal > 0 ? numberToMoneyInput(curVal, nextCode) : "");
+              }}
               className={inputClass}
             >
               {worldCurrencies.map((c) => (
@@ -244,24 +256,46 @@ export function AddAccountModal() {
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.35fr_1fr]">
             <div>
               <label
                 htmlFor="acc-balance"
                 className="mb-1.5 block text-xs font-medium text-muted-foreground"
               >
-                Saldo Awal ({currencyCode})
+                Saldo Awal ({getShortCurrencyPrefix(currencyCode)} · {currencyCode})
               </label>
-              <input
+              <CurrencyAmountInput
                 id="acc-balance"
-                type="number"
-                min="0"
-                step="1000"
                 value={openingBalance}
-                onChange={(e) => setOpeningBalance(e.target.value)}
-                placeholder="0"
-                className={inputClass}
+                onChange={setOpeningBalance}
+                currencyCode={currencyCode}
+                placeholder={isZeroDecimalCurrency(currencyCode) ? "Contoh: 1.500.000" : "Contoh: 250,00"}
               />
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {(isZeroDecimalCurrency(currencyCode)
+                  ? [
+                      { label: "100rb", val: 100_000 },
+                      { label: "500rb", val: 500_000 },
+                      { label: "1jt", val: 1_000_000 },
+                      { label: "5jt", val: 5_000_000 },
+                    ]
+                  : [
+                      { label: "50", val: 50 },
+                      { label: "100", val: 100 },
+                      { label: "500", val: 500 },
+                      { label: "1.000", val: 1_000 },
+                    ]
+                ).map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => setOpeningBalance(numberToMoneyInput(preset.val, currencyCode))}
+                    className="rounded-lg border border-border bg-muted px-2 py-1 text-[11px] font-medium text-muted-foreground hover:border-brand hover:text-foreground"
+                  >
+                    {getShortCurrencyPrefix(currencyCode)} {preset.label}
+                  </button>
+                ))}
+              </div>
             </div>
             <div>
               <label

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, Loader2, Plus, X, Zap } from "lucide-react";
+import { formatMoneyInput, parseMoneyInput } from "@/lib/currency-input";
 import { createTransaction, formatIdr } from "@/lib/finance-api";
 import { suggestCategory } from "@/lib/smart-categorizer";
 import { getSupabaseClient } from "@/lib/supabase";
@@ -22,7 +23,8 @@ const DEFAULT_TEMPLATES: QuickTemplate[] = [
 ];
 
 export function QuickTemplatesBar({ compact = false }: { compact?: boolean }) {
-  const { user, data, refresh } = useWorkspace();
+  const { user, data, refresh, localePrefs } = useWorkspace();
+  const activeCurrency = localePrefs.currency || "IDR";
   const [templates, setTemplates] = useState<QuickTemplate[]>(DEFAULT_TEMPLATES);
   const [adding, setAdding] = useState(false);
   const [newTitle, setNewTitle] = useState("");
@@ -78,7 +80,7 @@ export function QuickTemplatesBar({ compact = false }: { compact?: boolean }) {
 
   function handleAddTemplate(e: React.FormEvent) {
     e.preventDefault();
-    const amt = Number(newAmount.replace(/[^0-9.]/g, "")) || 0;
+    const amt = parseMoneyInput(newAmount, activeCurrency);
     if (!newTitle.trim() || amt <= 0) return;
     persist([
       ...templates,
@@ -121,13 +123,13 @@ export function QuickTemplatesBar({ compact = false }: { compact?: boolean }) {
             className="min-w-[130px] flex-1 rounded-xl border border-border bg-background px-3 py-1.5 text-xs"
           />
           <input
-            type="number"
-            min="1"
+            type="text"
+            inputMode="numeric"
             required
             value={newAmount}
-            onChange={(e) => setNewAmount(e.target.value)}
-            placeholder="Nominal"
-            className="w-28 rounded-xl border border-border bg-background px-3 py-1.5 text-xs"
+            onChange={(e) => setNewAmount(formatMoneyInput(e.target.value, activeCurrency))}
+            placeholder="Nominal (mis. 25.000)"
+            className="w-36 rounded-xl border border-border bg-background px-3 py-1.5 text-xs"
           />
           <button
             type="submit"

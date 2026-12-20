@@ -2,9 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { Hash, Loader2, X } from "lucide-react";
+import {
+  getShortCurrencyPrefix,
+  numberToMoneyInput,
+  parseMoneyInput,
+} from "@/lib/currency-input";
 import { updateTransaction } from "@/lib/finance-api";
 import type { Transaction } from "@/lib/finance-types";
 import { getSupabaseClient } from "@/lib/supabase";
+import { CurrencyAmountInput } from "./CurrencyAmountInput";
 import { useWorkspace } from "./WorkspaceContext";
 
 const SUGGESTED_TAGS = ["#Kantor", "#Reimburse", "#Liburan", "#Keluarga", "#Usaha"];
@@ -16,7 +22,7 @@ export function EditTransactionModal({
   transaction: Transaction | null;
   onClose: () => void;
 }) {
-  const { user, data, refresh } = useWorkspace();
+  const { user, data, refresh, localePrefs } = useWorkspace();
   const [kind, setKind] = useState<"income" | "expense">("expense");
   const [accountId, setAccountId] = useState("");
   const [categoryId, setCategoryId] = useState("");
@@ -27,17 +33,26 @@ export function EditTransactionModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const selectedAccCurrency =
+    data.accounts.find((a) => a.id === (accountId || transaction?.account_id))?.currency_code ||
+    localePrefs.currency ||
+    "IDR";
+
   useEffect(() => {
     if (!transaction) return;
+    const accCur =
+      data.accounts.find((a) => a.id === transaction.account_id)?.currency_code ||
+      localePrefs.currency ||
+      "IDR";
     setKind(transaction.kind === "income" ? "income" : "expense");
     setAccountId(transaction.account_id);
     setCategoryId(transaction.category_id ?? "");
-    setAmount(String(transaction.amount));
+    setAmount(numberToMoneyInput(transaction.amount, accCur));
     setTitle(transaction.title ?? "");
     setNote(transaction.note ?? "");
     setDate((transaction.occurred_at || new Date().toISOString()).slice(0, 10));
     setError(null);
-  }, [transaction]);
+  }, [transaction, data.accounts, localePrefs.currency]);
 
   if (!transaction) return null;
 
@@ -62,7 +77,7 @@ export function EditTransactionModal({
     if (!transaction || !user) return;
     const client = getSupabaseClient();
     if (!client) return;
-    const num = Number(amount.replace(/[^0-9.]/g, ""));
+    const num = parseMoneyInput(amount, selectedAccCurrency);
     if (!Number.isFinite(num) || num <= 0) {
       setError("Masukkan nominal lebih dari 0.");
       return;
@@ -140,14 +155,14 @@ export function EditTransactionModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs text-muted-foreground">Nominal</label>
-              <input
-                type="number"
-                min="1"
+              <label className="mb-1 block text-xs text-muted-foreground">
+                Nominal ({getShortCurrencyPrefix(selectedAccCurrency)} · {selectedAccCurrency})
+              </label>
+              <CurrencyAmountInput
                 required
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className={inputClass}
+                onChange={setAmount}
+                currencyCode={selectedAccCurrency}
               />
             </div>
             <div>
