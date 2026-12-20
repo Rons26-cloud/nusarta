@@ -248,7 +248,7 @@ export function AccountsView() {
           <p className="text-xs font-medium uppercase tracking-wider text-[#B7CBBF]">
             Total Saldo Akun Aktif ({activeAccounts.length} akun)
           </p>
-          <p className="mt-1 font-display text-3xl font-bold text-white">
+          <p className="mt-1 font-display text-3xl font-bold tabular-nums text-white">
             {masked(formatIdr(totalActive))}
           </p>
           <p className="mt-1 text-xs text-[#CFE0D7]">
@@ -490,60 +490,13 @@ export function AccountsView() {
         </section>
       )}
 
-      {/* Quick Connect Bank & E-Wallet Presets with Official Logos */}
-      <section className="rounded-3xl border border-border bg-card p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="font-display text-sm font-bold text-foreground">
-              Tambah Cepat Bank &amp; E-Wallet Populer
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Klik logo bank atau e-wallet untuk langsung menambahkannya ke daftar akunmu.
-            </p>
-          </div>
-        </div>
-        <div className="mt-3.5 flex flex-wrap gap-2">
-          {INSTITUTION_PRESETS.map((preset) => {
-            const alreadyAdded = existingNamesLower.has(preset.name.toLowerCase());
-            const isBusy = quickAdding === preset.code;
-            return (
-              <button
-                key={preset.code}
-                type="button"
-                disabled={isBusy}
-                onClick={() => void handleQuickConnectPreset(preset)}
-                className={`inline-flex items-center gap-2 rounded-2xl border px-3 py-2 text-left text-xs font-semibold transition-all disabled:opacity-50 ${
-                  alreadyAdded
-                    ? "border-nusa-primary/30 bg-nusa-primary/10 text-brand"
-                    : "border-border bg-background text-foreground hover:border-brand/60 hover:bg-muted/60"
-                }`}
-              >
-                <InstitutionBadge
-                  name={preset.name}
-                  type={preset.type}
-                  institutionCode={preset.code}
-                  size="sm"
-                />
-                <span>{preset.name}</span>
-                {isBusy ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
-                ) : alreadyAdded ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-brand" />
-                ) : (
-                  <Plus className="h-3.5 w-3.5 text-muted-foreground" />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
       {error && (
         <p role="alert" className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-negative">
           {error}
         </p>
       )}
 
+      {/* User's Active Accounts Grid FIRST — clean banking layout */}
       {filteredAccounts.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-border bg-card p-10 text-center">
           <Landmark className="mx-auto h-10 w-10 text-muted-foreground" />
@@ -553,7 +506,7 @@ export function AccountsView() {
               : "Belum ada akun di kategori ini"}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Klik logo bank/e-wallet di atas atau tekan Tambah Akun untuk memulai.
+            Pilih cepat bank atau e-wallet di bawah, atau tekan Tambah Akun untuk memulai.
           </p>
         </div>
       ) : (
@@ -601,7 +554,7 @@ export function AccountsView() {
                     )}
                   </div>
 
-                  <p className="mt-4 font-display text-2xl font-bold text-foreground">
+                  <p className="mt-4 font-display text-2xl font-bold tabular-nums text-foreground">
                     {masked(formatIdr(acc.balance, acc.currency_code))}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -647,6 +600,56 @@ export function AccountsView() {
           })}
         </div>
       )}
+
+      {/* Uniform Responsive Grid for Quick-Connect Bank & E-Wallet Presets */}
+      <section className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-sm font-bold text-foreground">
+              Tambah Cepat Bank &amp; E-Wallet Populer
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Pilih logo bank atau e-wallet untuk langsung menambahkannya ke daftar akunmu.
+            </p>
+          </div>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+          {INSTITUTION_PRESETS.map((preset) => {
+            const alreadyAdded = existingNamesLower.has(preset.name.toLowerCase());
+            const isBusy = quickAdding === preset.code;
+            return (
+              <button
+                key={preset.code}
+                type="button"
+                disabled={isBusy}
+                onClick={() => void handleQuickConnectPreset(preset)}
+                className={`flex items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 text-left text-xs font-semibold transition-all disabled:opacity-50 ${
+                  alreadyAdded
+                    ? "border-nusa-primary/30 bg-nusa-primary/10 text-brand"
+                    : "border-border bg-background text-foreground hover:border-brand/60 hover:bg-muted/60"
+                }`}
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <InstitutionBadge
+                    name={preset.name}
+                    type={preset.type}
+                    institutionCode={preset.code}
+                    size="sm"
+                  />
+                  <span className="truncate">{preset.name}</span>
+                </span>
+                {isBusy ? (
+                  <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
+                ) : alreadyAdded ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-brand" />
+                ) : (
+                  <Plus className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {archivedAccounts.length > 0 && (
         <section className="space-y-3">

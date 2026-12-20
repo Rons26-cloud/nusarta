@@ -334,7 +334,7 @@ export function DashboardView() {
                   {hideBalance ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              <p className="mt-1.5 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+              <p className="mt-1.5 font-display text-3xl font-extrabold tabular-nums tracking-tight sm:text-4xl">
                 {masked(formatIdr(totalBalance))}
               </p>
               <p className="mt-1 text-xs text-[#B7CBBF]">
@@ -357,7 +357,7 @@ export function DashboardView() {
                 <ArrowDownLeft className="h-3.5 w-3.5 text-positive" />
                 Pemasukan
               </p>
-              <p className="mt-1 font-display text-base font-extrabold text-positive sm:text-lg">
+              <p className="mt-1 font-display text-base font-extrabold tabular-nums text-positive sm:text-lg">
                 {masked(formatIdr(monthIncome))}
               </p>
             </div>
@@ -366,7 +366,7 @@ export function DashboardView() {
                 <ArrowUpRight className="h-3.5 w-3.5 text-negative" />
                 Pengeluaran
               </p>
-              <p className="mt-1 font-display text-base font-extrabold text-negative sm:text-lg">
+              <p className="mt-1 font-display text-base font-extrabold tabular-nums text-negative sm:text-lg">
                 {masked(formatIdr(monthExpense))}
               </p>
             </div>

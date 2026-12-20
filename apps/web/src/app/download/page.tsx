@@ -235,7 +235,7 @@ export default async function DownloadPage() {
                     </p>
                     <ol className="mt-2 list-decimal space-y-1.5 pl-4">
                       <li>
-                        Buka <strong>Google Play Store → Foto Profil → Play Protect → Pengaturan (⚙️)</strong>,
+                        Buka <strong>Google Play Store → Foto Profil → Play Protect → Pengaturan</strong>,
                         matikan sementara <em>&ldquo;Pindai aplikasi dengan Play Protect&rdquo;</em> saat instalasi.
                       </li>
                       <li>

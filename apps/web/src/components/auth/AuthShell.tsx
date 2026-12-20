@@ -231,7 +231,7 @@ export function AuthShell({
             >
               {WORLD_LANGUAGES.map((l) => (
                 <option key={l.code} value={l.code} className="bg-[#04241B] text-white">
-                  {l.flag} {l.nativeName}
+                  {l.code.toUpperCase()} — {l.nativeName}
                 </option>
               ))}
             </select>

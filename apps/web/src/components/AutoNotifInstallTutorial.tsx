@@ -49,13 +49,13 @@ export const AUTO_NOTIF_TUTORIAL_STEPS: InstallTutorialStep[] = [
     step: 2,
     timeLabel: "00:08",
     shortLabel: "2. Matikan Sementara",
-    title: "Ketuk Pengaturan (⚙️) & Matikan Sementara Play Protect",
+    title: "Ketuk Ikon Pengaturan & Matikan Sementara Play Protect",
     badge: "Langkah 2 dari 6",
     image: "/tutorials/auto-notif-step-2.jpg?v=official-brand",
     narration:
       "Langkah kedua, ketuk ikon gerigi pengaturan di pojok kanan atas Play Protect, lalu matikan sementara opsi Pindai aplikasi dengan Play Protect dan pilih Nonaktifkan.",
     bullets: [
-      "Ketuk ikon Pengaturan (⚙️) di pojok kanan atas halaman Play Protect.",
+      "Ketuk ikon Pengaturan di pojok kanan atas halaman Play Protect.",
       "Matikan tombol “Pindai aplikasi dengan Play Protect” sementara saat instalasi.",
       "Jika muncul konfirmasi, ketuk tombol Nonaktifkan.",
     ],
@@ -116,7 +116,7 @@ export const AUTO_NOTIF_TUTORIAL_STEPS: InstallTutorialStep[] = [
       "Langkah terakhir, kembali ke Akses Notifikasi lalu aktifkan NUSARTA Auto-Catat Notifikasi Bank. Setelah aktif, Play Protect boleh dinyalakan kembali di Google Play Store. Sekarang setiap transaksi bank dan e-wallet langsung tercatat otomatis!",
     bullets: [
       "Kembali ke Akses Notifikasi → nyalakan toggle “NUSARTA Auto-Catat Notifikasi Bank”.",
-      "Buka kembali Google Play Store → Play Protect → Pengaturan (⚙️) dan nyalakan lagi Play Protect.",
+      "Buka kembali Google Play Store → Play Protect → Pengaturan dan nyalakan lagi Play Protect.",
       "Selesai! Setiap notif pemasukan, pengeluaran & QRIS bank/e-wallet otomatis tercatat (OTP diabaikan).",
     ],
   },

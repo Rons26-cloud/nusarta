@@ -1,7 +1,21 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Bell, BellRing, Check, Loader2, Plus, ShieldAlert, Trash2 } from "lucide-react";
+import {
+  Bell,
+  BellRing,
+  Check,
+  Globe,
+  Loader2,
+  Mail,
+  Plus,
+  ShieldAlert,
+  ShieldCheck,
+  Tag,
+  Trash2,
+  User,
+  Wallet,
+} from "lucide-react";
 import {
   createCategory,
   deleteCategory,
@@ -30,7 +44,7 @@ import { DevicesListCard } from "./DevicesListCard";
 import { useWorkspace } from "./WorkspaceContext";
 
 export function SettingsView() {
-  const { user, data, refresh, localePrefs, updateLocalePrefs } = useWorkspace();
+  const { user, data, refresh, localePrefs, updateLocalePrefs, pinConfigured } = useWorkspace();
 
   // Profile form
   const [displayName, setDisplayName] = useState(data.profile?.display_name ?? "");
@@ -201,19 +215,95 @@ export function SettingsView() {
   }
 
   const inputClass =
-    "w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-brand";
+    "h-11 w-full rounded-xl border border-border bg-background px-3.5 text-sm text-foreground outline-none transition-colors focus:border-brand";
+
+  const activeAccountCount = data.accounts.filter((a) => !a.is_archived).length;
+  const resolvedName =
+    displayName.trim() ||
+    data.profile?.display_name?.trim() ||
+    user?.email?.split("@")[0] ||
+    "Pengguna NUSARTA";
+  const initials = resolvedName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("") || "NU";
 
   return (
     <div className="space-y-6">
-      {/* Profile */}
-      <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
-        <h2 className="font-display text-base font-bold text-foreground">Profil Akun</h2>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Email terdaftar: <strong className="text-foreground">{user?.email}</strong>
-        </p>
-        <form onSubmit={handleSaveProfile} className="mt-4 grid gap-4 sm:grid-cols-2">
+      {/* Professional Account Profile Banner */}
+      <section className="rounded-3xl border border-nusa-gold/25 bg-gradient-to-br from-[#042A21] via-[#063E30] to-[#085742] p-5 text-white shadow-md sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-4">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-nusa-gold/40 bg-nusa-gold/20 font-display text-lg font-extrabold text-nusa-goldlight shadow-inner">
+              {initials}
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-nusa-goldlight">
+                Akun NUSARTA
+              </p>
+              <h1 className="truncate font-display text-xl font-bold text-white sm:text-2xl">
+                {resolvedName}
+              </h1>
+              <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-[#CFE0D7]">
+                <Mail className="h-3.5 w-3.5 shrink-0 text-nusa-goldlight" />
+                <span className="truncate">{user?.email ?? "-"}</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center">
+            <div className="rounded-2xl border border-white/15 bg-white/10 px-3 py-2 text-center sm:text-left">
+              <p className="flex items-center justify-center gap-1 text-[10px] font-medium text-[#CFE0D7] sm:justify-start">
+                <Wallet className="h-3 w-3 text-nusa-goldlight" />
+                Rekening
+              </p>
+              <p className="mt-0.5 font-display text-sm font-bold text-white tabular-nums">
+                {activeAccountCount} Aktif
+              </p>
+            </div>
+            <div className="rounded-2xl border border-white/15 bg-white/10 px-3 py-2 text-center sm:text-left">
+              <p className="flex items-center justify-center gap-1 text-[10px] font-medium text-[#CFE0D7] sm:justify-start">
+                <Globe className="h-3 w-3 text-nusa-goldlight" />
+                Regional
+              </p>
+              <p className="mt-0.5 font-display text-sm font-bold uppercase text-white">
+                {currency} · {language}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-white/15 bg-white/10 px-3 py-2 text-center sm:text-left">
+              <p className="flex items-center justify-center gap-1 text-[10px] font-medium text-[#CFE0D7] sm:justify-start">
+                <ShieldCheck className="h-3 w-3 text-nusa-goldlight" />
+                Keamanan
+              </p>
+              <p className="mt-0.5 font-display text-sm font-bold text-white">
+                {pinConfigured ? "PIN Aktif" : "Standar"}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Profile & Regional Preferences */}
+      <section className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
+        <div className="flex items-center gap-2.5 border-b border-border pb-4">
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-nusa-primary/12 text-brand">
+            <User className="h-4 w-4" />
+          </span>
           <div>
-            <label htmlFor="prof-name" className="mb-1 block text-xs text-muted-foreground">
+            <h2 className="font-display text-base font-bold text-foreground">
+              Identitas &amp; Preferensi Global
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Sesuaikan nama tampilan, bahasa aplikasi (17 bahasa), negara, dan mata uang utama.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSaveProfile} className="mt-5 grid gap-5 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label htmlFor="prof-name" className="block text-xs font-semibold text-foreground">
               Nama Tampilan
             </label>
             <input
@@ -225,9 +315,9 @@ export function SettingsView() {
               className={inputClass}
             />
           </div>
-          <div>
-            <label htmlFor="prof-lang" className="mb-1 block text-xs text-muted-foreground">
-              Bahasa
+          <div className="space-y-1.5">
+            <label htmlFor="prof-lang" className="block text-xs font-semibold text-foreground">
+              Bahasa Aplikasi (17 Bahasa Dunia)
             </label>
             <select
               id="prof-lang"
@@ -242,21 +332,21 @@ export function SettingsView() {
             >
               {WORLD_LANGUAGES.map((lang) => (
                 <option key={lang.code} value={lang.code}>
-                  {lang.flag} {lang.nativeName} ({lang.englishName})
+                  {lang.code.toUpperCase()} — {lang.nativeName} ({lang.englishName})
                 </option>
               ))}
             </select>
           </div>
-          <div>
-            <label htmlFor="prof-country" className="mb-1 block text-xs text-muted-foreground">
-              Negara
+          <div className="space-y-2 rounded-2xl border border-border/80 bg-muted/30 p-3.5">
+            <label htmlFor="prof-country" className="block text-xs font-semibold text-foreground">
+              Negara (195+ Negara)
             </label>
             <input
               type="text"
               value={countryFilter}
               onChange={(e) => setCountryFilter(e.target.value)}
-              placeholder="Cari negara..."
-              className={`${inputClass} mb-2 text-xs`}
+              placeholder="Cari negara (Indonesia, Japan, USA...)"
+              className="h-9 w-full rounded-xl border border-border bg-background px-3 text-xs text-foreground outline-none focus:border-brand"
             />
             <select
               id="prof-country"
@@ -282,21 +372,21 @@ export function SettingsView() {
             >
               {filteredCountries.map((c) => (
                 <option key={c.code} value={c.code}>
-                  {c.flag} {c.name} ({c.code} · {c.defaultCurrency})
+                  {c.code} — {c.name} ({c.defaultCurrency})
                 </option>
               ))}
             </select>
           </div>
-          <div>
-            <label htmlFor="prof-cur" className="mb-1 block text-xs text-muted-foreground">
-              Mata Uang
+          <div className="space-y-2 rounded-2xl border border-border/80 bg-muted/30 p-3.5">
+            <label htmlFor="prof-cur" className="block text-xs font-semibold text-foreground">
+              Mata Uang Utama (160+ ISO-4217)
             </label>
             <input
               type="text"
               value={currencyFilter}
               onChange={(e) => setCurrencyFilter(e.target.value)}
-              placeholder="Cari mata uang..."
-              className={`${inputClass} mb-2 text-xs`}
+              placeholder="Cari mata uang (IDR, USD, EUR, JPY...)"
+              className="h-9 w-full rounded-xl border border-border bg-background px-3 text-xs text-foreground outline-none focus:border-brand"
             />
             <select
               id="prof-cur"
@@ -339,8 +429,18 @@ export function SettingsView() {
       <DevicesListCard />
 
       {/* Categories */}
-      <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
-        <h2 className="font-display text-base font-bold text-foreground">Kategori Kustom</h2>
+      <section className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
+        <div className="flex items-center gap-2.5 border-b border-border pb-4">
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-nusa-primary/12 text-brand">
+            <Tag className="h-4 w-4" />
+          </span>
+          <div>
+            <h2 className="font-display text-base font-bold text-foreground">Kategori Kustom</h2>
+            <p className="text-xs text-muted-foreground">
+              Tambahkan kategori pemasukan atau pengeluaran sesuai kebutuhanmu.
+            </p>
+          </div>
+        </div>
         <form onSubmit={handleAddCategory} className="mt-4 flex flex-col gap-3 sm:flex-row">
           <input
             type="text"

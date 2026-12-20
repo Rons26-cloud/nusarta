@@ -119,7 +119,7 @@ export function buildMonthlyRecapWhatsappText(params: {
   hideAmounts: boolean;
 }): string {
   const lines = [
-    `📊 *Rekap Keuangan NUSARTA — ${params.monthLabel}*`,
+    `*Rekap Keuangan NUSARTA — ${params.monthLabel}*`,
     `• Skor Kesehatan: *${params.healthScore}/100* (${params.healthGrade})`,
     `• Rasio Tabungan: *${params.savingsRate}%*`,
   ];

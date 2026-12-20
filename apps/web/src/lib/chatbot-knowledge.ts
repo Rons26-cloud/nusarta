@@ -67,7 +67,7 @@ export const AUTO_NOTIF_IMAGES: BotTutorialImage[] = [
   {
     src: "/tutorials/auto-notif-step-2.jpg?v=official-brand",
     stepBadge: "Langkah 2/6",
-    caption: "Ketuk Pengaturan (⚙️) → matikan sementara Pindai Play Protect",
+    caption: "Ketuk ikon Pengaturan → matikan sementara Pindai Play Protect",
   },
   {
     src: "/tutorials/auto-notif-step-3.jpg?v=official-brand",
@@ -444,7 +444,7 @@ export const KNOWLEDGE_TOPICS: KnowledgeTopicSpec[] = [
     summary: () =>
       "**Beranda NUSARTA** dirancang seperti kokpit keuanganmu agar dalam 3 detik kamu tahu apakah keuangan bulan ini aman atau perlu direm:",
     steps: () => [
-      "1. Kartu Total Saldo Gabungan: Menjumlahkan otomatis seluruh rekening Kas, Bank, dan E-Wallet (tekan ikon mata **👁** untuk menyembunyikan angka di tempat umum).",
+      "1. Kartu Total Saldo Gabungan: Menjumlahkan otomatis seluruh rekening Kas, Bank, dan E-Wallet (tekan **ikon Mata** di bilah atas untuk menyembunyikan angka di tempat umum).",
       "2. Skor Kesehatan Keuangan (0–100): Menghitung kualitas keuanganmu dari rasio tabungan, kepatuhan budget, dana darurat, dan keamanan PIN — semakin tinggi skornya semakin sehat.",
       "3. Proyeksi Saldo Akhir Bulan: Membaca rata-rata belanjamu per hari lalu memprediksi sisa uangmu di tanggal 30/31. Jika berisiko minus (defisit), muncul peringatan dini.",
       "4. Bar Catat Cepat & Banner Tagihan Jatuh Tempo: Langsung catat kopi/makan/bensin atau tagihan rutin jatuh tempo hanya dengan 1 ketuk dari Beranda.",
@@ -576,9 +576,9 @@ export const KNOWLEDGE_TOPICS: KnowledgeTopicSpec[] = [
       "Panduan detail seluruh fitur pencatatan **Transaksi Harian** di NUSARTA — mulai dari catat 3 detik hingga koreksi salah input:",
     steps: () => [
       "1. Catat Manual / Pindah Saldo: Ketuk tombol **+ Emas** → pilih **Pengeluaran**, **Pemasukan**, atau **Pindah Saldo** (untuk transfer BCA ke GoPay agar tidak dihitung pengeluaran) → isi nominal (titik ribuan otomatis) → Simpan.",
-      "2. Catat 1-Ketuk & Input Suara: Gunakan tombol preset **Catat Cepat** (Kopi, Makan, Bensin, Parkir) di Beranda, atau ketuk tombol **Suara (🎤)** lalu ucapkan *\"Beli makan siang 35 ribu pakai GoPay\"*.",
+      "2. Catat 1-Ketuk & Input Suara: Gunakan tombol preset **Catat Cepat** (Kopi, Makan, Bensin, Parkir) di Beranda, atau ketuk **tombol Suara (Mikrofon)** lalu ucapkan *\"Beli makan siang 35 ribu pakai GoPay\"*.",
       "3. Pakai #Tag Pintar: Ketuk chip **#Kantor**, **#Reimburse**, **#Liburan**, **#Keluarga**, atau **#Usaha** saat mencatat. Di halaman Transaksi kamu bisa memfilter total pengeluaran khusus per #Tag.",
-      "4. Edit, Pulihkan & Hapus Dobel: Salah nominal? Klik ikon **pensil (✏️)** → ubah & simpan (saldo otomatis terkoreksi). Terhapus tak sengaja? Pulihkan hingga 30 hari di **Tong Sampah**. Ada catatan kembar? Klik **Hapus Dobel 1-klik** pada banner detektor ganda.",
+      "4. Edit, Pulihkan & Hapus Dobel: Salah nominal? Klik **ikon Pensil (Edit)** → ubah & simpan (saldo otomatis terkoreksi). Terhapus tak sengaja? Pulihkan hingga 30 hari di **Tong Sampah**. Ada catatan kembar? Klik **Hapus Dobel 1-klik** pada banner detektor ganda.",
     ],
     example: "Contoh Pindah Saldo: Top-up GoPay Rp 500.000 dari BCA → pilih tab 'Pindah Saldo', Dari: BCA, Ke: GoPay → saldo BCA -500rb, GoPay +500rb, total aset tetap akurat!",
     images: [
@@ -992,7 +992,7 @@ export const KNOWLEDGE_TOPICS: KnowledgeTopicSpec[] = [
         : "Berikut **6 langkah bergambar resmi** memasang **NUSARTA.apk Edisi Auto-Notif (v2.2.1)** di Android agar bebas blokir Play Protect dan otomatis mencatat notifikasi bank & e-wallet:",
     steps: () => [
       "1. Buka **Google Play Store → Foto Profil (pojok kanan atas) → Play Protect**.",
-      "2. Ketuk ikon **Pengaturan (⚙️)** → matikan sementara **\"Pindai aplikasi dengan Play Protect\"** selama proses instalasi.",
+      "2. Ketuk **ikon Pengaturan** → matikan sementara **\"Pindai aplikasi dengan Play Protect\"** selama proses instalasi.",
       "3. Unduh & instal **NUSARTA.apk (v2.2.1)** dari halaman Download (aktifkan izin *Install unknown apps* jika diminta).",
       "4. Buka aplikasi NUSARTA → saat muncul dialog **Izinkan notifikasi**, ketuk **Izinkan**.",
       "5. Khusus **Android 13–16** jika tombol izin notifikasi berwarna abu-abu: buka **Pengaturan HP → Aplikasi → NUSARTA → titik tiga (⋮) di pojok kanan atas → Izinkan setelan yang dibatasi**.",
@@ -1230,7 +1230,7 @@ export const KNOWLEDGE_TOPICS: KnowledgeTopicSpec[] = [
   {
     id: "delete-account-privacy",
     category: "Privasi & Kontrol Data",
-    title: "Fungsi Sembunyikan Saldo (👁), Pengaturan Cookie & Hapus Akun Permanen",
+    title: "Fungsi Sembunyikan Saldo (Mode Privasi), Pengaturan Cookie & Hapus Akun Permanen",
     keywords: [
       ["hapus akun", 8],
       ["delete account", 8],
@@ -1250,7 +1250,7 @@ export const KNOWLEDGE_TOPICS: KnowledgeTopicSpec[] = [
     summary: () =>
       "Kontrol penuh privasi ada di tanganmu — mulai dari menyembunyikan angka saldo hingga menghapus akun permanen:",
     steps: () => [
-      "1. Sembunyikan Saldo (Mode Privasi): Ketuk **ikon mata (👁)** di bilah atas aplikasi untuk menyensor seluruh nominal saldo menjadi `•••••` saat di keramaian.",
+      "1. Sembunyikan Saldo (Mode Privasi): Ketuk **ikon Mata** di bilah atas aplikasi untuk menyensor seluruh nominal saldo menjadi `•••••` saat di keramaian.",
       "2. Pengaturan Cookie Web: Klik tautan **\"Pengaturan Cookie\"** di bagian bawah (footer) web utama kapan saja untuk mengatur preferensi analitik & kenyamanan.",
       "3. Hapus Akun Permanen: Buka menu **Pengaturan** atau halaman **/delete-account** untuk menghapus akun beserta seluruh riwayat data secara permanen.",
     ],

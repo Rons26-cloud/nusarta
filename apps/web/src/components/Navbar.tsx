@@ -96,11 +96,8 @@ function SiteLanguagePicker() {
         title={`${current.nativeName} (${WORLD_LANGUAGES.length} bahasa dunia)`}
         className="inline-flex h-9 items-center gap-1 rounded-xl border border-border px-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted sm:h-11 sm:gap-1.5 sm:px-3"
       >
-        <Globe aria-hidden="true" className="hidden h-3.5 w-3.5 text-accent-foreground min-[380px]:inline-block" />
-        <span aria-hidden="true" className="text-sm leading-none">
-          {current.flag}
-        </span>
-        <span className="uppercase">{current.code}</span>
+        <Globe aria-hidden="true" className="h-3.5 w-3.5 text-accent-foreground" />
+        <span className="uppercase tracking-wide">{current.code}</span>
         <ChevronDown
           aria-hidden="true"
           className={cn("h-3 w-3 opacity-75 transition-transform", open && "rotate-180")}
@@ -111,9 +108,10 @@ function SiteLanguagePicker() {
         <div
           role="listbox"
           aria-label="17 Bahasa Dunia"
-          className="absolute right-0 top-12 z-[60] max-h-80 w-60 overflow-y-auto rounded-2xl border border-nusa-gold/30 bg-[#04241B] p-1.5 text-white shadow-2xl"
+          className="absolute right-0 top-12 z-[60] max-h-80 w-64 overflow-y-auto rounded-2xl border border-nusa-gold/30 bg-[#04241B] p-1.5 text-white shadow-2xl"
         >
-          <p className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-nusa-goldlight">
+          <p className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-nusa-goldlight">
+            <Globe aria-hidden="true" className="h-3 w-3" />
             17 Bahasa Dunia · Worldwide
           </p>
           {WORLD_LANGUAGES.map((item) => {
@@ -132,9 +130,9 @@ function SiteLanguagePicker() {
                     : "text-white/90 hover:bg-white/10",
                 )}
               >
-                <span className="flex min-w-0 items-center gap-2">
-                  <span aria-hidden="true" className="text-base leading-none">
-                    {item.flag}
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <span className="inline-flex h-6 w-8 shrink-0 items-center justify-center rounded-md border border-white/15 bg-white/10 font-mono text-[10px] font-bold uppercase text-nusa-goldlight">
+                    {item.code}
                   </span>
                   <span className="truncate">
                     <span className="block leading-tight">{item.nativeName}</span>

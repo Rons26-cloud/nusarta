@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Globe, Search } from "lucide-react";
 import {
   WORLD_LANGUAGES,
-  countryCodeToFlag,
   getAllWorldCountries,
   getAllWorldCurrencies,
   getBcp47Locale,
@@ -104,7 +103,7 @@ export function GlobalLocaleSwitcher() {
         title="Mata Uang, Negara & Bahasa"
         className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 text-xs font-semibold text-[#E5F2EB] transition-colors hover:bg-white/20 hover:text-white"
       >
-        <span aria-hidden="true">{countryCodeToFlag(localePrefs.country)}</span>
+        <Globe aria-hidden="true" className="h-3.5 w-3.5 text-nusa-goldlight" />
         <span>{localePrefs.currency}</span>
         <span className="hidden text-[10px] uppercase text-[#B7CBBF] sm:inline">
           · {localePrefs.language}
@@ -216,8 +215,11 @@ export function GlobalLocaleSwitcher() {
                       active ? "bg-nusa-primary/15 font-bold text-brand" : "hover:bg-muted"
                     }`}
                   >
-                    <span className="truncate">
-                      {c.flag} {c.name}
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="inline-flex h-5 w-7 shrink-0 items-center justify-center rounded border border-border bg-muted font-mono text-[10px] font-bold uppercase text-foreground">
+                        {c.code}
+                      </span>
+                      <span className="truncate">{c.name}</span>
                     </span>
                     <span className="ml-2 shrink-0 text-[10px] text-muted-foreground">
                       {c.defaultCurrency}
@@ -241,8 +243,11 @@ export function GlobalLocaleSwitcher() {
                       active ? "bg-nusa-primary/15 font-bold text-brand" : "hover:bg-muted"
                     }`}
                   >
-                    <span>
-                      {l.flag} <strong>{l.nativeName}</strong>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="inline-flex h-5 w-7 shrink-0 items-center justify-center rounded border border-border bg-muted font-mono text-[10px] font-bold uppercase text-brand">
+                        {l.code}
+                      </span>
+                      <strong className="truncate">{l.nativeName}</strong>
                     </span>
                     <span className="text-[10px] text-muted-foreground">{l.englishName}</span>
                   </button>
