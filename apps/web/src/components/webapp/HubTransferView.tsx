@@ -28,11 +28,14 @@ import {
 import { parseBankNotificationText } from "@/lib/smart-categorizer";
 import { getSupabaseClient } from "@/lib/supabase";
 import { InstitutionBadge } from "./InstitutionBadge";
+import { NusartaConnectView } from "./NusartaConnectView";
 import { useWorkspace } from "./WorkspaceContext";
 
 export function HubTransferView() {
   const { user, data, openAddTransaction, refresh } = useWorkspace();
-  const [subTab, setSubTab] = useState<"recipients" | "connections" | "transfers">("recipients");
+  const [subTab, setSubTab] = useState<
+    "connect" | "recipients" | "connections" | "transfers"
+  >("connect");
 
   // Add recipient form
   const [recipientType, setRecipientType] = useState<"bank" | "ewallet">("bank");
@@ -318,8 +321,9 @@ export function HubTransferView() {
         <div className="flex flex-wrap gap-1.5 rounded-2xl bg-muted p-1">
           {(
             [
+              { id: "connect", label: "NUSARTA Connect", icon: ShieldCheck },
               { id: "recipients", label: "Daftar Penerima", icon: Users },
-              { id: "connections", label: "Koneksi & Katalog", icon: Link2 },
+              { id: "connections", label: "Katalog Instansi", icon: Link2 },
               { id: "transfers", label: "Transfer & Riwayat", icon: ArrowLeftRight },
             ] as const
           ).map((item) => {
@@ -351,6 +355,9 @@ export function HubTransferView() {
           Pindah Saldo Internal
         </button>
       </div>
+
+      {/* TAB 0: ENTERPRISE NUSARTA CONNECT */}
+      {subTab === "connect" && <NusartaConnectView />}
 
       {/* TAB 1: RECIPIENTS */}
       {subTab === "recipients" && (
