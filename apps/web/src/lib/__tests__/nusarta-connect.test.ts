@@ -115,7 +115,7 @@ describe("NUSARTA CONNECT — Enterprise Bank & E-Wallet Integration Engine", ()
     const order: TransferOrderRecord = {
       id: "ord-1",
       workspaceId: "ws-1",
-      idempotencyKey: "nusarta_trf_1234567890abcdef",
+      idempotencyKey: "trf-test-000001",
       nusartaTxRef: "NSR-20261226-ABC123",
       providerTxId: "DANA-998877",
       providerReferenceNo: "REF-77889900",
