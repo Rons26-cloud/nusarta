@@ -1,7 +1,11 @@
 // NUSARTA Web-APK (PWA) Service Worker
 // Always fetches fresh app updates automatically without reinstalling.
 // Never caches authenticated Supabase API calls or sensitive auth/app HTML.
-const CACHE_NAME = "nusarta-webapk-v9";
+const CACHE_NAME = "nusarta-webapk-v10";
+const LEGACY_HOSTS = new Set([
+  "nusarta.nusarta-official.workers.dev",
+  "www.nusarta.com",
+]);
 const STATIC_ASSETS = [
   "/site.webmanifest",
   "/nusarta02.webp",
@@ -18,6 +22,10 @@ const NO_CACHE_PATHS = new Set([
 ]);
 
 self.addEventListener("install", (event) => {
+  if (LEGACY_HOSTS.has(self.location.hostname)) {
+    self.skipWaiting();
+    return;
+  }
   event.waitUntil(
     caches
       .open(CACHE_NAME)
@@ -28,6 +36,16 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
+  if (LEGACY_HOSTS.has(self.location.hostname)) {
+    // Clean up legacy caches and unregister SW so browser follows 301 redirects cleanly.
+    event.waitUntil(
+      caches
+        .keys()
+        .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+        .then(() => self.registration.unregister()),
+    );
+    return;
+  }
   event.waitUntil(
     caches
       .keys()
@@ -49,6 +67,8 @@ self.addEventListener("message", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
+  // Never intercept requests on legacy hostnames or full-page navigations so 301 redirects always work natively.
+  if (LEGACY_HOSTS.has(self.location.hostname) || request.mode === "navigate") return;
   const url = new URL(request.url);
   // Never intercept cross-origin API calls (e.g. Supabase, GitHub).
   if (url.origin !== self.location.origin) return;
