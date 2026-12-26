@@ -1,26 +1,26 @@
 {
   "id": "/app",
-  "name": "NUSARTA — Personal Finance",
+  "name": "NUSARTA",
   "short_name": "NUSARTA",
-  "description": "Kelola keuangan pribadi dengan pencatatan manual, budget, tujuan keuangan, laporan, dan sinkronisasi cloud lintas perangkat.",
+  "description": "NUSARTA — Your Money. Your Business. Your Control. Enterprise Financial Management & Accounting System.",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait-primary",
-  "background_color": "#042A20",
-  "theme_color": "#042A20",
+  "background_color": "#071426",
+  "theme_color": "#071426",
   "lang": "id",
   "categories": ["finance", "productivity"],
   "icons": [
     {
-      "src": "/android-chrome-192x192.png?v=official-n",
+      "src": "/android-chrome-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/android-chrome-512x512.png?v=official-n",
+      "src": "/android-chrome-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
@@ -34,7 +34,7 @@
       "url": "/app?action=add-expense",
       "icons": [
         {
-          "src": "/android-chrome-192x192.png?v=official-n",
+          "src": "/android-chrome-192x192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -47,7 +47,7 @@
       "url": "/app?action=add-income",
       "icons": [
         {
-          "src": "/android-chrome-192x192.png?v=official-n",
+          "src": "/android-chrome-192x192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -60,7 +60,7 @@
       "url": "/app?action=scan",
       "icons": [
         {
-          "src": "/android-chrome-192x192.png?v=official-n",
+          "src": "/android-chrome-192x192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -73,7 +73,7 @@
       "url": "/app?action=fx",
       "icons": [
         {
-          "src": "/android-chrome-192x192.png?v=official-n",
+          "src": "/android-chrome-192x192.png",
           "sizes": "192x192",
           "type": "image/png"
         }

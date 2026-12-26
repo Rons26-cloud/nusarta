@@ -20,6 +20,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 const url = siteConfig.url
   ? siteConfig.url.replace(/\/$/, "")
   : undefined;
+const homepageUrl = url ? `${url}/` : undefined;
 
 const baseMetadata = {
   title: {
@@ -39,19 +40,19 @@ const baseMetadata = {
 export const metadata: Metadata = {
   ...baseMetadata,
   metadataBase: url ? new URL(url) : undefined,
-  alternates: url ? { canonical: url } : undefined,
+  alternates: homepageUrl ? { canonical: homepageUrl } : undefined,
   openGraph: {
     type: "website",
     siteName: "NUSARTA",
-    title: "NUSARTA — Keuanganmu, Dalam Kendalimu",
+    title: "NUSARTA — Your Money. Your Business. Your Control.",
     description: siteConfig.description,
-    url: url,
+    url: homepageUrl,
     locale: "id_ID",
-    images: [{ url: "/hero.png", alt: "NUSARTA - aplikasi keuangan pribadi" }],
+    images: [{ url: "/hero.png", alt: "NUSARTA — Enterprise Financial Management & Accounting" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "NUSARTA — Keuanganmu, Dalam Kendalimu",
+    title: "NUSARTA — Your Money. Your Business. Your Control.",
     description: siteConfig.description,
     images: ["/hero.png"],
   },
@@ -73,13 +74,16 @@ export const metadata: Metadata = {
     email: false,
   },
   icons: {
+    shortcut: "/favicon.ico",
     icon: [
-      { url: "/favicon.ico?v=official-n", sizes: "16x16 32x32 48x48", type: "image/x-icon" },
-      { url: "/favicon-16x16.png?v=official-n", sizes: "16x16", type: "image/png" },
-      { url: "/favicon-32x32.png?v=official-n", sizes: "32x32", type: "image/png" },
-      { url: "/favicon-48x48.png?v=official-n", sizes: "48x48", type: "image/png" },
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon-48x48.png", sizes: "48x48", type: "image/png" },
+      { url: "/android-chrome-192x192.png", sizes: "192x192", type: "image/png" },
+      { url: "/android-chrome-512x512.png", sizes: "512x512", type: "image/png" },
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
     ],
-    apple: [{ url: "/apple-touch-icon.png?v=official-n", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };
 
@@ -87,9 +91,10 @@ const organizationJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "NUSARTA",
-  slogan: "Keuanganmu, Dalam Kendalimu.",
+  alternateName: "Nusarta",
+  slogan: "Your Money. Your Business. Your Control.",
   description: siteConfig.description,
-  ...(url ? { url } : {}),
+  ...(homepageUrl ? { url: homepageUrl } : {}),
 };
 
 const softwareJsonLd = {
@@ -97,32 +102,39 @@ const softwareJsonLd = {
   "@type": "SoftwareApplication",
   name: "NUSARTA",
   applicationCategory: "FinanceApplication",
-  operatingSystem: "Android",
+  operatingSystem: "Android, iOS, Web",
   description: siteConfig.description,
-  slogan: "Keuanganmu, Dalam Kendalimu.",
-  ...(url ? { url } : {}),
+  slogan: "Your Money. Your Business. Your Control.",
+  ...(homepageUrl ? { url: homepageUrl } : {}),
 };
 
 const websiteJsonLd = {
   "@context": "https://schema.org",
   "@type": "WebSite",
+  ...(url ? { "@id": `${url}/#website` } : {}),
   name: "NUSARTA",
-  alternateName: ["Nusa Arta", "NUSARTA personal finance"],
-  ...(url ? { url } : {}),
+  alternateName: ["Nusarta", "Nusa Arta"],
+  ...(homepageUrl ? { url: homepageUrl } : {}),
+  inLanguage: "id-ID",
   publisher: { "@id": url ? `${url}/#organization` : undefined },
 };
 
 const organizationWithIdentity = {
   ...organizationJsonLd,
   "@id": url ? `${url}/#organization` : undefined,
-  logo: url ? `${url}/nusarta02.png` : "/nusarta02.png",
+  logo: {
+    "@type": "ImageObject",
+    url: url ? `${url}/android-chrome-512x512.png` : "/android-chrome-512x512.png",
+    width: 512,
+    height: 512,
+  },
   sameAs: ["https://github.com/Rons26-cloud/nusarta"],
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#042A20" },
-    { media: "(prefers-color-scheme: dark)", color: "#041D16" },
+    { media: "(prefers-color-scheme: light)", color: "#071426" },
+    { media: "(prefers-color-scheme: dark)", color: "#071426" },
   ],
   width: "device-width",
   initialScale: 1,
