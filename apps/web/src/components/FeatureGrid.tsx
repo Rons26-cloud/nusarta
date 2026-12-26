@@ -22,16 +22,16 @@ export function FeatureGrid() {
             return (
               <div
                 key={item.label}
-                className="flex items-center gap-3 rounded-2xl border border-border/60 bg-background/70 px-3.5 py-3"
+                className="flex flex-col items-start gap-2 rounded-2xl border border-border/60 bg-background/70 px-3 py-3 sm:flex-row sm:items-center sm:gap-3 sm:px-3.5"
               >
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-nusa-primary/12 text-brand">
-                  <Icon aria-hidden="true" className="h-5 w-5" />
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-nusa-primary/12 text-brand sm:h-10 sm:w-10">
+                  <Icon aria-hidden="true" className="h-4 w-4 sm:h-5 sm:w-5" />
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate font-display text-xs font-bold text-foreground sm:text-sm">
+                  <p className="font-display text-xs font-bold leading-snug text-foreground sm:text-sm">
                     {item.label}
                   </p>
-                  <p className="truncate text-[11px] text-muted-foreground">{item.sub}</p>
+                  <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{item.sub}</p>
                 </div>
               </div>
             );

@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       release_version:
-        description: 'Play Store release label (e.g. v2.3.0-playstore)'
+        description: 'Play Store release label (e.g. v3.0.0-playstore)'
         required: false
-        default: 'v2.3.0-playstore'
+        default: 'v3.0.0-playstore'
 
 permissions:
   contents: read
@@ -29,6 +29,9 @@ jobs:
           channel: stable
           flutter-version: '3.47.2'
           cache: true
+
+      - name: Prepare compile-time configuration
+        run: cp lib/core/config/app_config.example.dart lib/core/config/app_config.dart
 
       - name: Install dependencies
         run: flutter pub get

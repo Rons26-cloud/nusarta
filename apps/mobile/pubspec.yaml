@@ -1,7 +1,7 @@
 name: nusarta
-description: "NUSARTA — Keuanganmu, Dalam Kendalimu. Aplikasi pencatatan keuangan pribadi."
+description: "NUSARTA Enterprise — Your Money. Your Business. Your Control."
 publish_to: "none"
-version: 2.5.0+13
+version: 3.0.0+14
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
