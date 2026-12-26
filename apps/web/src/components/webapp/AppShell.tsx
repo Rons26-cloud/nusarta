@@ -25,6 +25,7 @@ import {
   PieChart,
   Plus,
   RefreshCw,
+  Scale,
   Search,
   Settings,
   ShieldCheck,
@@ -52,6 +53,7 @@ import { WealthAssetsView } from "./WealthAssetsView";
 import { CalendarView } from "./CalendarView";
 import { DebtsBillsView } from "./DebtsBillsView";
 import { BusinessSharedView } from "./BusinessSharedView";
+import { AccountingView } from "./AccountingView";
 import { CalculatorsView } from "./CalculatorsView";
 import { SmartImportView } from "./SmartImportView";
 import { HubTransferView } from "./HubTransferView";
@@ -104,6 +106,10 @@ const NAV_GROUPS: Array<{
     ],
   },
   {
+    group: "ACCOUNTING",
+    items: [{ id: "accounting", label: "Akuntansi & Buku Besar", icon: Scale }],
+  },
+  {
     group: "INTEGRATION",
     items: [{ id: "hub", label: "NUSARTA Connect", icon: ArrowLeftRight }],
   },
@@ -126,6 +132,7 @@ const TAB_TITLES: Record<AppTab, string> = {
   calendar: "Kalender Arus Kas Bulanan",
   debts: "Hutang, Piutang & Tagihan Rutin",
   business: "Mode Usaha UMKM & Dompet Bersama",
+  accounting: "Akuntansi Double-Entry, Buku Besar & Neraca",
   calculators: "Kalkulator Lengkap & Kurs Online",
   import: "Impor CSV, Struk & Notifikasi Bank",
   hub: "Transfer, Penerima & Koneksi Bank",
@@ -675,6 +682,7 @@ export function AppShell() {
           {activeTab === "calendar" && <CalendarView />}
           {activeTab === "debts" && <DebtsBillsView />}
           {activeTab === "business" && <BusinessSharedView />}
+          {activeTab === "accounting" && <AccountingView />}
           {activeTab === "calculators" && <CalculatorsView />}
           {activeTab === "import" && <SmartImportView />}
           {activeTab === "hub" && <HubTransferView />}

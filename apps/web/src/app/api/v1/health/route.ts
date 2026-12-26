@@ -14,6 +14,8 @@ export function GET() {
       "/api/v1/workspaces",
       "/api/v1/accounts",
       "/api/v1/transactions",
+      "/api/v1/journals",
+      "/api/v1/reports",
     ],
   });
 }

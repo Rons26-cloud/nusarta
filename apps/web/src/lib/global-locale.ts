@@ -367,6 +367,7 @@ export interface UiStrings {
     calendar: string;
     debts: string;
     business: string;
+    accounting?: string;
     calculators: string;
     import: string;
     hub: string;
@@ -396,6 +397,7 @@ const ID_STRINGS: UiStrings = {
     calendar: "Kalender",
     debts: "Hutang & Tagihan",
     business: "Usaha & Bersama",
+    accounting: "Akuntansi",
     calculators: "Kalkulator",
     import: "Impor & Struk",
     hub: "Transfer & Hub",
@@ -425,6 +427,7 @@ const EN_STRINGS: UiStrings = {
     calendar: "Calendar",
     debts: "Debts & Bills",
     business: "Business & Shared",
+    accounting: "Accounting",
     calculators: "Calculators",
     import: "Import & Receipts",
     hub: "Transfer & Hub",
