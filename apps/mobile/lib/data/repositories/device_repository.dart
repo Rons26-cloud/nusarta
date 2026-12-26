@@ -15,7 +15,7 @@ class DeviceRepository {
   static const _table = 'devices';
   static const _channel = MethodChannel('com.nusarta.app/bank_notifications');
   static const _geoUrl =
-      'https://nusarta.nusarta-official.workers.dev/api/device-context';
+      'https://nusarta.com/api/device-context';
 
   static Future<List<Device>> listMine() async {
     final rows = await SupabaseConfig.client

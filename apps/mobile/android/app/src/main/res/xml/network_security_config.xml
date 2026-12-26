@@ -10,6 +10,7 @@
     </base-config>
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">ogdccbbwfktrvhnkorvt.supabase.co</domain>
+        <domain includeSubdomains="true">nusarta.com</domain>
         <domain includeSubdomains="true">nusarta.nusarta-official.workers.dev</domain>
         <domain includeSubdomains="true">github.com</domain>
         <trust-anchors>

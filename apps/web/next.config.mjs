@@ -2,11 +2,11 @@ import { PHASE_DEVELOPMENT_SERVER } from "next/constants.js";
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https://ogdccbbwfktrvhnkorvt.supabase.co",
-  "connect-src 'self' https://ogdccbbwfktrvhnkorvt.supabase.co wss://ogdccbbwfktrvhnkorvt.supabase.co https://api.github.com https://open.er-api.com",
+  "connect-src 'self' https://ogdccbbwfktrvhnkorvt.supabase.co wss://ogdccbbwfktrvhnkorvt.supabase.co https://api.github.com https://open.er-api.com https://cloudflareinsights.com",
   "worker-src 'self'",
   "child-src 'self'",
   "media-src 'self'",

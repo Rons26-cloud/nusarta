@@ -121,7 +121,7 @@ export function MonthlyRecapCard({
     ctx.fillText("Keuanganmu, Dalam Kendalimu.", 92, 1220);
     ctx.fillStyle = "#9EB8AC";
     ctx.font = "500 22px system-ui, -apple-system, sans-serif";
-    ctx.fillText("nusarta.nusarta-official.workers.dev", 92, 1260);
+    ctx.fillText("nusarta.com", 92, 1260);
 
     const url = canvas.toDataURL("image/png");
     const a = document.createElement("a");

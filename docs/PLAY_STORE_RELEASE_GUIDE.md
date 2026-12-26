@@ -26,7 +26,7 @@ Encode file keystore ke Base64 lalu simpan sebagai **GitHub Repository Secrets**
 
 1. Buat aplikasi baru di [Google Play Console](https://play.google.com/console) dengan Package ID **`com.nusarta.app`**.
 2. Isi tautan **Kebijakan Privasi (Privacy Policy)**:
-   - `https://nusarta.nusarta-official.workers.dev/privacy`
+   - `https://nusarta.com/privacy`
 3. Unggah **`NUSARTA-playstore.aab`** ke track **Internal Testing / Closed Testing / Production**.
 4. **Jika mengaktifkan fitur Auto-Notif (`NotificationListenerService`) di edisi Play Store**:
    - Lengkapi formulir *App Content → Sensitive permissions* dengan menjelaskan bahwa fitur 100% **Read-Only** untuk pencatatan transaksi keuangan pribadi atas izin eksplisit pengguna, tidak pernah membaca OTP/pesan pribadi, dan tidak pernah meminta password/PIN bank.

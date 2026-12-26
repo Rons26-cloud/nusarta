@@ -440,7 +440,7 @@ export function buildPrintableReportHtml(params: {
       : `<p style="font-size:12px;color:#5A6B66">Belum ada transaksi pada periode ini.</p>`
   }
 
-  <div class="footer">Dokumen ini dibuat otomatis dari NUSARTA Web-APK &middot; https://nusarta.nusarta-official.workers.dev/</div>
+  <div class="footer">Dokumen ini dibuat otomatis dari NUSARTA Web-APK &middot; https://nusarta.com/</div>
 </body>
 </html>`;
 }

@@ -9,11 +9,11 @@ describe("public deployment URLs", () => {
   it("uses the declared production origin when the build variable is absent", () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
     vi.stubEnv("NEXT_PUBLIC_DOWNLOAD_URL", "");
-    expect(siteUrl()).toBe("https://nusarta.nusarta-official.workers.dev");
+    expect(siteUrl()).toBe("https://nusarta.com");
     expect(canonicalMetadata("/")).toEqual({ canonical: "/" });
-    expect(canonicalMetadata("/download")).toEqual({ canonical: "https://nusarta.nusarta-official.workers.dev/download" });
-    expect(sitemap()[0].url).toBe("https://nusarta.nusarta-official.workers.dev");
-    expect(robots().sitemap).toBe("https://nusarta.nusarta-official.workers.dev/sitemap.xml");
+    expect(canonicalMetadata("/download")).toEqual({ canonical: "https://nusarta.com/download" });
+    expect(sitemap()[0].url).toBe("https://nusarta.com");
+    expect(robots().sitemap).toBe("https://nusarta.com/sitemap.xml");
     expect(releaseDownloadUrl()).toBeNull();
   });
 
@@ -35,6 +35,6 @@ describe("public deployment URLs", () => {
     vi.stubEnv("NEXT_PUBLIC_DOWNLOAD_URL", value);
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", value);
     expect(releaseDownloadUrl()).toBeNull();
-    expect(siteUrl()).toBe("https://nusarta.nusarta-official.workers.dev");
+    expect(siteUrl()).toBe("https://nusarta.com");
   });
 });

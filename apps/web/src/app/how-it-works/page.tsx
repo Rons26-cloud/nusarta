@@ -102,7 +102,7 @@ export default function HowItWorksPage() {
               <ol className="mt-3 space-y-2 text-sm text-muted-foreground">
                 <li>
                   <strong className="text-foreground">1.</strong> Buka{" "}
-                  <strong className="text-foreground">nusarta.nusarta-official.workers.dev/app</strong>{" "}
+                  <strong className="text-foreground">nusarta.com/app</strong>{" "}
                   melalui <strong>Safari</strong>.
                 </li>
                 <li>

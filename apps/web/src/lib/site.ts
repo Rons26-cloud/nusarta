@@ -1,7 +1,7 @@
 import { siteConfig as brandSiteConfig } from "@nusarta/config";
 export { navItems, footerNav, socialLinks } from "@nusarta/config";
 
-const productionOrigin = "https://nusarta.nusarta-official.workers.dev";
+const productionOrigin = "https://nusarta.com";
 
 function publicHttpsUrl(value: string | undefined): string | null {
   if (!value?.trim()) return null;

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { resolveCanonicalRedirect } from "@/lib/domain-redirect";
 import {
   checkEdgeRateLimit,
   isAllowedWebMethod,
@@ -36,12 +37,7 @@ export function middleware(request: NextRequest) {
     return new NextResponse("Forbidden", { status: 403 });
   }
 
-  // 3. Block known offensive vulnerability scanners & automated exploit tools.
-  if (isBlockedScannerUserAgent(request.headers.get("user-agent"))) {
-    return new NextResponse("Forbidden", { status: 403 });
-  }
-
-  // 4. Reject oversized query strings & raw CRLF/null-byte URL smuggling attempts.
+  // 2a. Reject oversized query strings & raw CRLF/null-byte URL smuggling before any redirect.
   if (/[\r\n\u0000]/.test(request.url)) {
     return new NextResponse("Bad Request", { status: 400 });
   }
@@ -49,7 +45,27 @@ export function middleware(request: NextRequest) {
     return new NextResponse("URI Too Long", { status: 414 });
   }
 
-  // 5. Block SQLi / XSS / JNDI / SSTI / NoSQL / SSRF / command-injection payloads in query parameters.
+  // 2b. Host-aware 301 Permanent Redirect to canonical https://nusarta.com
+  // Preserves pathname & query string; never redirects https://nusarta.com or localhost.
+  const canonicalRedirect = resolveCanonicalRedirect(request.url, {
+    host: request.headers.get("host"),
+    forwardedProto: request.headers.get("x-forwarded-proto"),
+  });
+  if (canonicalRedirect) {
+    return NextResponse.redirect(canonicalRedirect, {
+      status: 301,
+      headers: {
+        "Cache-Control": "public, max-age=3600",
+      },
+    });
+  }
+
+  // 3. Block known offensive vulnerability scanners & automated exploit tools.
+  if (isBlockedScannerUserAgent(request.headers.get("user-agent"))) {
+    return new NextResponse("Forbidden", { status: 403 });
+  }
+
+  // 4. Block SQLi / XSS / JNDI / SSTI / NoSQL / SSRF / command-injection payloads in query parameters.
   if (isBlockedAttackQuery(search)) {
     return new NextResponse("Forbidden", {
       status: 403,
@@ -131,6 +147,6 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon\\.ico|robots\\.txt|sitemap\\.xml).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico).*)",
   ],
 };

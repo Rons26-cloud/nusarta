@@ -1093,7 +1093,7 @@ export const KNOWLEDGE_TOPICS: KnowledgeTopicSpec[] = [
     summary: () =>
       "Pengguna **iPhone / iPad** bisa memasang NUSARTA langsung ke layar utama agar tampil **full-screen persis aplikasi asli** dan **bebas auto-zoom saat mengetik**:",
     steps: () => [
-      "1. Buka `https://nusarta.nusarta-official.workers.dev/app` menggunakan browser **Safari** di iPhone.",
+      "1. Buka `https://nusarta.com/app` menggunakan browser **Safari** di iPhone.",
       "2. Ketuk ikon **Bagikan (kotak dengan panah ke atas ↑)** di bagian bawah layar Safari.",
       "3. Gulir sedikit lalu pilih **\"Tambah ke Layar Utama\" (Add to Home Screen)** → ketuk **Tambah**.",
       "4. Buka ikon resmi NUSARTA dari layar utama iPhone — tampil penuh tanpa bilah browser, navigasi bawah + tombol tengah emas, dan sinkron otomatis dengan Android/laptop!",

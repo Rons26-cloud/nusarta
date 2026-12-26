@@ -168,7 +168,7 @@ export function buildProfitLossReportHtml(params: {
   </div>
   <h2>Rincian Pembukuan Usaha (${params.entries.length} transaksi)</h2>
   ${rows ? `<table><thead><tr><th>Tanggal</th><th>Pos</th><th>Keterangan</th><th>Kategori</th><th style="text-align:right">Nominal</th></tr></thead><tbody>${rows}</tbody></table>` : `<p style="font-size:12px;color:#5A6B66">Belum ada transaksi usaha.</p>`}
-  <div class="footer">NUSARTA Mode Usaha UMKM &middot; https://nusarta.nusarta-official.workers.dev/</div>
+  <div class="footer">NUSARTA Mode Usaha UMKM &middot; https://nusarta.com/</div>
 </body>
 </html>`;
 }
