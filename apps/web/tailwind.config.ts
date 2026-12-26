@@ -43,6 +43,15 @@ const config: Config = {
           ink: "#031D16",
           textdark: "#031D16",
         },
+        navy: {
+          950: "#071426",
+          900: "#0B1F3A",
+          800: "#102A4C",
+          700: "#1B3B66",
+          600: "#285185",
+          100: "#E8EFF8",
+          50: "#F4F7FC",
+        },
       },
       fontFamily: {
         sans: ["var(--font-inter)", "ui-sans-serif", "system-ui", "sans-serif"],

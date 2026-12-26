@@ -9,12 +9,17 @@ import {
   ArrowUpRight,
   BarChart3,
   BookOpen,
+  Building2,
+  CalendarRange,
   Eye,
   EyeOff,
+  Filter,
   Landmark,
+  Link2,
   Lock,
   PieChart,
   Plus,
+  Smartphone,
   Sparkles,
   Star,
   Target,
@@ -23,7 +28,11 @@ import {
 } from "lucide-react";
 import { formatCompactIdr, formatDateId, formatIdr } from "@/lib/finance-api";
 import {
-  convertCurrency,
+  computeEnterpriseDashboardMetrics,
+  type DashboardFilterState,
+  type DashboardPeriodPreset,
+} from "@/lib/enterprise-dashboard";
+import {
   getFxRatesSnapshot,
   refreshLiveFxRates,
   type FxRateTable,
@@ -51,9 +60,17 @@ export function DashboardView() {
     openPinSetup,
     openTour,
     localePrefs,
+    activeWorkspace,
+    workspaces,
   } = useWorkspace();
   const [pinBannerDismissed, setPinBannerDismissed] = useState(false);
   const [fxRates, setFxRates] = useState<FxRateTable>(() => getFxRatesSnapshot());
+  const [dashFilter, setDashFilter] = useState<DashboardFilterState>({
+    preset: "month",
+    customFrom: "",
+    customTo: "",
+    accountId: "all",
+  });
 
   useEffect(() => {
     void refreshLiveFxRates().then(setFxRates);
@@ -63,14 +80,19 @@ export function DashboardView() {
     () => data.accounts.filter((a) => !a.is_archived),
     [data.accounts],
   );
-  const totalBalance = useMemo(
+  const enterpriseMetrics = useMemo(
     () =>
-      activeAccounts.reduce(
-        (sum, a) => sum + convertCurrency(a.balance, a.currency_code, localePrefs.currency, fxRates),
-        0,
-      ),
-    [activeAccounts, localePrefs.currency, fxRates],
+      computeEnterpriseDashboardMetrics({
+        accounts: data.accounts,
+        transactions: data.transactions,
+        categories: data.categories,
+        filter: dashFilter,
+        displayCurrency: localePrefs.currency,
+        fxRates,
+      }),
+    [data.accounts, data.transactions, data.categories, dashFilter, localePrefs.currency, fxRates],
   );
+  const totalBalance = enterpriseMetrics.totalBalance;
 
   const accountMap = useMemo(
     () => new Map(data.accounts.map((a) => [a.id, a])),
@@ -170,6 +192,103 @@ export function DashboardView() {
 
   return (
     <div className="space-y-6">
+      {/* Enterprise Global Filter & Workspace Bar */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3.5 shadow-xs sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-navy-900 text-nusa-goldlight dark:bg-navy-800">
+              <Building2 className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate font-display text-sm font-extrabold text-foreground" data-no-translate="true">
+                {activeWorkspace ? activeWorkspace.name : `Konsolidasi (${workspaces.length} Workspace)`}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                Periode: <strong className="text-foreground">{enterpriseMetrics.range.label}</strong> ·{" "}
+                {enterpriseMetrics.transactionCount} transaksi
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: "today", label: "Hari Ini" },
+                { id: "week", label: "7 Hari" },
+                { id: "month", label: "Bulan Ini" },
+                { id: "year", label: "Tahun Ini" },
+                { id: "custom", label: "Custom" },
+              ] as Array<{ id: DashboardPeriodPreset; label: string }>
+            ).map((p) => {
+              const active = dashFilter.preset === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setDashFilter((prev) => ({ ...prev, preset: p.id }))}
+                  className={`rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                    active
+                      ? "bg-navy-900 text-white dark:bg-nusa-gold dark:text-navy-950"
+                      : "bg-muted text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-2.5">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Filter className="h-3.5 w-3.5" />
+            <label htmlFor="dash-account-filter" className="font-semibold">
+              Rekening:
+            </label>
+          </div>
+          <select
+            id="dash-account-filter"
+            value={dashFilter.accountId}
+            onChange={(e) =>
+              setDashFilter((prev) => ({ ...prev, accountId: e.target.value }))
+            }
+            className="min-h-8 rounded-xl border border-border bg-background px-2.5 py-1 text-xs font-semibold text-foreground"
+          >
+            <option value="all">Semua Rekening ({activeAccounts.length})</option>
+            {activeAccounts.map((acc) => (
+              <option key={acc.id} value={acc.id}>
+                {acc.display_name || acc.name} ({acc.currency_code})
+              </option>
+            ))}
+          </select>
+
+          {dashFilter.preset === "custom" && (
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <CalendarRange className="h-3.5 w-3.5 text-muted-foreground" />
+              <input
+                type="date"
+                aria-label="Tanggal mulai"
+                value={dashFilter.customFrom}
+                onChange={(e) =>
+                  setDashFilter((prev) => ({ ...prev, customFrom: e.target.value }))
+                }
+                className="min-h-8 rounded-xl border border-border bg-background px-2 py-1 text-xs text-foreground"
+              />
+              <span className="text-muted-foreground">s/d</span>
+              <input
+                type="date"
+                aria-label="Tanggal akhir"
+                value={dashFilter.customTo}
+                onChange={(e) =>
+                  setDashFilter((prev) => ({ ...prev, customTo: e.target.value }))
+                }
+                className="min-h-8 rounded-xl border border-border bg-background px-2 py-1 text-xs text-foreground"
+              />
+            </div>
+          )}
+        </div>
+      </div>
+
       {onboardingDoneCount < 3 && (
         <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-brand/25 bg-card px-4 py-3 shadow-xs">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -309,12 +428,12 @@ export function DashboardView() {
         </div>
       )}
 
-      {/* Hero balance card + APK-matched Pemasukan/Pengeluaran strip & 4 quick action buttons */}
+      {/* Enterprise Hero Balance + Drill-Down KPI Strip & Quick Actions */}
       <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
         <div className="space-y-4">
           <div
             data-tour="hero-balance"
-            className="relative overflow-hidden rounded-3xl border border-nusa-gold/25 bg-gradient-to-br from-[#042A21] via-[#063E30] to-[#085742] p-6 text-white shadow-lg sm:p-7"
+            className="relative overflow-hidden rounded-3xl border border-nusa-gold/25 bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 p-6 text-white shadow-lg sm:p-7"
           >
             <div
               aria-hidden="true"
@@ -322,14 +441,18 @@ export function DashboardView() {
             />
             <div className="relative">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold tracking-wide text-nusa-goldlight">
-                  Total Saldo ({activeAccounts.length} akun aktif)
-                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("accounts")}
+                  className="text-left text-xs font-semibold tracking-wide text-nusa-goldlight hover:underline"
+                >
+                  Total Saldo Terkonsolidasi ({activeAccounts.length} akun aktif)
+                </button>
                 <button
                   type="button"
                   onClick={() => setHideBalance(!hideBalance)}
                   aria-label={hideBalance ? "Tampilkan saldo" : "Sembunyikan saldo"}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-[#CFE0D7] transition-colors hover:bg-white/20 hover:text-white"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-slate-200 transition-colors hover:bg-white/20 hover:text-white"
                 >
                   {hideBalance ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -337,48 +460,104 @@ export function DashboardView() {
               <p className="mt-1.5 font-display text-3xl font-extrabold tabular-nums tracking-tight sm:text-4xl">
                 {masked(formatIdr(totalBalance))}
               </p>
-              <p className="mt-1 text-xs text-[#B7CBBF]">
-                Selisih bulan ini:{" "}
+              <p className="mt-1 text-xs text-slate-300">
+                Arus kas bersih ({enterpriseMetrics.range.label}):{" "}
                 <strong
                   className={
-                    monthIncome - monthExpense >= 0 ? "text-nusa-goldlight" : "text-[#FF9B94]"
+                    enterpriseMetrics.netCashFlow >= 0 ? "text-emerald-300" : "text-red-300"
                   }
                 >
-                  {masked(formatCompactIdr(monthIncome - monthExpense))}
+                  {masked(formatCompactIdr(enterpriseMetrics.netCashFlow))}
                 </strong>
+                {enterpriseMetrics.periodIncome > 0 && (
+                  <span className="ml-2 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-nusa-goldlight">
+                    Saving Rate {enterpriseMetrics.savingsRatePct}%
+                  </span>
+                )}
               </p>
+
+              {/* Clickable Liquid Asset Breakdown: Cash | Bank | E-Wallet */}
+              <div className="mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-3.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("accounts")}
+                  className="rounded-xl bg-white/[0.06] px-2.5 py-2 text-left transition-colors hover:bg-white/[0.12]"
+                >
+                  <span className="flex items-center gap-1 text-[10px] font-medium text-slate-300">
+                    <Wallet className="h-3 w-3 text-nusa-goldlight" />
+                    Kas
+                  </span>
+                  <span className="mt-0.5 block truncate font-display text-xs font-bold tabular-nums text-white sm:text-sm">
+                    {masked(formatCompactIdr(enterpriseMetrics.cashBalance))}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("accounts")}
+                  className="rounded-xl bg-white/[0.06] px-2.5 py-2 text-left transition-colors hover:bg-white/[0.12]"
+                >
+                  <span className="flex items-center gap-1 text-[10px] font-medium text-slate-300">
+                    <Landmark className="h-3 w-3 text-nusa-goldlight" />
+                    Bank
+                  </span>
+                  <span className="mt-0.5 block truncate font-display text-xs font-bold tabular-nums text-white sm:text-sm">
+                    {masked(formatCompactIdr(enterpriseMetrics.bankBalance))}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("accounts")}
+                  className="rounded-xl bg-white/[0.06] px-2.5 py-2 text-left transition-colors hover:bg-white/[0.12]"
+                >
+                  <span className="flex items-center gap-1 text-[10px] font-medium text-slate-300">
+                    <Smartphone className="h-3 w-3 text-nusa-goldlight" />
+                    E-Wallet
+                  </span>
+                  <span className="mt-0.5 block truncate font-display text-xs font-bold tabular-nums text-white sm:text-sm">
+                    {masked(formatCompactIdr(enterpriseMetrics.ewalletBalance))}
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Pemasukan | Pengeluaran strip matching Android APK */}
+          {/* Clickable Pemasukan | Pengeluaran strip */}
           <div className="grid grid-cols-2 divide-x divide-border rounded-2xl border border-border bg-card shadow-xs">
-            <div className="px-4 py-3.5">
+            <button
+              type="button"
+              onClick={() => setActiveTab("transactions")}
+              className="px-4 py-3.5 text-left transition-colors hover:bg-muted/40"
+            >
               <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                 <ArrowDownLeft className="h-3.5 w-3.5 text-positive" />
-                Pemasukan
+                Pemasukan ({enterpriseMetrics.range.label})
               </p>
               <p className="mt-1 font-display text-base font-extrabold tabular-nums text-positive sm:text-lg">
-                {masked(formatIdr(monthIncome))}
+                {masked(formatIdr(enterpriseMetrics.periodIncome))}
               </p>
-            </div>
-            <div className="px-4 py-3.5">
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("transactions")}
+              className="px-4 py-3.5 text-left transition-colors hover:bg-muted/40"
+            >
               <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                 <ArrowUpRight className="h-3.5 w-3.5 text-negative" />
-                Pengeluaran
+                Pengeluaran ({enterpriseMetrics.range.label})
               </p>
               <p className="mt-1 font-display text-base font-extrabold tabular-nums text-negative sm:text-lg">
-                {masked(formatIdr(monthExpense))}
+                {masked(formatIdr(enterpriseMetrics.periodExpense))}
               </p>
-            </div>
+            </button>
           </div>
 
-          {/* 4 Quick Action Tiles matching Android APK (Tambah | Transfer | Budget | Laporan) */}
+          {/* 4 Quick Action Tiles — Enterprise Navy + Gold */}
           <div data-tour="quick-actions" className="space-y-4">
           <div className="grid grid-cols-4 gap-2.5">
             <button
               type="button"
               onClick={() => openAddTransaction("expense")}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#064A37] px-2 py-3 text-white shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-[#085E46]"
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-navy-900 px-2 py-3 text-white shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-navy-800 dark:bg-navy-800 dark:hover:bg-navy-700"
             >
               <Plus className="h-5 w-5 text-nusa-goldlight" />
               <span className="text-[11px] font-semibold">Tambah</span>
@@ -386,7 +565,7 @@ export function DashboardView() {
             <button
               type="button"
               onClick={() => openAddTransaction("transfer")}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#064A37] px-2 py-3 text-white shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-[#085E46]"
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-navy-900 px-2 py-3 text-white shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-navy-800 dark:bg-navy-800 dark:hover:bg-navy-700"
             >
               <ArrowLeftRight className="h-5 w-5 text-nusa-goldlight" />
               <span className="text-[11px] font-semibold">Transfer</span>
@@ -394,7 +573,7 @@ export function DashboardView() {
             <button
               type="button"
               onClick={() => setActiveTab("budgets")}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#064A37] px-2 py-3 text-white shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-[#085E46]"
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-navy-900 px-2 py-3 text-white shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-navy-800 dark:bg-navy-800 dark:hover:bg-navy-700"
             >
               <PieChart className="h-5 w-5 text-nusa-goldlight" />
               <span className="text-[11px] font-semibold">Budget</span>
@@ -402,7 +581,7 @@ export function DashboardView() {
             <button
               type="button"
               onClick={() => setActiveTab("reports")}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#064A37] px-2 py-3 text-white shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-[#085E46]"
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-navy-900 px-2 py-3 text-white shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-navy-800 dark:bg-navy-800 dark:hover:bg-navy-700"
             >
               <BarChart3 className="h-5 w-5 text-nusa-goldlight" />
               <span className="text-[11px] font-semibold">Laporan</span>
@@ -462,6 +641,129 @@ export function DashboardView() {
             </span>
           </div>
         </div>
+      </div>
+
+      {/* Category Spending Breakdown & Live Bank/E-Wallet Sync Status */}
+      <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
+        <section className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-sm font-bold text-foreground">
+                Pengeluaran per Kategori ({enterpriseMetrics.range.label})
+              </h2>
+              <p className="text-[11px] text-muted-foreground">
+                Klik kategori atau tombol rincian untuk menelusuri transaksi sumber
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab("transactions")}
+              className="text-xs font-semibold text-brand hover:underline"
+            >
+              Rincian
+            </button>
+          </div>
+          {enterpriseMetrics.categoryBreakdown.length === 0 ? (
+            <p className="mt-4 rounded-2xl bg-muted/60 px-4 py-3 text-xs text-muted-foreground">
+              Belum ada pengeluaran tercatat pada periode {enterpriseMetrics.range.label}.
+            </p>
+          ) : (
+            <div className="mt-4 space-y-2.5">
+              {enterpriseMetrics.categoryBreakdown.map((cat) => (
+                <button
+                  key={cat.categoryId}
+                  type="button"
+                  onClick={() => setActiveTab("transactions")}
+                  className="block w-full rounded-xl p-1.5 text-left transition-colors hover:bg-muted/50"
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="flex min-w-0 items-center gap-2 font-semibold text-foreground">
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: cat.color }}
+                      />
+                      <span className="truncate">{cat.name}</span>
+                      <span className="text-[10px] font-normal text-muted-foreground">
+                        ({cat.count}x)
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-bold tabular-nums text-foreground">
+                      {masked(formatIdr(cat.amount))}{" "}
+                      <span className="text-[10px] font-medium text-muted-foreground">
+                        {cat.percentage}%
+                      </span>
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full transition-all"
+                      style={{
+                        width: `${Math.max(4, cat.percentage)}%`,
+                        backgroundColor: cat.color,
+                      }}
+                    />
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-navy-900/10 text-navy-900 dark:bg-navy-700/40 dark:text-nusa-goldlight">
+                <Link2 className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="font-display text-sm font-bold text-foreground">
+                  Status Sinkronisasi Bank &amp; E-Wallet
+                </h2>
+                <p className="text-[11px] text-muted-foreground">
+                  NUSARTA Connect · Zero PIN/OTP Bank
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab("hub")}
+              className="text-xs font-semibold text-brand hover:underline"
+            >
+              Kelola
+            </button>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => setActiveTab("hub")}
+              className="rounded-2xl border border-border bg-background p-3 text-left transition-colors hover:border-navy-700/50"
+            >
+              <p className="text-[11px] text-muted-foreground">Koneksi Resmi Aktif</p>
+              <p className="mt-1 font-display text-xl font-extrabold tabular-nums text-foreground">
+                {data.connections.filter((c) => c.status === "active").length}
+              </p>
+              <p className="mt-0.5 text-[10px] text-muted-foreground">
+                Provider Balance API / Sandbox
+              </p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("accounts")}
+              className="rounded-2xl border border-border bg-background p-3 text-left transition-colors hover:border-navy-700/50"
+            >
+              <p className="text-[11px] text-muted-foreground">Rekening Buku Besar</p>
+              <p className="mt-1 font-display text-xl font-extrabold tabular-nums text-foreground">
+                {activeAccounts.length}
+              </p>
+              <p className="mt-0.5 text-[10px] text-muted-foreground">
+                NUSARTA Ledger Balance
+              </p>
+            </button>
+          </div>
+          <p className="mt-3 rounded-xl bg-muted/60 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+            Saldo resmi hanya tampil dari koneksi terotorisasi penyedia. Rekening lainnya dikelola sebagai <strong>NUSARTA Ledger Balance</strong> dan dapat direkonsiliasi kapan saja.
+          </p>
+        </section>
       </div>
 
       {/* Financial Health Score & Month-End Balance Forecast */}

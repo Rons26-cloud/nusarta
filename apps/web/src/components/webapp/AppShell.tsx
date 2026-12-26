@@ -69,25 +69,54 @@ import { AutoTranslateBoundary } from "./AutoTranslateBoundary";
 import { OnboardingTourModal } from "./OnboardingTourModal";
 import { WorkspaceChatBot } from "./WorkspaceChatBot";
 import { WorkspaceSplashScreen } from "./WorkspaceSplashScreen";
+import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 import { PwaInstallButton } from "@/components/PwaInstallButton";
 
-const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: typeof Home }> = [
-  { id: "dashboard", label: "Beranda", icon: Home },
-  { id: "accounts", label: "Akun", icon: Landmark },
-  { id: "transactions", label: "Transaksi", icon: Wallet },
-  { id: "wealth", label: "Aset & Kekayaan", icon: Gem },
-  { id: "calendar", label: "Kalender", icon: Calendar },
-  { id: "debts", label: "Hutang & Tagihan", icon: CalendarClock },
-  { id: "business", label: "Usaha & Bersama", icon: Store },
-  { id: "calculators", label: "Kalkulator", icon: Calculator },
-  { id: "import", label: "Impor & Struk", icon: FileSpreadsheet },
-  { id: "hub", label: "Transfer & Hub", icon: ArrowLeftRight },
-  { id: "budgets", label: "Budget", icon: PieChart },
-  { id: "goals", label: "Tujuan", icon: Target },
-  { id: "reports", label: "Laporan", icon: BarChart3 },
-  { id: "security", label: "Keamanan", icon: ShieldCheck },
-  { id: "settings", label: "Pengaturan", icon: Settings },
+const NAV_GROUPS: Array<{
+  group: string;
+  items: Array<{ id: AppTab; label: string; icon: typeof Home }>;
+}> = [
+  {
+    group: "GLOBAL",
+    items: [
+      { id: "dashboard", label: "Dashboard", icon: Home },
+      { id: "transactions", label: "Transaksi", icon: Wallet },
+      { id: "accounts", label: "Rekening & Akun", icon: Landmark },
+      { id: "reports", label: "Laporan Keuangan", icon: BarChart3 },
+    ],
+  },
+  {
+    group: "PERSONAL",
+    items: [
+      { id: "budgets", label: "Budget", icon: PieChart },
+      { id: "goals", label: "Tujuan Tabungan", icon: Target },
+      { id: "wealth", label: "Aset & Net Worth", icon: Gem },
+      { id: "debts", label: "Hutang & Piutang", icon: CalendarClock },
+      { id: "calendar", label: "Kalender Arus Kas", icon: Calendar },
+    ],
+  },
+  {
+    group: "FAMILY & BUSINESS",
+    items: [
+      { id: "business", label: "Bisnis & Keluarga", icon: Store },
+      { id: "calculators", label: "Kalkulator & Kurs FX", icon: Calculator },
+      { id: "import", label: "Impor & Scan Struk", icon: FileSpreadsheet },
+    ],
+  },
+  {
+    group: "INTEGRATION",
+    items: [{ id: "hub", label: "NUSARTA Connect", icon: ArrowLeftRight }],
+  },
+  {
+    group: "GOVERNANCE",
+    items: [
+      { id: "security", label: "Keamanan & Audit", icon: ShieldCheck },
+      { id: "settings", label: "Pengaturan & Akun", icon: Settings },
+    ],
+  },
 ];
+
+const NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 
 const TAB_TITLES: Record<AppTab, string> = {
   dashboard: "Ringkasan Keuangan",
@@ -329,10 +358,10 @@ export function AppShell() {
 
   return (
     <AutoTranslateBoundary language={localePrefs.language} currency={localePrefs.currency}>
-    <div className="nusarta-app-shell flex w-full overflow-x-clip bg-[#F7F4EC] text-foreground dark:bg-background">
-      {/* Desktop Sidebar — permanently fixed on screen so it never scrolls with page content */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-nusa-deepest text-nusa-offwhite lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex">
-        <div className="flex h-20 items-center gap-3 border-b border-white/10 px-6">
+    <div className="nusarta-enterprise nusarta-app-shell flex w-full overflow-x-clip bg-background text-foreground">
+      {/* Desktop Enterprise Navy Sidebar — permanently fixed so it never scrolls with page content */}
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-navy-800/90 bg-navy-900 text-slate-100 lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex">
+        <div className="flex h-16 items-center gap-3 border-b border-white/10 px-5">
           <Link href="/" className="flex items-center gap-2.5">
             <div className="relative h-9 w-9 overflow-hidden rounded-xl bg-white/10 p-1">
               <Image
@@ -348,38 +377,51 @@ export function AppShell() {
                 NUS<span className="text-nusa-goldlight">A</span>RT
                 <span className="text-nusa-goldlight">A</span>
               </span>
-              <p className="text-[10px] text-[#9EB8AC]">Keuangan Pribadi</p>
+              <p className="text-[10px] font-medium text-slate-300">Enterprise Finance</p>
             </div>
           </Link>
         </div>
 
-        <nav aria-label="Menu aplikasi" className="flex-1 space-y-1 overflow-y-auto p-4">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
-                  active
-                    ? "bg-nusa-gold font-semibold text-nusa-deepest"
-                    : "text-[#CFE0D7] hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                {uiStrings.nav[item.id] ?? item.label}
-              </button>
-            );
-          })}
+        <div className="border-b border-white/10 p-3">
+          <WorkspaceSwitcher />
+        </div>
+
+        <nav aria-label="Menu aplikasi" className="flex-1 space-y-4 overflow-y-auto px-3 py-3.5">
+          {NAV_GROUPS.map((section) => (
+            <div key={section.group}>
+              <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                {section.group}
+              </p>
+              <div className="space-y-0.5">
+                {section.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium transition-colors ${
+                        active
+                          ? "bg-nusa-gold font-bold text-navy-950 shadow-xs"
+                          : "text-slate-300 hover:bg-white/10 hover:text-white"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{uiStrings.nav[item.id] ?? item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
 
-        <div className="space-y-2.5 border-t border-white/10 p-4">
+        <div className="space-y-2 border-t border-white/10 p-3.5">
           <button
             type="button"
             onClick={() => setActiveTab("settings")}
-            className="flex w-full items-center gap-3 rounded-2xl bg-white/5 px-3 py-2.5 text-left transition-colors hover:bg-white/10"
+            className="flex w-full items-center gap-3 rounded-2xl bg-white/[0.06] px-3 py-2 text-left transition-colors hover:bg-white/10"
             data-no-translate="true"
             title="Buka Akun & Profil Saya"
           >
@@ -402,7 +444,7 @@ export function AppShell() {
           <button
             type="button"
             onClick={() => void signOut()}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 px-3 py-2 text-xs font-semibold text-[#CFE0D7] transition-colors hover:bg-white/10 hover:text-white"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 px-3 py-2 text-xs font-semibold text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
           >
             <LogOut className="h-3.5 w-3.5" />
             {uiStrings.signOut}
@@ -412,7 +454,7 @@ export function AppShell() {
 
       {/* Main Content — offset by fixed desktop sidebar width */}
       <div className="flex min-w-0 max-w-full flex-1 flex-col overflow-x-clip pb-24 lg:pl-64 lg:pb-0">
-        <header className="nusarta-safe-top sticky top-0 z-30 select-none border-b border-nusa-gold/20 bg-gradient-to-r from-[#042A21] via-[#063E30] to-[#08523F] px-3.5 pb-3 text-white shadow-md sm:px-6 sm:py-3 lg:px-8">
+        <header className="nusarta-safe-top sticky top-0 z-30 select-none border-b border-navy-800/80 bg-gradient-to-r from-navy-950 via-navy-900 to-navy-800 px-3.5 pb-3 text-white shadow-md sm:px-6 sm:py-3 lg:px-8">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 sm:gap-3">
             <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
               <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl bg-white/10 p-1 sm:h-10 sm:w-10 lg:hidden">
@@ -558,8 +600,14 @@ export function AppShell() {
           </div>
         </header>
 
-        {/* Mobile quick tab switcher for all modules */}
-        <div className="no-scrollbar flex select-none gap-1.5 overflow-x-auto border-b border-border/70 bg-white/95 px-3.5 py-2 dark:bg-card lg:hidden">
+        {/* Mobile Workspace & quick tab switcher for all modules */}
+        <div className="flex items-center justify-between gap-2 border-b border-navy-800/50 bg-navy-900 px-3.5 py-2 text-white lg:hidden">
+          <WorkspaceSwitcher compact />
+          <span className="truncate text-[10px] font-medium text-slate-300">
+            Your Money · Business · Control
+          </span>
+        </div>
+        <div className="no-scrollbar flex select-none gap-1.5 overflow-x-auto border-b border-border/70 bg-card/95 px-3.5 py-2 lg:hidden">
           {NAV_ITEMS.map((item) => {
             const active = activeTab === item.id;
             return (
@@ -569,8 +617,8 @@ export function AppShell() {
                 onClick={() => setActiveTab(item.id)}
                 className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   active
-                    ? "bg-[#06523C] text-white shadow-xs"
-                    : "bg-[#EFECE4] text-[#4E635A] hover:text-foreground dark:bg-muted dark:text-muted-foreground"
+                    ? "bg-navy-900 text-white shadow-xs dark:bg-nusa-gold dark:text-navy-950"
+                    : "bg-muted text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {uiStrings.nav[item.id] ?? item.label}
@@ -771,32 +819,41 @@ export function AppShell() {
               </button>
             </div>
 
-            {/* 3-Column Native App Feature Grid */}
-            <div className="grid grid-cols-3 gap-2">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveTab(item.id);
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-center transition-colors ${
-                      active
-                        ? "border-brand bg-nusa-primary/12 text-brand"
-                        : "border-border bg-background text-foreground hover:border-brand/50"
-                    }`}
-                  >
-                    <Icon className="h-5 w-5" />
-                    <span className="line-clamp-1 text-[11px] font-semibold">
-                      {uiStrings.nav[item.id] ?? item.label}
-                    </span>
-                  </button>
-                );
-              })}
+            {/* Categorized Enterprise Feature Grid */}
+            <div className="space-y-4">
+              {NAV_GROUPS.map((section) => (
+                <div key={section.group}>
+                  <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    {section.group}
+                  </p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {section.items.map((item) => {
+                      const Icon = item.icon;
+                      const active = activeTab === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setActiveTab(item.id);
+                            setMobileMenuOpen(false);
+                          }}
+                          className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-center transition-colors ${
+                            active
+                              ? "border-navy-900 bg-navy-900 text-white dark:border-nusa-gold dark:bg-nusa-gold dark:text-navy-950"
+                              : "border-border bg-background text-foreground hover:border-navy-700/50"
+                          }`}
+                        >
+                          <Icon className="h-5 w-5" />
+                          <span className="line-clamp-1 text-[11px] font-semibold">
+                            {uiStrings.nav[item.id] ?? item.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
 
             {/* Quick App Utility Controls */}

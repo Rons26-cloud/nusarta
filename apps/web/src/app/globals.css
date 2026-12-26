@@ -30,6 +30,33 @@
     --positive: 122 223 168;
     --negative: 255 155 148;
   }
+  /* Enterprise Workspace Design System (Navy Blue Primary + White Light / Dark Navy + NUSARTA Gold Brand Accent) */
+  .nusarta-enterprise {
+    --background: 244 247 252;
+    --foreground: 11 31 58;
+    --card: 255 255 255;
+    --muted: 236 241 248;
+    --muted-foreground: 100 116 139;
+    --border: 218 226 238;
+    --brand: 11 31 58;
+    --accent-foreground: 161 111 18;
+    --on-brand: 248 250 252;
+    --positive: 14 159 110;
+    --negative: 220 38 38;
+  }
+  .dark .nusarta-enterprise {
+    --background: 7 20 38;
+    --foreground: 241 245 249;
+    --card: 15 33 59;
+    --muted: 20 43 76;
+    --muted-foreground: 148 163 184;
+    --border: 35 61 99;
+    --brand: 96 165 250;
+    --accent-foreground: 241 199 91;
+    --on-brand: 7 20 38;
+    --positive: 52 211 153;
+    --negative: 248 113 113;
+  }
   /* Keep navigation on the brand palette in both page themes. */
   .site-header {
     color-scheme: dark;

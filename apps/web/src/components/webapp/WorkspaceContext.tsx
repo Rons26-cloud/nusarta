@@ -17,6 +17,12 @@ import {
   fetchWorkspaceData,
   registerCurrentWebDevice,
 } from "@/lib/finance-api";
+import {
+  buildFallbackPersonalWorkspace,
+  createWorkspaceRecord,
+  fetchUserWorkspaces,
+} from "@/lib/enterprise-api";
+import type { Workspace, WorkspaceType } from "@/lib/enterprise-types";
 import type { WorkspaceData } from "@/lib/finance-types";
 import {
   bindPinOwner,
@@ -76,6 +82,18 @@ interface WorkspaceContextValue {
   uiStrings: UiStrings;
   activeTab: AppTab;
   setActiveTab: (tab: AppTab) => void;
+  workspaces: Workspace[];
+  activeWorkspaceId: string;
+  activeWorkspace: Workspace | null;
+  workspaceSchemaReady: boolean;
+  selectWorkspace: (workspaceId: string) => void;
+  createNewWorkspace: (input: {
+    name: string;
+    workspaceType: WorkspaceType;
+    baseCurrency?: string;
+    legalName?: string;
+    taxId?: string;
+  }) => Promise<Workspace>;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
   signOutAllDevices: () => Promise<void>;
@@ -131,6 +149,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     currency: "IDR",
   });
   const [activeTab, setActiveTab] = useState<AppTab>("dashboard");
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>("consolidated");
+  const [workspaceSchemaReady, setWorkspaceSchemaReady] = useState<boolean>(false);
   const [txModalOpen, setTxModalOpen] = useState(false);
   const [txModalDefaultKind, setTxModalDefaultKind] = useState<
     "expense" | "income" | "transfer"
@@ -298,8 +319,25 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         await registerCurrentWebDevice(client, currentUser.id);
         bootstrappedUid.current = currentUser.id;
       }
-      const next = await fetchWorkspaceData(client, currentUser.id);
+      const [next, wsResult] = await Promise.all([
+        fetchWorkspaceData(client, currentUser.id),
+        fetchUserWorkspaces(client, currentUser.id, localePrefs.currency),
+      ]);
       setData(next);
+      setWorkspaces(wsResult.workspaces);
+      setWorkspaceSchemaReady(wsResult.schemaReady);
+      setActiveWorkspaceId((prev) => {
+        if (prev === "consolidated" && wsResult.workspaces.length === 1) {
+          return wsResult.workspaces[0].id;
+        }
+        if (
+          prev !== "consolidated" &&
+          !wsResult.workspaces.some((w) => w.id === prev)
+        ) {
+          return wsResult.workspaces[0]?.id ?? "consolidated";
+        }
+        return prev;
+      });
       if (next.profile) {
         const synced = setActiveGlobalLocale({
           currency: next.profile.currency_code || undefined,
@@ -314,7 +352,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [localePrefs.currency]);
 
   useEffect(() => {
     const client = getSupabaseClient();
@@ -491,6 +529,49 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
   }, [loading, user, locked]);
 
+  const selectWorkspace = useCallback((workspaceId: string) => {
+    setActiveWorkspaceId(workspaceId);
+    try {
+      window.localStorage.setItem("nusarta.activeWorkspaceId", workspaceId);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const createNewWorkspace = useCallback(
+    async (input: {
+      name: string;
+      workspaceType: WorkspaceType;
+      baseCurrency?: string;
+      legalName?: string;
+      taxId?: string;
+    }): Promise<Workspace> => {
+      const client = getSupabaseClient();
+      if (!client || !user) {
+        throw new Error("Sesi login diperlukan untuk membuat workspace.");
+      }
+      const created = await createWorkspaceRecord(client, user.id, user.email ?? null, input);
+      setWorkspaces((prev) => [...prev.filter((w) => !w.id.startsWith("personal-local-")), created]);
+      setActiveWorkspaceId(created.id);
+      setWorkspaceSchemaReady(true);
+      return created;
+    },
+    [user],
+  );
+
+  const effectiveWorkspaces =
+    workspaces.length > 0
+      ? workspaces
+      : user
+        ? [buildFallbackPersonalWorkspace(user.id, localePrefs.currency)]
+        : [];
+  const activeWorkspace =
+    activeWorkspaceId === "consolidated"
+      ? null
+      : (effectiveWorkspaces.find((w) => w.id === activeWorkspaceId) ??
+        effectiveWorkspaces[0] ??
+        null);
+
   return (
     <WorkspaceContext.Provider
       value={{
@@ -518,6 +599,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         uiStrings: getUiStrings(localePrefs.language),
         activeTab,
         setActiveTab,
+        workspaces: effectiveWorkspaces,
+        activeWorkspaceId,
+        activeWorkspace,
+        workspaceSchemaReady,
+        selectWorkspace,
+        createNewWorkspace,
         refresh,
         signOut,
         signOutAllDevices,
