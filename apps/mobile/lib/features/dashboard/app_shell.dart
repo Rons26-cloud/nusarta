@@ -18,7 +18,9 @@ import '../../features/profile/profile_page.dart';
 import '../../features/reports/reports_page.dart';
 import '../../features/transactions/transactions_page.dart';
 import '../../providers/locale_provider.dart';
+import '../../providers/offline_sync_provider.dart';
 import '../../providers/update_provider.dart';
+import '../../providers/workspace_provider.dart';
 
 class AppShell extends StatelessWidget {
   const AppShell({super.key});
@@ -58,6 +60,11 @@ class _ShellScaffoldState extends ConsumerState<_ShellScaffold>
       _checkDeviceIntegrity();
       _checkForAppUpdate();
       _initBankNotificationAutoCapture();
+      ref.read(workspaceProvider.notifier).loadWorkspaces();
+      ref
+          .read(offlineSyncProvider.notifier)
+          .refreshQueue()
+          .then((_) => ref.read(offlineSyncProvider.notifier).syncNow());
     });
   }
 
@@ -72,6 +79,7 @@ class _ShellScaffoldState extends ConsumerState<_ShellScaffold>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _syncPendingBankNotifications();
+      ref.read(offlineSyncProvider.notifier).syncNow();
     }
   }
 

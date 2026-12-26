@@ -127,6 +127,16 @@ class AppSecureStore {
   static Future<void> setLocaleCurrency(String value) =>
       SecureStore.write(SecureKeys.localeCurrency, value);
 
+  static Future<String?> get activeWorkspaceId async =>
+      SecureStore.read(SecureKeys.activeWorkspaceId);
+
+  static Future<void> setActiveWorkspaceId(String? workspaceId) {
+    if (workspaceId == null || workspaceId.isEmpty) {
+      return SecureStore.delete(SecureKeys.activeWorkspaceId);
+    }
+    return SecureStore.write(SecureKeys.activeWorkspaceId, workspaceId);
+  }
+
   static String _generateDeviceId() {
     final random = Random.secure();
     final bytes = List<int>.generate(16, (_) => random.nextInt(256));

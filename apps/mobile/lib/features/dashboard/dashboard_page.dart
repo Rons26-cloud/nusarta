@@ -14,6 +14,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/finance_providers.dart';
 import '../../widgets/account_brand_badge.dart';
 import '../../widgets/cash_flow_chart.dart';
+import '../../widgets/enterprise_workspace_bar.dart';
 import '../../widgets/finance_load_state.dart';
 import '../../widgets/finance_overview.dart';
 import '../../widgets/finance_summary.dart';
@@ -113,6 +114,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                   onGuide: () => context.push('/tutorial'),
                   onNotifications: () => context.push('/notifications'),
                 ),
+                const EnterpriseWorkspaceBar(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 32),
                   child: Column(

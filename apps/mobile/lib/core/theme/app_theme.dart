@@ -2,20 +2,20 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-const _lightBg = Color(0xFFF4F7F5);
+const _lightBg = Color(0xFFF4F7FC);
 const _lightSurface = Color(0xFFFFFFFF);
-const _lightBorder = Color(0xFFDCE6E0);
-const _lightInk = Color(0xFF0E241D);
-const _lightSub = Color(0xFF526A61);
+const _lightBorder = Color(0xFFD9E3F0);
+const _lightInk = Color(0xFF0B1F3A);
+const _lightSub = Color(0xFF475569);
 const _lightExpense = Color(0xFFC0392B);
 
-const _darkBg = Color(0xFF091611);
-const _darkSurface = Color(0xFF12261F);
-const _darkBorder = Color(0xFF234135);
-const _darkInk = Color(0xFFF4F2EB);
-const _darkSub = Color(0xFFA4BCB0);
-const _darkEmerald = Color(0xFF7FD6B5);
-const _darkExpense = Color(0xFFF19A8E);
+const _darkBg = Color(0xFF071426);
+const _darkSurface = Color(0xFF0F2340);
+const _darkBorder = Color(0xFF1E3A5F);
+const _darkInk = Color(0xFFF4F7FC);
+const _darkSub = Color(0xFFA7BBD4);
+const _darkEmerald = Color(0xFF7CB8FF);
+const _darkExpense = Color(0xFFFCA5A5);
 
 /// Builds the pure NUSARTA light theme (never reads mutable global brightness).
 ThemeData buildLightTheme() {

@@ -25,4 +25,7 @@ class SecureKeys {
   static const String localeLanguage = 'nusarta.locale_language';
   static const String localeCountry = 'nusarta.locale_country';
   static const String localeCurrency = 'nusarta.locale_currency';
+  static const String activeWorkspaceId = 'nusarta.active_workspace_id';
+  static const String offlineTxQueue = 'nusarta.offline_tx_queue_v1';
+  static const String offlineSyncedKeys = 'nusarta.offline_synced_keys_v1';
 }
