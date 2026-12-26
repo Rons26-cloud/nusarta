@@ -17,6 +17,8 @@ export interface BotAction {
     | "calendar"
     | "debts"
     | "business"
+    | "accounting"
+    | "tax"
     | "calculators"
     | "import"
     | "hub"

@@ -51,6 +51,9 @@ export interface BotWorkspaceSnapshot {
   expenseDeltaPercent?: number | null;
   goalsSummary?: Array<{ name: string; current: number; target: number; remaining: number }>;
   upcomingBills?: Array<{ title: string; amount: number; urgencyLabel: string }>;
+  workspaceName?: string;
+  workspaceType?: string;
+  workspaceCount?: number;
 }
 
 export interface BotReply {
@@ -324,6 +327,76 @@ function tryLiveWorkspaceQuery(
         { label: "Lihat Riwayat Transaksi", tab: "transactions" },
       ],
       suggestions: ["Bandingkan bulan ini vs bulan lalu", "Tagihan saya yang jatuh tempo?"],
+    };
+  }
+
+  // 6b. Enterprise Tax Estimator (PPN 11%/12% & PPh Final UMKM 0.5%)
+  if (
+    /\b(pajak|ppn|pph|faktur pajak|estimasi pajak|pajak umkm|tax center|kewajiban pajak)\b/.test(q)
+  ) {
+    const rev = ws.monthIncome;
+    const pphUmkm = Math.round(rev * 0.005);
+    const ppn11 = Math.round(rev * 0.11);
+    return {
+      topicId: "ws-enterprise-tax",
+      text: `Estimasi pajak berdasarkan pemasukan bulan ini (${fmt(rev)}) pada ruang kerja **${ws.workspaceName ?? ws.displayName}**:`,
+      bullets: [
+        `Estimasi **PPh Final UMKM (0,5%)**: **${fmt(pphUmkm)}** / bulan (PP 55/2022 untuk omzet UMKM).`,
+        `Estimasi **PPN Keluaran (11%)** jika PKP: **${fmt(ppn11)}** (tarif dapat dikonfigurasi 11% / 12% di Tax Center).`,
+        "Seluruh tarif & transaksi pajak dapat disesuaikan dan diaudit di menu **TAX → Manajemen Pajak**.",
+      ],
+      actions: [
+        { label: "Buka Tax Center", tab: "tax" },
+        { label: "Buka Laporan Keuangan", tab: "reports" },
+      ],
+      suggestions: ["Analisis laba rugi & runway bisnis", "Cara hubungkan DANA / BCA aman?"],
+    };
+  }
+
+  // 6c. Enterprise CFO Accounting, Profit/Loss & Cash Runway Analysis
+  if (
+    /\b(laba rugi|neraca|buku besar|jurnal|double entry|runway|burn rate|profit|rugi bulan ini|arus kas bisnis)\b/.test(
+      q,
+    )
+  ) {
+    const netProfit = ws.monthIncome - ws.monthExpense;
+    const marginPct = ws.monthIncome > 0 ? Math.round((netProfit / ws.monthIncome) * 100) : 0;
+    const runwayMonths =
+      ws.monthExpense > 0 ? Number((ws.totalBalance / ws.monthExpense).toFixed(1)) : null;
+    return {
+      topicId: "ws-enterprise-accounting",
+      text: `Analisis Akuntansi & Laba Rugi cepat untuk **${ws.workspaceName ?? ws.displayName}**:`,
+      bullets: [
+        `Laba / (Rugi) Bersih bulan ini: **${netProfit >= 0 ? "+" : "-"}${fmt(Math.abs(netProfit))}** (margin ${marginPct}%).`,
+        runwayMonths !== null
+          ? `Ketahanan Kas (*Cash Runway*): **±${runwayMonths} bulan** pada pola pengeluaran saat ini (${fmt(ws.monthExpense)}/bulan).`
+          : "Belum ada pengeluaran tercatat bulan ini untuk menghitung Cash Runway.",
+        "Jurnal umum double-entry, Trial Balance, Laba Rugi, dan Neraca (Aset = Kewajiban + Ekuitas) tersedia di menu **ACCOUNTING**.",
+      ],
+      actions: [
+        { label: "Buka Akuntansi Double-Entry", tab: "accounting" },
+        { label: "Buka Enterprise ERP", tab: "business" },
+      ],
+      suggestions: ["Hitung estimasi pajak PPh UMKM", "Skor kesehatan keuangan saya?"],
+    };
+  }
+
+  // 6d. Enterprise NUSARTA Connect & Zero-PIN Safe Transfer Guidance
+  if (
+    /\b(nusarta connect|hubungkan dana|hubungkan bca|koneksi bank|transfer aman|bukti transaksi|rekonsiliasi mutasi|webhook)\b/.test(
+      q,
+    )
+  ) {
+    return {
+      topicId: "ws-enterprise-connect",
+      text: "Panduan integrasi **NUSARTA CONNECT** (Bank & E-Wallet Resmi / Sandbox):",
+      bullets: [
+        "Mendukung katalog DANA, GoPay, OVO, ShopeePay, BCA, Mandiri, BRI, dan BNI via protokol SNAP BI / OAuth 2.0.",
+        "**Keamanan Mutlak**: NUSARTA tidak pernah meminta atau menyimpan PIN ATM, PIN m-Banking, PIN DANA, password bank, atau OTP.",
+        "Menampilkan **Dual Balance** (Provider Balance vs NUSARTA Ledger Balance), Bukti Transaksi resmi (Download/Share/Print), dan Rekonsiliasi CSV anti-duplikat.",
+      ],
+      actions: [{ label: "Buka NUSARTA Connect", tab: "hub" }],
+      suggestions: ["Analisis laba rugi & runway bisnis", "Hitung estimasi pajak PPh UMKM"],
     };
   }
 
