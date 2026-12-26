@@ -5,7 +5,9 @@ const OFFLINE_QUEUE_NAME = "nusarta.offline_tx_queue.v1";
 
 export interface QueuedOfflineTransaction {
   id: string;
+  clientIdempotencyKey: string;
   userId: string;
+  workspaceId?: string | null;
   kind: "income" | "expense";
   accountId: string;
   categoryId?: string | null;
@@ -47,12 +49,26 @@ function saveOfflineQueue(items: QueuedOfflineTransaction[]): void {
   }
 }
 
+function generateOfflineIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `offline-${crypto.randomUUID()}`;
+  }
+  return `offline-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
 export function enqueueOfflineTransaction(
-  item: Omit<QueuedOfflineTransaction, "id" | "queuedAt">,
+  item: Omit<QueuedOfflineTransaction, "id" | "clientIdempotencyKey" | "queuedAt"> & {
+    clientIdempotencyKey?: string;
+  },
 ): QueuedOfflineTransaction {
+  const clientIdempotencyKey =
+    item.clientIdempotencyKey && item.clientIdempotencyKey.length >= 16
+      ? item.clientIdempotencyKey
+      : generateOfflineIdempotencyKey();
   const entry: QueuedOfflineTransaction = {
     ...item,
     id: `off-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    clientIdempotencyKey,
     queuedAt: new Date().toISOString(),
   };
   const next = [...loadOfflineQueue(), entry];
@@ -85,6 +101,8 @@ export async function flushOfflineQueue(
         title: item.title,
         note: item.note,
         occurredAt: item.occurredAt,
+        workspaceId: item.workspaceId ?? null,
+        clientIdempotencyKey: item.clientIdempotencyKey || `offline-legacy-${item.id}`,
       });
       synced += 1;
     } catch {

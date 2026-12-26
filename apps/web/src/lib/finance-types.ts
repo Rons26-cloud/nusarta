@@ -54,6 +54,8 @@ export interface Account {
   connection_type: string;
   connection_status: string;
   last_synced_at?: string | null;
+  workspace_id?: string | null;
+  branch_id?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -90,6 +92,9 @@ export interface Transaction {
   note: string | null;
   status: string;
   occurred_at: string;
+  workspace_id?: string | null;
+  branch_id?: string | null;
+  client_idempotency_key?: string | null;
   created_at: string;
   updated_at: string;
   transfer?: TransactionTransfer | null;

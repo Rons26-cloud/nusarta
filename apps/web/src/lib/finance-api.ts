@@ -759,25 +759,66 @@ export async function createTransaction(
     title?: string;
     note?: string;
     occurredAt?: string;
+    workspaceId?: string | null;
+    branchId?: string | null;
+    clientIdempotencyKey?: string | null;
   },
 ): Promise<string | null> {
-  const { data, error } = await client
+  const basePayload = {
+    user_id: userId,
+    account_id: input.accountId,
+    category_id: input.categoryId || null,
+    kind: input.kind,
+    source: "manual",
+    amount: input.amount,
+    title: input.title?.trim() || null,
+    note: input.note?.trim() || null,
+    occurred_at: input.occurredAt || new Date().toISOString(),
+  };
+
+  const extendedPayload = {
+    ...basePayload,
+    ...(input.workspaceId ? { workspace_id: input.workspaceId } : {}),
+    ...(input.branchId ? { branch_id: input.branchId } : {}),
+    ...(input.clientIdempotencyKey
+      ? { client_idempotency_key: input.clientIdempotencyKey }
+      : {}),
+  };
+
+  let res = await client
     .from("transactions")
-    .insert({
-      user_id: userId,
-      account_id: input.accountId,
-      category_id: input.categoryId || null,
-      kind: input.kind,
-      source: "manual",
-      amount: input.amount,
-      title: input.title?.trim() || null,
-      note: input.note?.trim() || null,
-      occurred_at: input.occurredAt || new Date().toISOString(),
-    })
+    .insert(extendedPayload)
     .select("id")
     .maybeSingle();
-  if (error) throw new Error(error.message);
-  return data?.id ? String(data.id) : null;
+
+  if (
+    res.error &&
+    (input.workspaceId || input.branchId || input.clientIdempotencyKey)
+  ) {
+    // Idempotent duplicate replay: return existing transaction ID instead of failing
+    if (res.error.code === "23505" && input.clientIdempotencyKey) {
+      const existing = await client
+        .from("transactions")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("client_idempotency_key", input.clientIdempotencyKey)
+        .maybeSingle();
+      if (!existing.error && existing.data?.id) {
+        return String(existing.data.id);
+      }
+    }
+    // Progressive fallback if Phase 2 columns are not yet applied to the DB
+    if (res.error.code !== "23505") {
+      res = await client
+        .from("transactions")
+        .insert(basePayload)
+        .select("id")
+        .maybeSingle();
+    }
+  }
+
+  if (res.error) throw new Error(res.error.message);
+  return res.data?.id ? String(res.data.id) : null;
 }
 
 export async function uploadTransactionReceipt(

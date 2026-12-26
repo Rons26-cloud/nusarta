@@ -14,9 +14,30 @@ const BLOCKED_PATH_PATTERNS: RegExp[] = [
 ];
 
 const ALLOWED_WEB_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+const ALLOWED_API_V1_METHODS = new Set([
+  "GET",
+  "HEAD",
+  "OPTIONS",
+  "POST",
+  "PUT",
+  "PATCH",
+  "DELETE",
+]);
 
 export function isAllowedWebMethod(method: string): boolean {
   return ALLOWED_WEB_METHODS.has(method.toUpperCase());
+}
+
+/**
+ * Allows read-only methods on static/SSR pages and legacy routes, while permitting
+ * authenticated REST verbs strictly on versioned `/api/v1/*` endpoints.
+ */
+export function isAllowedHttpMethodForPath(method: string, pathname: string): boolean {
+  const upper = method.toUpperCase();
+  if (pathname === "/api/v1" || pathname.startsWith("/api/v1/")) {
+    return ALLOWED_API_V1_METHODS.has(upper);
+  }
+  return ALLOWED_WEB_METHODS.has(upper);
 }
 
 export function isBlockedProbePath(pathname: string): boolean {

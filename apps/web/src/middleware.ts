@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { resolveCanonicalRedirect } from "@/lib/domain-redirect";
 import {
   checkEdgeRateLimit,
-  isAllowedWebMethod,
+  isAllowedHttpMethodForPath,
   isBlockedAttackQuery,
   isBlockedProbePath,
   isBlockedScannerUserAgent,
@@ -24,11 +24,15 @@ const MAX_QUERY_LENGTH = 2048;
 export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
-  // 1. Block non-standard / write HTTP methods against static & SSR web routes.
-  if (!isAllowedWebMethod(request.method)) {
+  // 1. Block non-standard / write HTTP methods on web pages; permit REST verbs only on /api/v1/*.
+  if (!isAllowedHttpMethodForPath(request.method, pathname)) {
+    const allow =
+      pathname === "/api/v1" || pathname.startsWith("/api/v1/")
+        ? "GET, HEAD, OPTIONS, POST, PUT, PATCH, DELETE"
+        : "GET, HEAD, OPTIONS";
     return new NextResponse("Method Not Allowed", {
       status: 405,
-      headers: { Allow: "GET, HEAD, OPTIONS" },
+      headers: { Allow: allow },
     });
   }
 
