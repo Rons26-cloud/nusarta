@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Briefcase,
   Plus,
   Printer,
   Store,
@@ -9,6 +10,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+import { EnterpriseErpView } from "./EnterpriseErpView";
 import {
   buildProfitLossReportHtml,
   computeBusinessProfitLoss,
@@ -40,7 +42,7 @@ export function BusinessSharedView() {
   const { user, data, hideBalance } = useWorkspace();
   const masked = (val: string) => (hideBalance ? "Rp ••••••••" : val);
 
-  const [tab, setTab] = useState<"umkm" | "shared">("umkm");
+  const [tab, setTab] = useState<"umkm" | "erp" | "shared">("umkm");
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -370,6 +372,16 @@ export function BusinessSharedView() {
           </button>
           <button
             type="button"
+            onClick={() => setTab("erp")}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold ${
+              tab === "erp" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+            }`}
+          >
+            <Briefcase className="h-3.5 w-3.5" />
+            Enterprise ERP (Invoice · Stok · Aset · Approval)
+          </button>
+          <button
+            type="button"
             onClick={() => setTab("shared")}
             className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold ${
               tab === "shared" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
@@ -403,7 +415,9 @@ export function BusinessSharedView() {
         </div>
       )}
 
-      {tab === "umkm" ? (
+      {tab === "erp" ? (
+        <EnterpriseErpView />
+      ) : tab === "umkm" ? (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-3xl border border-border bg-card p-5 shadow-sm">

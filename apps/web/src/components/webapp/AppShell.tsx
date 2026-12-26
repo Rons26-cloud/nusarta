@@ -22,6 +22,7 @@ import {
   Lock,
   LogOut,
   Moon,
+  Percent,
   PieChart,
   Plus,
   RefreshCw,
@@ -54,6 +55,7 @@ import { CalendarView } from "./CalendarView";
 import { DebtsBillsView } from "./DebtsBillsView";
 import { BusinessSharedView } from "./BusinessSharedView";
 import { AccountingView } from "./AccountingView";
+import { TaxCenterView } from "./TaxCenterView";
 import { CalculatorsView } from "./CalculatorsView";
 import { SmartImportView } from "./SmartImportView";
 import { HubTransferView } from "./HubTransferView";
@@ -110,6 +112,10 @@ const NAV_GROUPS: Array<{
     items: [{ id: "accounting", label: "Akuntansi & Buku Besar", icon: Scale }],
   },
   {
+    group: "TAX",
+    items: [{ id: "tax", label: "Pajak (PPN & PPh)", icon: Percent }],
+  },
+  {
     group: "INTEGRATION",
     items: [{ id: "hub", label: "NUSARTA Connect", icon: ArrowLeftRight }],
   },
@@ -133,6 +139,7 @@ const TAB_TITLES: Record<AppTab, string> = {
   debts: "Hutang, Piutang & Tagihan Rutin",
   business: "Mode Usaha UMKM & Dompet Bersama",
   accounting: "Akuntansi Double-Entry, Buku Besar & Neraca",
+  tax: "Manajemen Pajak (PPN, PPh & Faktur)",
   calculators: "Kalkulator Lengkap & Kurs Online",
   import: "Impor CSV, Struk & Notifikasi Bank",
   hub: "Transfer, Penerima & Koneksi Bank",
@@ -683,6 +690,7 @@ export function AppShell() {
           {activeTab === "debts" && <DebtsBillsView />}
           {activeTab === "business" && <BusinessSharedView />}
           {activeTab === "accounting" && <AccountingView />}
+          {activeTab === "tax" && <TaxCenterView />}
           {activeTab === "calculators" && <CalculatorsView />}
           {activeTab === "import" && <SmartImportView />}
           {activeTab === "hub" && <HubTransferView />}

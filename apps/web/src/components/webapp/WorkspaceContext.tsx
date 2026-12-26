@@ -49,6 +49,7 @@ export type AppTab =
   | "debts"
   | "business"
   | "accounting"
+  | "tax"
   | "calculators"
   | "import"
   | "hub"
