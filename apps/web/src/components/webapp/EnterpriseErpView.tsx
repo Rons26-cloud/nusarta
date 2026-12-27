@@ -145,7 +145,7 @@ export function EnterpriseErpView() {
     if (!dbReady || !isPersistedWs) {
       setBanner({
         kind: "err",
-        text: "Jalankan file SQL NUSARTA_ENTERPRISE_UPGRADE_ALL_IN_ONE.sql di Supabase SQL Editor untuk mengaktifkan penyimpanan ERP permanen.",
+        text: "Pilih ruang kerja bisnis atau keluarga yang aktif terlebih dahulu untuk menyimpan data ini.",
       });
       return false;
     }
@@ -306,41 +306,41 @@ export function EnterpriseErpView() {
 
   return (
     <div className="space-y-6">
-      {/* Executive ERP KPI Strip */}
+      {/* Operational Business & Family KPI Strip */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
-          <p className="text-[11px] font-semibold text-muted-foreground">Piutang Usaha (AR)</p>
-          <p className="mt-1 font-display text-lg font-extrabold tabular-nums text-positive">
+        <div className="min-w-0 rounded-2xl border border-border bg-card p-4 shadow-xs">
+          <p className="text-xs font-semibold text-muted-foreground">Piutang Usaha</p>
+          <p className="mt-1 truncate font-display text-base font-extrabold tabular-nums text-positive sm:text-lg">
             {formatIdr(arAp.totalReceivable)}
           </p>
-          <p className="text-[10px] text-muted-foreground">
-            {arAp.overdueInvoicesCount} invoice jatuh tempo
+          <p className="text-[11px] text-muted-foreground">
+            {arAp.overdueInvoicesCount} faktur jatuh tempo
           </p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
-          <p className="text-[11px] font-semibold text-muted-foreground">Hutang Usaha (AP)</p>
-          <p className="mt-1 font-display text-lg font-extrabold tabular-nums text-negative">
+        <div className="min-w-0 rounded-2xl border border-border bg-card p-4 shadow-xs">
+          <p className="text-xs font-semibold text-muted-foreground">Hutang Usaha</p>
+          <p className="mt-1 truncate font-display text-base font-extrabold tabular-nums text-negative sm:text-lg">
             {formatIdr(arAp.totalPayable)}
           </p>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-[11px] text-muted-foreground">
             {arAp.overdueBillsCount} tagihan jatuh tempo
           </p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
-          <p className="text-[11px] font-semibold text-muted-foreground">Nilai Persediaan (Inventory)</p>
-          <p className="mt-1 font-display text-lg font-extrabold tabular-nums text-foreground">
+        <div className="min-w-0 rounded-2xl border border-border bg-card p-4 shadow-xs">
+          <p className="text-xs font-semibold text-muted-foreground">Nilai Persediaan</p>
+          <p className="mt-1 truncate font-display text-base font-extrabold tabular-nums text-foreground sm:text-lg">
             {formatIdr(invVal.totalCostValue)}
           </p>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-[11px] text-muted-foreground">
             {invVal.totalSkuCount} SKU · {invVal.lowStockProducts.length} stok menipis
           </p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
-          <p className="text-[11px] font-semibold text-muted-foreground">Approval Menunggu</p>
-          <p className="mt-1 font-display text-lg font-extrabold tabular-nums text-foreground">
+        <div className="min-w-0 rounded-2xl border border-border bg-card p-4 shadow-xs">
+          <p className="text-xs font-semibold text-muted-foreground">Menunggu Persetujuan</p>
+          <p className="mt-1 truncate font-display text-base font-extrabold tabular-nums text-foreground sm:text-lg">
             {approvals.filter((a) => a.status === "pending").length}
           </p>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-[11px] text-muted-foreground">
             {fixedAssets.length} aset tetap terdaftar
           </p>
         </div>
@@ -351,10 +351,10 @@ export function EnterpriseErpView() {
         <div className="no-scrollbar flex gap-1.5 overflow-x-auto">
           {(
             [
-              { id: "docs", label: "Invoice (AR) & Bills (AP)", icon: FileText },
-              { id: "inventory", label: "Inventory & Stok", icon: Boxes },
-              { id: "assets", label: "Aset Tetap & Depresiasi", icon: Building },
-              { id: "approvals", label: "Persetujuan Keluarga/Tim", icon: ClipboardCheck },
+              { id: "docs", label: "Faktur & Tagihan", icon: FileText },
+              { id: "inventory", label: "Stok & Produk", icon: Boxes },
+              { id: "assets", label: "Aset Tetap", icon: Building },
+              { id: "approvals", label: "Persetujuan Dana", icon: ClipboardCheck },
             ] as Array<{ id: ErpSubTab; label: string; icon: typeof FileText }>
           ).map((t) => {
             const Icon = t.icon;
@@ -366,7 +366,7 @@ export function EnterpriseErpView() {
                 onClick={() => setSubTab(t.id)}
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold ${
                   active
-                    ? "bg-navy-900 text-white dark:bg-nusa-gold dark:text-navy-950"
+                    ? "bg-[#052D22] text-white dark:bg-nusa-gold dark:text-[#031D16]"
                     : "border border-border bg-card text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -476,7 +476,7 @@ export function EnterpriseErpView() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-navy-900 px-4 py-2 font-bold text-white dark:bg-nusa-gold dark:text-navy-950"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#052D22] px-4 py-2 font-bold text-white hover:bg-[#074434] dark:bg-nusa-gold dark:text-[#031D16]"
                 >
                   {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-4 w-4" />}
                   Terbitkan ({formatIdr(previewTotals.totalAmount)})
@@ -501,7 +501,7 @@ export function EnterpriseErpView() {
                     className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-background px-4 py-3 text-xs"
                   >
                     <div>
-                      <span className="font-mono font-bold text-navy-900 dark:text-nusa-goldlight">
+                      <span className="font-mono font-bold text-brand dark:text-nusa-goldlight">
                         {doc.doc_number}
                       </span>{" "}
                       · <span className="font-semibold">{doc.contact_name}</span>
@@ -590,7 +590,7 @@ export function EnterpriseErpView() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex flex-1 items-center justify-center rounded-xl bg-navy-900 px-3 py-2 font-bold text-white dark:bg-nusa-gold dark:text-navy-950"
+                  className="inline-flex flex-1 items-center justify-center rounded-xl bg-[#052D22] px-3 py-2 font-bold text-white hover:bg-[#074434] dark:bg-nusa-gold dark:text-[#031D16]"
                 >
                   <Plus className="h-4 w-4" />
                 </button>
@@ -681,7 +681,7 @@ export function EnterpriseErpView() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex flex-1 items-center justify-center rounded-xl bg-navy-900 px-3 py-2 font-bold text-white dark:bg-nusa-gold dark:text-navy-950"
+                  className="inline-flex flex-1 items-center justify-center rounded-xl bg-[#052D22] px-3 py-2 font-bold text-white hover:bg-[#074434] dark:bg-nusa-gold dark:text-[#031D16]"
                 >
                   <Plus className="h-4 w-4" />
                 </button>
@@ -757,7 +757,7 @@ export function EnterpriseErpView() {
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-navy-900 px-4 py-2 font-bold text-white dark:bg-nusa-gold dark:text-navy-950"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#052D22] px-4 py-2 font-bold text-white hover:bg-[#074434] dark:bg-nusa-gold dark:text-[#031D16]"
               >
                 <Plus className="h-4 w-4" />
                 Ajukan Persetujuan

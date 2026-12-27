@@ -7,7 +7,7 @@ import {
   CheckCircle2,
   Loader2,
   Plus,
-  Sparkles,
+  SlidersHorizontal,
   Target,
   Trash2,
 } from "lucide-react";
@@ -184,7 +184,7 @@ export function BudgetsView() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="inline-flex items-center gap-1.5 text-xs font-bold text-nusa-goldlight">
-              <Sparkles className="h-3.5 w-3.5" />
+              <SlidersHorizontal className="h-3.5 w-3.5" />
               Template Budget Otomatis 50 / 30 / 20
             </p>
             <p className="mt-1 text-xs text-[#CFE0D7]">

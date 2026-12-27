@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, Flame, Plus, Sparkles, Trash2, Trophy } from "lucide-react";
+import { Check, Flame, Plus, Trash2, Trophy } from "lucide-react";
 import {
   computeChallengeStats,
   createSavingChallenge,
@@ -155,7 +155,7 @@ export function SavingChallengesPanel() {
           onClick={() => addPreset("30day")}
           className="inline-flex items-center gap-1 rounded-xl border border-border bg-muted/60 px-3 py-1.5 text-xs font-semibold text-foreground hover:border-brand"
         >
-          <Sparkles className="h-3 w-3 text-nusa-gold" />
+          <Trophy className="h-3 w-3 text-nusa-gold" />
           30 Hari · Rp 20rb/hari
         </button>
         <button
@@ -163,7 +163,7 @@ export function SavingChallengesPanel() {
           onClick={() => addPreset("12week")}
           className="inline-flex items-center gap-1 rounded-xl border border-border bg-muted/60 px-3 py-1.5 text-xs font-semibold text-foreground hover:border-brand"
         >
-          <Sparkles className="h-3 w-3 text-nusa-gold" />
+          <Trophy className="h-3 w-3 text-nusa-gold" />
           12 Minggu · Dana Lebaran
         </button>
         <button
@@ -171,7 +171,7 @@ export function SavingChallengesPanel() {
           onClick={() => addPreset("52week")}
           className="inline-flex items-center gap-1 rounded-xl border border-border bg-muted/60 px-3 py-1.5 text-xs font-semibold text-foreground hover:border-brand"
         >
-          <Sparkles className="h-3 w-3 text-nusa-gold" />
+          <Trophy className="h-3 w-3 text-nusa-gold" />
           52 Minggu Bertahap
         </button>
       </div>

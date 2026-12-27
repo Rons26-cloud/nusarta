@@ -12,7 +12,7 @@ import {
   Plus,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
+  Tag,
   Star,
   Trash2,
 } from "lucide-react";
@@ -436,7 +436,7 @@ export function AccountsView() {
                     </span>
                   </div>
                   <p className="flex items-center gap-1 text-[11px] text-brand">
-                    <Sparkles className="h-3.5 w-3.5" />
+                    <Tag className="h-3.5 w-3.5" />
                     Kategori: {parsedNotif.suggestedCategoryName}
                   </p>
                   {parsedNotif.detectedBalance !== null && (

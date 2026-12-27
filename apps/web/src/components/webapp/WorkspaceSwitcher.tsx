@@ -88,7 +88,7 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
       setFormError(
         err instanceof Error
           ? err.message
-          : "Gagal membuat workspace. Pastikan migrasi Phase 2 SQL sudah dijalankan di Supabase.",
+          : "Gagal membuat ruang kerja baru. Silakan coba lagi beberapa saat.",
       );
     } finally {
       setSubmitting(false);
@@ -122,11 +122,11 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
             {activeLabel}
           </span>
           {!compact && (
-            <span className="block truncate text-[10px] text-slate-300">{activeSubtitle}</span>
+            <span className="block truncate text-[11px] text-[#B7CBBF]">{activeSubtitle}</span>
           )}
         </span>
         <ChevronDown
-          className={`h-3.5 w-3.5 shrink-0 text-slate-300 transition-transform ${open ? "rotate-180" : ""}`}
+          className={`h-3.5 w-3.5 shrink-0 text-[#B7CBBF] transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
 
@@ -142,8 +142,8 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
             className="absolute left-0 top-full z-50 mt-2 w-72 rounded-2xl border border-border bg-card p-2 text-foreground shadow-2xl"
           >
             <div className="px-2.5 py-1.5">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                Workspace Ekosistem NUSARTA
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                Ruang Kerja
               </p>
             </div>
 
@@ -158,17 +158,17 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
                   }}
                   className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors ${
                     activeWorkspaceId === "consolidated"
-                      ? "bg-navy-900 text-white dark:bg-navy-700"
+                      ? "bg-[#052D22] text-white dark:bg-nusa-primary"
                       : "hover:bg-muted"
                   }`}
                 >
                   <Layers className="h-4 w-4 shrink-0 text-nusa-gold" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-xs font-bold">
-                      Konsolidasi Semua Workspace
+                      Konsolidasi Semua Ruang Kerja
                     </span>
-                    <span className="block truncate text-[10px] opacity-75">
-                      Gabungan {workspaces.length} entitas tanpa mencampur buku besar
+                    <span className="block truncate text-[11px] opacity-80">
+                      Ringkasan {workspaces.length} ruang kerja tanpa mencampur pembukuan
                     </span>
                   </span>
                   {activeWorkspaceId === "consolidated" && <Check className="h-4 w-4 shrink-0" />}
@@ -190,7 +190,7 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
                     }}
                     className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors ${
                       selected
-                        ? "bg-navy-900 text-white dark:bg-navy-700"
+                        ? "bg-[#052D22] text-white dark:bg-nusa-primary"
                         : "hover:bg-muted"
                     }`}
                   >
@@ -201,7 +201,7 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
                       <span className="block truncate text-xs font-semibold" data-no-translate="true">
                         {ws.name}
                       </span>
-                      <span className="block truncate text-[10px] opacity-75">
+                      <span className="block truncate text-[11px] opacity-80">
                         {Meta.badge} · {ws.base_currency} · {ROLE_LABELS[ws.my_role ?? "owner"] ?? "Owner"}
                       </span>
                     </span>
@@ -219,10 +219,10 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
                   setCreateOpen(true);
                   setOpen(false);
                 }}
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-navy-900 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-navy-800 dark:bg-nusa-gold dark:text-navy-950"
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#052D22] px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-[#074434] dark:bg-nusa-gold dark:text-[#031D16]"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Buat Workspace Baru (Family / Bisnis)
+                Tambah Ruang Kerja
               </button>
             </div>
           </div>
@@ -243,10 +243,10 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="font-display text-lg font-extrabold text-foreground">
-                  Buat Workspace Enterprise
+                  Buat Ruang Kerja Baru
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Pisahkan pembukuan Pribadi, Keluarga, dan Multi-Bisnis dengan isolasi data penuh.
+                  Pisahkan pencatatan Pribadi, Keluarga, dan Bisnis secara rapi.
                 </p>
               </div>
               <button

@@ -20,7 +20,6 @@ import {
   PieChart,
   Plus,
   Smartphone,
-  Sparkles,
   Star,
   Target,
   TrendingUp,
@@ -192,25 +191,25 @@ export function DashboardView() {
 
   return (
     <div className="space-y-6">
-      {/* Enterprise Global Filter & Workspace Bar */}
+      {/* Workspace & Period Filter Bar */}
       <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3.5 shadow-xs sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-navy-900 text-nusa-goldlight dark:bg-navy-800">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#052D22] text-nusa-goldlight dark:bg-[#0A4736]">
               <Building2 className="h-4 w-4" />
             </span>
             <div className="min-w-0">
-              <p className="truncate font-display text-sm font-extrabold text-foreground" data-no-translate="true">
-                {activeWorkspace ? activeWorkspace.name : `Konsolidasi (${workspaces.length} Workspace)`}
+              <p className="truncate font-display text-sm font-bold text-foreground" data-no-translate="true">
+                {activeWorkspace ? activeWorkspace.name : `Konsolidasi (${workspaces.length} Ruang Kerja)`}
               </p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Periode: <strong className="text-foreground">{enterpriseMetrics.range.label}</strong> ·{" "}
                 {enterpriseMetrics.transactionCount} transaksi
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1">
             {(
               [
                 { id: "today", label: "Hari Ini" },
@@ -226,9 +225,9 @@ export function DashboardView() {
                   key={p.id}
                   type="button"
                   onClick={() => setDashFilter((prev) => ({ ...prev, preset: p.id }))}
-                  className={`rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                  className={`rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                     active
-                      ? "bg-navy-900 text-white dark:bg-nusa-gold dark:text-navy-950"
+                      ? "bg-[#052D22] text-white dark:bg-nusa-gold dark:text-[#031D16]"
                       : "bg-muted text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -303,7 +302,7 @@ export function DashboardView() {
               <BookOpen className="h-4 w-4" />
             </span>
             <p className="truncate text-xs font-bold text-foreground">
-              Panduan Interaktif Cara Pakai NUSARTA ({onboardingDoneCount}/3 selesai)
+              Panduan Singkat ({onboardingDoneCount}/3 selesai)
             </p>
           </div>
           <button
@@ -390,9 +389,9 @@ export function DashboardView() {
           {monthlyInsight.currentMonthExpense > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-nusa-primary/25 bg-nusa-primary/5 px-4 py-3 text-xs text-foreground">
               <div className="flex min-w-0 items-center gap-2.5">
-                <Sparkles className="h-4 w-4 shrink-0 text-brand" />
+                <TrendingUp className="h-4 w-4 shrink-0 text-brand" />
                 <p>
-                  <strong>Ringkasan Pintar:</strong>{" "}
+                  <strong>Ringkasan Bulan Ini:</strong>{" "}
                   {monthlyInsight.deltaPercent !== null ? (
                     monthlyInsight.isSavingMore ? (
                       <>
@@ -435,12 +434,12 @@ export function DashboardView() {
         </div>
       )}
 
-      {/* Enterprise Hero Balance + Drill-Down KPI Strip & Quick Actions */}
-      <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
+      {/* Balance Summary Card & Quick Actions */}
+      <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
         <div className="space-y-4">
           <div
             data-tour="hero-balance"
-            className="relative overflow-hidden rounded-3xl border border-nusa-gold/25 bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 p-6 text-white shadow-lg sm:p-7"
+            className="relative overflow-hidden rounded-2xl border border-nusa-gold/30 bg-gradient-to-br from-[#031D16] via-[#053024] to-[#08523E] p-5 text-white shadow-md sm:p-6"
           >
             <div
               aria-hidden="true"
@@ -453,32 +452,34 @@ export function DashboardView() {
                   onClick={() => setActiveTab("accounts")}
                   className="text-left text-xs font-semibold tracking-wide text-nusa-goldlight hover:underline"
                 >
-                  Total Saldo Terkonsolidasi ({activeAccounts.length} akun aktif)
+                  Total Saldo ({activeAccounts.length} akun aktif)
                 </button>
                 <button
                   type="button"
                   onClick={() => setHideBalance(!hideBalance)}
                   aria-label={hideBalance ? "Tampilkan saldo" : "Sembunyikan saldo"}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-slate-200 transition-colors hover:bg-white/20 hover:text-white"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 text-[#DCECE4] transition-colors hover:bg-white/20 hover:text-white"
                 >
                   {hideBalance ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              <p className="mt-1.5 font-display text-3xl font-extrabold tabular-nums tracking-tight sm:text-4xl">
+              <p className="mt-1.5 break-words font-display text-2xl font-extrabold tabular-nums tracking-tight sm:text-3xl lg:text-[34px]">
                 {masked(formatIdr(totalBalance))}
               </p>
-              <p className="mt-1 text-xs text-slate-300">
-                Arus kas bersih ({enterpriseMetrics.range.label}):{" "}
-                <strong
-                  className={
-                    enterpriseMetrics.netCashFlow >= 0 ? "text-emerald-300" : "text-red-300"
-                  }
-                >
-                  {masked(formatCompactIdr(enterpriseMetrics.netCashFlow))}
-                </strong>
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#CFE0D7]">
+                <span>
+                  Arus kas bersih ({enterpriseMetrics.range.label}):{" "}
+                  <strong
+                    className={
+                      enterpriseMetrics.netCashFlow >= 0 ? "text-[#7ADFA8]" : "text-red-300"
+                    }
+                  >
+                    {masked(formatCompactIdr(enterpriseMetrics.netCashFlow))}
+                  </strong>
+                </span>
                 {enterpriseMetrics.periodIncome > 0 && (
-                  <span className="ml-2 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-nusa-goldlight">
-                    Saving Rate {enterpriseMetrics.savingsRatePct}%
+                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-nusa-goldlight">
+                    Tabungan {enterpriseMetrics.savingsRatePct}%
                   </span>
                 )}
               </p>
@@ -488,9 +489,9 @@ export function DashboardView() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("accounts")}
-                  className="rounded-xl bg-white/[0.06] px-2.5 py-2 text-left transition-colors hover:bg-white/[0.12]"
+                  className="rounded-xl bg-white/[0.07] px-2.5 py-2 text-left transition-colors hover:bg-white/[0.13]"
                 >
-                  <span className="flex items-center gap-1 text-[10px] font-medium text-slate-300">
+                  <span className="flex items-center gap-1 text-[11px] font-medium text-[#CFE0D7]">
                     <Wallet className="h-3 w-3 text-nusa-goldlight" />
                     Kas
                   </span>
@@ -501,9 +502,9 @@ export function DashboardView() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("accounts")}
-                  className="rounded-xl bg-white/[0.06] px-2.5 py-2 text-left transition-colors hover:bg-white/[0.12]"
+                  className="rounded-xl bg-white/[0.07] px-2.5 py-2 text-left transition-colors hover:bg-white/[0.13]"
                 >
-                  <span className="flex items-center gap-1 text-[10px] font-medium text-slate-300">
+                  <span className="flex items-center gap-1 text-[11px] font-medium text-[#CFE0D7]">
                     <Landmark className="h-3 w-3 text-nusa-goldlight" />
                     Bank
                   </span>
@@ -514,9 +515,9 @@ export function DashboardView() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("accounts")}
-                  className="rounded-xl bg-white/[0.06] px-2.5 py-2 text-left transition-colors hover:bg-white/[0.12]"
+                  className="rounded-xl bg-white/[0.07] px-2.5 py-2 text-left transition-colors hover:bg-white/[0.13]"
                 >
-                  <span className="flex items-center gap-1 text-[10px] font-medium text-slate-300">
+                  <span className="flex items-center gap-1 text-[11px] font-medium text-[#CFE0D7]">
                     <Smartphone className="h-3 w-3 text-nusa-goldlight" />
                     E-Wallet
                   </span>
@@ -533,65 +534,65 @@ export function DashboardView() {
             <button
               type="button"
               onClick={() => setActiveTab("transactions")}
-              className="px-4 py-3.5 text-left transition-colors hover:bg-muted/40"
+              className="min-w-0 px-3.5 py-3 text-left transition-colors hover:bg-muted/40 sm:px-4 sm:py-3.5"
             >
-              <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                <ArrowDownLeft className="h-3.5 w-3.5 text-positive" />
-                Pemasukan ({enterpriseMetrics.range.label})
+              <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                <ArrowDownLeft className="h-3.5 w-3.5 shrink-0 text-positive" />
+                <span className="truncate">Pemasukan</span>
               </p>
-              <p className="mt-1 font-display text-base font-extrabold tabular-nums text-positive sm:text-lg">
+              <p className="mt-1 truncate font-display text-sm font-extrabold tabular-nums text-positive sm:text-lg">
                 {masked(formatIdr(enterpriseMetrics.periodIncome))}
               </p>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("transactions")}
-              className="px-4 py-3.5 text-left transition-colors hover:bg-muted/40"
+              className="min-w-0 px-3.5 py-3 text-left transition-colors hover:bg-muted/40 sm:px-4 sm:py-3.5"
             >
-              <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                <ArrowUpRight className="h-3.5 w-3.5 text-negative" />
-                Pengeluaran ({enterpriseMetrics.range.label})
+              <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-negative" />
+                <span className="truncate">Pengeluaran</span>
               </p>
-              <p className="mt-1 font-display text-base font-extrabold tabular-nums text-negative sm:text-lg">
+              <p className="mt-1 truncate font-display text-sm font-extrabold tabular-nums text-negative sm:text-lg">
                 {masked(formatIdr(enterpriseMetrics.periodExpense))}
               </p>
             </button>
           </div>
 
-          {/* 4 Quick Action Tiles — Enterprise Navy + Gold */}
+          {/* 4 Quick Action Tiles — Signature NUSARTA Emerald + Gold */}
           <div data-tour="quick-actions" className="space-y-4">
-          <div className="grid grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-4 gap-2">
             <button
               type="button"
               onClick={() => openAddTransaction("expense")}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-navy-900 px-2 py-3 text-white shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-navy-800 dark:bg-navy-800 dark:hover:bg-navy-700"
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#052D22] px-2 py-3 text-white shadow-xs transition-transform hover:-translate-y-0.5 hover:bg-[#074434] dark:bg-[#0A3E2F] dark:hover:bg-[#0E513E]"
             >
               <Plus className="h-5 w-5 text-nusa-goldlight" />
-              <span className="text-[11px] font-semibold">Tambah</span>
+              <span className="text-xs font-semibold">Tambah</span>
             </button>
             <button
               type="button"
               onClick={() => openAddTransaction("transfer")}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-navy-900 px-2 py-3 text-white shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-navy-800 dark:bg-navy-800 dark:hover:bg-navy-700"
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#052D22] px-2 py-3 text-white shadow-xs transition-transform hover:-translate-y-0.5 hover:bg-[#074434] dark:bg-[#0A3E2F] dark:hover:bg-[#0E513E]"
             >
               <ArrowLeftRight className="h-5 w-5 text-nusa-goldlight" />
-              <span className="text-[11px] font-semibold">Transfer</span>
+              <span className="text-xs font-semibold">Transfer</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("budgets")}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-navy-900 px-2 py-3 text-white shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-navy-800 dark:bg-navy-800 dark:hover:bg-navy-700"
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#052D22] px-2 py-3 text-white shadow-xs transition-transform hover:-translate-y-0.5 hover:bg-[#074434] dark:bg-[#0A3E2F] dark:hover:bg-[#0E513E]"
             >
               <PieChart className="h-5 w-5 text-nusa-goldlight" />
-              <span className="text-[11px] font-semibold">Budget</span>
+              <span className="text-xs font-semibold">Anggaran</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("reports")}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-navy-900 px-2 py-3 text-white shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-navy-800 dark:bg-navy-800 dark:hover:bg-navy-700"
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#052D22] px-2 py-3 text-white shadow-xs transition-transform hover:-translate-y-0.5 hover:bg-[#074434] dark:bg-[#0A3E2F] dark:hover:bg-[#0E513E]"
             >
               <BarChart3 className="h-5 w-5 text-nusa-goldlight" />
-              <span className="text-[11px] font-semibold">Laporan</span>
+              <span className="text-xs font-semibold">Laporan</span>
             </button>
           </div>
 
@@ -716,25 +717,25 @@ export function DashboardView() {
           )}
         </section>
 
-        <section className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+        <section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-navy-900/10 text-navy-900 dark:bg-navy-700/40 dark:text-nusa-goldlight">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-nusa-primary/12 text-brand">
                 <Link2 className="h-4 w-4" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <h2 className="font-display text-sm font-bold text-foreground">
-                  Status Sinkronisasi Bank &amp; E-Wallet
+                  Koneksi Bank &amp; E-Wallet
                 </h2>
-                <p className="text-[11px] text-muted-foreground">
-                  NUSARTA Connect · Zero PIN/OTP Bank
+                <p className="text-xs text-muted-foreground">
+                  NUSARTA Connect · Tanpa PIN &amp; OTP Bank
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setActiveTab("hub")}
-              className="text-xs font-semibold text-brand hover:underline"
+              className="shrink-0 text-xs font-semibold text-brand hover:underline"
             >
               Kelola
             </button>
@@ -743,32 +744,32 @@ export function DashboardView() {
             <button
               type="button"
               onClick={() => setActiveTab("hub")}
-              className="rounded-2xl border border-border bg-background p-3 text-left transition-colors hover:border-navy-700/50"
+              className="rounded-xl border border-border bg-background p-3 text-left transition-colors hover:border-brand/50"
             >
-              <p className="text-[11px] text-muted-foreground">Koneksi Resmi Aktif</p>
+              <p className="text-xs text-muted-foreground">Koneksi Aktif</p>
               <p className="mt-1 font-display text-xl font-extrabold tabular-nums text-foreground">
                 {data.connections.filter((c) => c.status === "active").length}
               </p>
-              <p className="mt-0.5 text-[10px] text-muted-foreground">
-                Provider Balance API / Sandbox
+              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                Saldo penyedia resmi
               </p>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("accounts")}
-              className="rounded-2xl border border-border bg-background p-3 text-left transition-colors hover:border-navy-700/50"
+              className="rounded-xl border border-border bg-background p-3 text-left transition-colors hover:border-brand/50"
             >
-              <p className="text-[11px] text-muted-foreground">Rekening Buku Besar</p>
+              <p className="text-xs text-muted-foreground">Rekening Tercatat</p>
               <p className="mt-1 font-display text-xl font-extrabold tabular-nums text-foreground">
                 {activeAccounts.length}
               </p>
-              <p className="mt-0.5 text-[10px] text-muted-foreground">
-                NUSARTA Ledger Balance
+              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                Saldo buku besar
               </p>
             </button>
           </div>
-          <p className="mt-3 rounded-xl bg-muted/60 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
-            Saldo resmi hanya tampil dari koneksi terotorisasi penyedia. Rekening lainnya dikelola sebagai <strong>NUSARTA Ledger Balance</strong> dan dapat direkonsiliasi kapan saja.
+          <p className="mt-3 rounded-xl bg-muted/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+            Saldo penyedia tampil otomatis untuk rekening terhubung. Rekening lain dihitung dari catatan transaksi dan dapat direkonsiliasi kapan saja.
           </p>
         </section>
       </div>

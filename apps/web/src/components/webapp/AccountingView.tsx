@@ -232,7 +232,7 @@ export function AccountingView() {
     if (!client || !nativeLedgerReady || !isPersistedWorkspace) {
       setBanner({
         kind: "err",
-        text: "Jalankan migrasi SQL Phase 2 & Phase 4 di Supabase SQL Editor untuk memposting jurnal permanen ke database.",
+        text: "Pilih ruang kerja aktif terlebih dahulu untuk memposting jurnal permanen.",
       });
       return;
     }
@@ -258,7 +258,7 @@ export function AccountingView() {
         { account_id: coa[0]?.id ?? "", debit: 0, credit: 0, description: "" },
         { account_id: coa[1]?.id ?? "", debit: 0, credit: 0, description: "" },
       ]);
-      setBanner({ kind: "ok", text: "Jurnal double-entry berhasil diposting (immutable & tercatat di Audit Trail)." });
+      setBanner({ kind: "ok", text: "Jurnal berhasil dicatat dan tersimpan di riwayat audit." });
       await loadAccountingData();
     } catch (err) {
       setBanner({
@@ -301,7 +301,7 @@ export function AccountingView() {
     if (!client || !nativeLedgerReady || !isPersistedWorkspace) {
       setBanner({
         kind: "err",
-        text: "Jalankan migrasi SQL Phase 4 di Supabase SQL Editor untuk menambah akun Chart of Accounts.",
+        text: "Pilih ruang kerja aktif terlebih dahulu untuk menambah akun pembukuan baru.",
       });
       return;
     }
@@ -339,33 +339,33 @@ export function AccountingView() {
   return (
     <div className="space-y-6">
       {/* Header & Integrity Status Banner */}
-      <div className="rounded-3xl border border-navy-800/20 bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 p-5 text-white shadow-lg sm:p-6">
+      <div className="rounded-2xl border border-nusa-gold/25 bg-gradient-to-br from-[#031D16] via-[#052D22] to-[#074A37] p-5 text-white shadow-md sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="inline-flex items-center gap-1.5 rounded-full border border-nusa-gold/35 bg-nusa-gold/15 px-3 py-1 text-[11px] font-bold text-nusa-goldlight">
               <Scale className="h-3.5 w-3.5" />
-              Double-Entry Accounting Engine · PSAK / IFRS
+              Akuntansi · Standar PSAK
             </p>
-            <h1 className="mt-2 font-display text-xl font-extrabold sm:text-2xl">
-              Sistem Akuntansi Enterprise
+            <h1 className="mt-2 font-display text-lg font-extrabold sm:text-xl">
+              Pembukuan &amp; Laporan Keuangan
             </h1>
-            <p className="mt-1 text-xs text-slate-300">
+            <p className="mt-1 text-xs text-[#CFE0D7]">
               {usingOperationalBridge
-                ? `Menampilkan proyeksi double-entry otomatis dari ${activeJournals.length} transaksi & saldo operasional real Anda. Posting jurnal manual akan tersimpan di buku besar permanen.`
-                : `Terhubung langsung ke ${nativeJournals.length} jurnal terposting permanen (immutable + reversal audit trail).`}
+                ? `Tersinkron otomatis dari ${activeJournals.length} transaksi operasional Anda. Jurnal manual tersimpan langsung di buku besar.`
+                : `Terhubung ke ${nativeJournals.length} jurnal tercatat dengan riwayat audit lengkap.`}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ${
                 trialBalance.isBalanced && balanceSheet.isBalanced
-                  ? "bg-emerald-500/20 text-emerald-300"
+                  ? "bg-emerald-500/20 text-[#7ADFA8]"
                   : "bg-red-500/20 text-red-300"
               }`}
             >
               <CheckCircle2 className="h-4 w-4" />
               {trialBalance.isBalanced && balanceSheet.isBalanced
-                ? "Neraca & Jurnal Seimbang (100%)"
+                ? "Neraca Seimbang"
                 : "Perlu Rekonsiliasi"}
             </span>
             <button
@@ -380,32 +380,32 @@ export function AccountingView() {
         </div>
 
         {/* Top Accounting KPI Strip */}
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-2xl bg-white/[0.06] p-3">
-            <p className="text-[11px] text-slate-300">Total Aset (Neraca)</p>
-            <p className="mt-1 font-display text-base font-extrabold tabular-nums text-white sm:text-lg">
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+          <div className="min-w-0 rounded-xl bg-white/[0.07] p-3">
+            <p className="text-[11px] text-[#CFE0D7]">Total Aset</p>
+            <p className="mt-1 truncate font-display text-sm font-extrabold tabular-nums text-white sm:text-lg">
               {formatIdr(balanceSheet.totalAssets)}
             </p>
           </div>
-          <div className="rounded-2xl bg-white/[0.06] p-3">
-            <p className="text-[11px] text-slate-300">Total Pendapatan</p>
-            <p className="mt-1 font-display text-base font-extrabold tabular-nums text-emerald-300 sm:text-lg">
+          <div className="min-w-0 rounded-xl bg-white/[0.07] p-3">
+            <p className="text-[11px] text-[#CFE0D7]">Total Pendapatan</p>
+            <p className="mt-1 truncate font-display text-sm font-extrabold tabular-nums text-[#7ADFA8] sm:text-lg">
               {formatIdr(profitLoss.totalRevenue)}
             </p>
           </div>
-          <div className="rounded-2xl bg-white/[0.06] p-3">
-            <p className="text-[11px] text-slate-300">Laba Bersih (Net Profit)</p>
+          <div className="min-w-0 rounded-xl bg-white/[0.07] p-3">
+            <p className="text-[11px] text-[#CFE0D7]">Laba Bersih</p>
             <p
-              className={`mt-1 font-display text-base font-extrabold tabular-nums sm:text-lg ${
+              className={`mt-1 truncate font-display text-sm font-extrabold tabular-nums sm:text-lg ${
                 profitLoss.netProfit >= 0 ? "text-nusa-goldlight" : "text-red-300"
               }`}
             >
               {formatIdr(profitLoss.netProfit)}
             </p>
           </div>
-          <div className="rounded-2xl bg-white/[0.06] p-3">
-            <p className="text-[11px] text-slate-300">Neraca Saldo (D = K)</p>
-            <p className="mt-1 font-display text-base font-extrabold tabular-nums text-white sm:text-lg">
+          <div className="min-w-0 rounded-xl bg-white/[0.07] p-3">
+            <p className="text-[11px] text-[#CFE0D7]">Neraca Saldo (D = K)</p>
+            <p className="mt-1 truncate font-display text-sm font-extrabold tabular-nums text-white sm:text-lg">
               {formatIdr(trialBalance.totalDebit)}
             </p>
           </div>
@@ -420,7 +420,7 @@ export function AccountingView() {
             { id: "trial", label: "Neraca Saldo", icon: Scale },
             { id: "journal", label: "Jurnal Umum", icon: BookOpen },
             { id: "ledger", label: "Buku Besar", icon: Layers },
-            { id: "coa", label: "Chart of Accounts", icon: ShieldCheck },
+            { id: "coa", label: "Bagan Akun", icon: ShieldCheck },
             { id: "periods", label: "Periode & Audit", icon: Lock },
           ] as Array<{ id: AccountingSubTab; label: string; icon: typeof Scale }>
         ).map((tab) => {
@@ -433,7 +433,7 @@ export function AccountingView() {
               onClick={() => setSubTab(tab.id)}
               className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
                 active
-                  ? "bg-navy-900 text-white shadow-xs dark:bg-nusa-gold dark:text-navy-950"
+                  ? "bg-[#052D22] text-white shadow-xs dark:bg-nusa-gold dark:text-[#031D16]"
                   : "border border-border bg-card text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -858,7 +858,7 @@ export function AccountingView() {
                 <button
                   type="submit"
                   disabled={posting || !journalCheck.ok}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-navy-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-navy-800 disabled:opacity-50 dark:bg-nusa-gold dark:text-navy-950"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#052D22] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#074434] disabled:opacity-50 dark:bg-nusa-gold dark:text-[#031D16]"
                 >
                   {posting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Lock className="h-3.5 w-3.5" />}
                   {posting ? "Memposting..." : "Posting Jurnal Permanen"}
@@ -872,7 +872,7 @@ export function AccountingView() {
               Daftar Jurnal ({activeJournals.length})
             </h2>
             <p className="text-xs text-muted-foreground">
-              Jurnal terposting bersifat immutable (tidak dapat dihapus/diubah). Koreksi dilakukan via Jurnal Pembalik.
+              Jurnal yang sudah dicatat tidak dapat dihapus atau diubah langsung. Koreksi dilakukan melalui Jurnal Pembalik.
             </p>
             <div className="mt-4 space-y-3">
               {activeJournals.slice(0, 30).map((j) => (
@@ -882,7 +882,7 @@ export function AccountingView() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className="font-mono font-bold text-navy-900 dark:text-nusa-goldlight">
+                      <span className="font-mono font-bold text-brand dark:text-nusa-goldlight">
                         {j.entry_number}
                       </span>{" "}
                       · <span className="text-muted-foreground">{j.entry_date}</span>
@@ -1055,7 +1055,7 @@ export function AccountingView() {
                 <button
                   type="submit"
                   disabled={addingCoa}
-                  className="inline-flex items-center justify-center rounded-xl bg-navy-900 px-3.5 py-2 text-xs font-bold text-white dark:bg-nusa-gold dark:text-navy-950"
+                  className="inline-flex items-center justify-center rounded-xl bg-[#052D22] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#074434] dark:bg-nusa-gold dark:text-[#031D16]"
                 >
                   {addingCoa ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-4 w-4" />}
                 </button>
@@ -1063,9 +1063,9 @@ export function AccountingView() {
             </form>
           </section>
 
-          <section className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+          <section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
             <h2 className="font-display text-base font-extrabold text-foreground">
-              Daftar Akun (Chart of Accounts — {coa.length} akun)
+              Bagan Akun ({coa.length} akun)
             </h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {coa.map((acc) => (
@@ -1075,7 +1075,7 @@ export function AccountingView() {
                 >
                   <div className="min-w-0">
                     <p className="truncate font-bold text-foreground">
-                      <span className="font-mono text-navy-900 dark:text-nusa-goldlight">
+                      <span className="font-mono text-brand dark:text-nusa-goldlight">
                         {acc.code}
                       </span>{" "}
                       · {acc.name}
@@ -1097,16 +1097,16 @@ export function AccountingView() {
       {/* 6. ACCOUNTING PERIODS & AUDIT TRAIL */}
       {subTab === "periods" && (
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+          <section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
             <h2 className="font-display text-base font-extrabold text-foreground">
-              Accounting Periods &amp; Period Lock
+              Periode Akuntansi &amp; Kunci Buku
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Periode yang dikunci (`closed`/`locked`) menolak posting maupun pembalik jurnal secara ketat di PostgreSQL.
+              Periode yang sudah ditutup atau dikunci tidak dapat menerima jurnal baru maupun pembalik agar laporan tetap akurat.
             </p>
             {periods.length === 0 ? (
               <p className="mt-4 rounded-2xl bg-muted/60 p-4 text-xs text-muted-foreground">
-                Semua periode akuntansi saat ini berstatus <strong>Open</strong>. Jalankan migrasi SQL Phase 4 untuk mengelola penguncian periode bulanan/tahunan.
+                Semua periode akuntansi saat ini berstatus <strong>Terbuka</strong> dan siap menerima pencatatan jurnal.
               </p>
             ) : (
               <div className="mt-4 space-y-2">
@@ -1130,12 +1130,12 @@ export function AccountingView() {
             )}
           </section>
 
-          <section className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+          <section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
             <h2 className="font-display text-base font-extrabold text-foreground">
-              Audit Trail Akuntansi (Immutable)
+              Riwayat Audit Akuntansi
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Setiap posting &amp; pembalik jurnal terekam permanen di tabel `audit_events` yang dilindungi trigger anti-hapus.
+              Setiap pencatatan dan pembalik jurnal terekam permanen dalam riwayat audit dan tidak dapat dihapus.
             </p>
             <div className="mt-4 space-y-2">
               {data.auditEvents.slice(0, 10).map((evt) => (

@@ -8,7 +8,6 @@ import {
   PieChart,
   ReceiptText,
   ShieldAlert,
-  Sparkles,
 } from "lucide-react";
 import { markAllNotificationsRead, markNotificationRead } from "@/lib/finance-api";
 import type { AppNotification } from "@/lib/finance-types";
@@ -31,7 +30,7 @@ function NotifIcon({ type }: { type: AppNotification["type"] }) {
   if (type === "budget") return <PieChart className="h-4 w-4 text-negative" />;
   if (type === "transfer") return <ArrowLeftRight className="h-4 w-4 text-brand" />;
   if (type === "transaction") return <ReceiptText className="h-4 w-4 text-positive" />;
-  return <Sparkles className="h-4 w-4 text-nusa-gold" />;
+  return <Bell className="h-4 w-4 text-nusa-gold" />;
 }
 
 export function NotificationPopover() {

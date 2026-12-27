@@ -516,8 +516,8 @@ export function NusartaChatBot({
             if (Date.now() - lastDragEndAtRef.current < 350) return;
             setOpen(true);
           }}
-          aria-label="Buka atau geser Asisten Bot NUSARTA"
-          title="Ketuk untuk chat · Tahan & geser ke mana saja"
+          aria-label="Buka Pusat Bantuan NUSARTA"
+          title="Buka Pusat Bantuan · Tahan & geser untuk pindah posisi"
           style={
             launcherPos
               ? {
@@ -529,25 +529,25 @@ export function NusartaChatBot({
                 }
               : { touchAction: "none" }
           }
-          className={`group fixed z-50 flex touch-none select-none items-center gap-2 rounded-full border border-nusa-gold/50 bg-gradient-to-br from-[#042A21]/95 via-[#064534]/95 to-[#085E46]/95 p-1.5 text-white shadow-[0_12px_32px_rgba(3,29,22,0.45)] backdrop-blur-md sm:pr-4 ${
+          className={`group fixed z-50 flex touch-none select-none items-center gap-2 rounded-full border border-nusa-gold/50 bg-gradient-to-br from-[#042A21]/95 via-[#064534]/95 to-[#085E46]/95 p-1.5 text-white shadow-[0_10px_28px_rgba(3,29,22,0.42)] backdrop-blur-md sm:pr-3.5 ${
             isDraggingLauncher
-              ? "cursor-grabbing ring-2 ring-nusa-gold/70 shadow-[0_18px_40px_rgba(3,29,22,0.65)]"
+              ? "cursor-grabbing ring-2 ring-nusa-gold/70 shadow-[0_16px_36px_rgba(3,29,22,0.62)]"
               : "nusarta-bot-float cursor-grab hover:brightness-110"
           } ${launcherPos ? "" : launcherPosClass}`}
         >
-          <span className="relative flex h-12 w-12 items-center justify-center sm:h-11 sm:w-11">
-            <BotMascotLogo className="h-12 w-12 sm:h-11 sm:w-11" />
+          <span className="relative flex h-11 w-11 items-center justify-center sm:h-10 sm:w-10">
+            <BotMascotLogo className="h-11 w-11 sm:h-10 sm:w-10" />
             <span
               aria-hidden="true"
-              className="absolute bottom-0.5 right-0.5 h-3 w-3 rounded-full bg-[#38D39F] ring-2 ring-[#042A21]"
+              className="absolute bottom-0.5 right-0.5 h-2.5 w-2.5 rounded-full bg-[#38D39F] ring-2 ring-[#042A21]"
             />
           </span>
           <span className="hidden text-left sm:block">
-            <span className="block font-display text-xs font-extrabold leading-tight text-white">
-              Asisten NUSARTA
+            <span className="block font-display text-xs font-bold leading-tight text-white">
+              Bantuan
             </span>
-            <span className="block text-[10px] text-[#F1D58B]">
-              2.000+ Panduan · Geser bebas
+            <span className="block text-[11px] text-[#CFE0D7]">
+              Panduan NUSARTA
             </span>
           </span>
         </button>
@@ -594,12 +594,12 @@ export function NusartaChatBot({
                 />
               </span>
               <div className="min-w-0">
-                <p className="flex items-center gap-1.5 font-display text-sm font-extrabold leading-tight text-white">
-                  Asisten NUSARTA
+                <p className="flex items-center gap-1.5 font-display text-sm font-bold leading-tight text-white">
+                  Pusat Bantuan NUSARTA
                   <GripHorizontal className="h-3.5 w-3.5 text-nusa-goldlight/75" aria-hidden="true" />
                 </p>
                 <p className="text-[11px] text-[#CFE0D7]">
-                  {totalQuestions.toLocaleString("id-ID")}+ panduan bergambar · Geser bebas
+                  Panduan penggunaan &amp; dukungan cepat
                 </p>
               </div>
             </div>
@@ -825,9 +825,9 @@ export function NusartaChatBot({
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ketik 'Ajari fungsi...' atau keluhanmu..."
-              aria-label="Tulis pesan untuk Asisten Bot NUSARTA"
-              className="w-full rounded-2xl border border-border bg-background px-3.5 py-2 text-[16px] text-foreground outline-none focus:border-brand sm:text-xs"
+              placeholder="Tulis pertanyaan atau kendala Anda..."
+              aria-label="Tulis pesan untuk Pusat Bantuan NUSARTA"
+              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-brand"
             />
             <button
               type="submit"

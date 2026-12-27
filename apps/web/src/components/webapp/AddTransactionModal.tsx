@@ -10,7 +10,7 @@ import {
   MicOff,
   Paperclip,
   Plus,
-  Sparkles,
+  Tag,
   WifiOff,
   X,
 } from "lucide-react";
@@ -543,7 +543,7 @@ export function AddTransactionModal() {
                       onClick={() => setCategoryId(smartSuggestion.id)}
                       className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-brand/30 bg-nusa-primary/10 px-2.5 py-1 text-[11px] font-semibold text-brand hover:bg-nusa-primary/15"
                     >
-                      <Sparkles className="h-3 w-3" />
+                      <Tag className="h-3 w-3" />
                       Saran otomatis: {smartSuggestion.name} (Gunakan)
                     </button>
                   )}

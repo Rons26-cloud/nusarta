@@ -112,7 +112,7 @@ export function TaxCenterView() {
     if (!client || !user || !dbReady || !isPersistedWs) {
       setBanner({
         kind: "err",
-        text: "Jalankan file SQL NUSARTA_ENTERPRISE_UPGRADE_ALL_IN_ONE.sql di Supabase SQL Editor untuk menyimpan transaksi pajak permanen.",
+        text: "Pilih ruang kerja aktif terlebih dahulu untuk menyimpan catatan pajak.",
       });
       return;
     }
@@ -133,7 +133,7 @@ export function TaxCenterView() {
       if (error) throw new Error(error.message);
       setTaxBase("");
       setRefNo("");
-      setBanner({ kind: "ok", text: "Transaksi pajak berhasil dicatat ke Tax Ledger." });
+      setBanner({ kind: "ok", text: "Transaksi pajak berhasil dicatat." });
       await loadTax();
     } catch (err) {
       setBanner({
@@ -148,18 +148,18 @@ export function TaxCenterView() {
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="rounded-3xl border border-navy-800/20 bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 p-5 text-white shadow-lg sm:p-6">
+      <div className="rounded-2xl border border-nusa-gold/25 bg-gradient-to-br from-[#031D16] via-[#052D22] to-[#074A37] p-5 text-white shadow-md sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="inline-flex items-center gap-1.5 rounded-full border border-nusa-gold/35 bg-nusa-gold/15 px-3 py-1 text-[11px] font-bold text-nusa-goldlight">
               <Percent className="h-3.5 w-3.5" />
-              Enterprise Tax Management · PPN &amp; PPh ({localePrefs.country})
+              Pajak · PPN &amp; PPh ({localePrefs.country})
             </p>
-            <h1 className="mt-2 font-display text-xl font-extrabold sm:text-2xl">
-              Pusat Pajak (Tax Center)
+            <h1 className="mt-2 font-display text-lg font-extrabold sm:text-xl">
+              Manajemen Pajak
             </h1>
-            <p className="mt-1 text-xs text-slate-300">
-              Kelola tarif pajak configurable (PPN 11%/12%, PPh Final 0,5%, PPh 21/23), Faktur Pajak Keluaran/Masukan, dan estimasi kewajiban pajak.
+            <p className="mt-1 text-xs text-[#CFE0D7]">
+              Kelola tarif PPN dan PPh, catat faktur pajak keluaran atau masukan, serta pantau estimasi kewajiban pajak.
             </p>
           </div>
           <button
@@ -172,34 +172,34 @@ export function TaxCenterView() {
           </button>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-2xl bg-white/[0.06] p-3">
-            <p className="text-[11px] text-slate-300">PPN Keluaran (Output)</p>
-            <p className="mt-1 font-display text-base font-extrabold tabular-nums text-white sm:text-lg">
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+          <div className="min-w-0 rounded-xl bg-white/[0.07] p-3">
+            <p className="text-[11px] text-[#CFE0D7]">PPN Keluaran</p>
+            <p className="mt-1 truncate font-display text-sm font-extrabold tabular-nums text-white sm:text-lg">
               {formatIdr(summary.ppnOutput)}
             </p>
           </div>
-          <div className="rounded-2xl bg-white/[0.06] p-3">
-            <p className="text-[11px] text-slate-300">PPN Masukan (Input)</p>
-            <p className="mt-1 font-display text-base font-extrabold tabular-nums text-emerald-300 sm:text-lg">
+          <div className="min-w-0 rounded-xl bg-white/[0.07] p-3">
+            <p className="text-[11px] text-[#CFE0D7]">PPN Masukan</p>
+            <p className="mt-1 truncate font-display text-sm font-extrabold tabular-nums text-[#7ADFA8] sm:text-lg">
               {formatIdr(summary.ppnInput)}
             </p>
           </div>
-          <div className="rounded-2xl bg-white/[0.06] p-3">
-            <p className="text-[11px] text-slate-300">
+          <div className="min-w-0 rounded-xl bg-white/[0.07] p-3">
+            <p className="text-[11px] text-[#CFE0D7]">
               {summary.netPpnPayable >= 0 ? "PPN Kurang Bayar" : "PPN Lebih Bayar"}
             </p>
             <p
-              className={`mt-1 font-display text-base font-extrabold tabular-nums sm:text-lg ${
-                summary.netPpnPayable >= 0 ? "text-nusa-goldlight" : "text-emerald-300"
+              className={`mt-1 truncate font-display text-sm font-extrabold tabular-nums sm:text-lg ${
+                summary.netPpnPayable >= 0 ? "text-nusa-goldlight" : "text-[#7ADFA8]"
               }`}
             >
               {formatIdr(Math.abs(summary.netPpnPayable))}
             </p>
           </div>
-          <div className="rounded-2xl bg-white/[0.06] p-3">
-            <p className="text-[11px] text-slate-300">Total Kewajiban Pajak</p>
-            <p className="mt-1 font-display text-base font-extrabold tabular-nums text-red-300 sm:text-lg">
+          <div className="min-w-0 rounded-xl bg-white/[0.07] p-3">
+            <p className="text-[11px] text-[#CFE0D7]">Kewajiban Pajak</p>
+            <p className="mt-1 truncate font-display text-sm font-extrabold tabular-nums text-red-300 sm:text-lg">
               {formatIdr(summary.totalTaxLiability)}
             </p>
           </div>
@@ -325,7 +325,7 @@ export function TaxCenterView() {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-navy-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-navy-800 disabled:opacity-50 dark:bg-nusa-gold dark:text-navy-950"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#052D22] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#074434] disabled:opacity-50 dark:bg-nusa-gold dark:text-[#031D16]"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-4 w-4" />}
               {saving ? "Menyimpan..." : "Simpan Transaksi Pajak"}
@@ -349,14 +349,14 @@ export function TaxCenterView() {
               >
                 <div className="min-w-0">
                   <p className="truncate font-bold text-foreground">
-                    <span className="font-mono text-navy-900 dark:text-nusa-goldlight">
+                    <span className="font-mono text-brand dark:text-nusa-goldlight">
                       {r.code}
                     </span>{" "}
                     · {r.name}
                   </p>
                   <p className="text-[11px] uppercase text-muted-foreground">{r.tax_type}</p>
                 </div>
-                <span className="shrink-0 rounded-full bg-navy-900/10 px-2.5 py-1 font-mono text-xs font-extrabold text-navy-900 dark:bg-nusa-gold/20 dark:text-nusa-goldlight">
+                <span className="shrink-0 rounded-full bg-nusa-primary/12 px-2.5 py-1 font-mono text-xs font-extrabold text-brand dark:bg-nusa-gold/20 dark:text-nusa-goldlight">
                   {r.rate_pct}%
                 </span>
               </div>
@@ -384,7 +384,7 @@ export function TaxCenterView() {
                 <tr className="border-b border-border text-muted-foreground">
                   <th className="py-2 pr-3">Tanggal</th>
                   <th className="py-2 pr-3">Kode</th>
-                  <th className="py-2 pr-3">Arah</th>
+                  <th className="py-2 pr-3">Jenis</th>
                   <th className="py-2 pr-3">Referensi</th>
                   <th className="py-2 pr-3 text-right">DPP</th>
                   <th className="py-2 text-right">Pajak</th>
@@ -395,7 +395,13 @@ export function TaxCenterView() {
                   <tr key={t.id}>
                     <td className="py-2 pr-3 tabular-nums">{t.transaction_date}</td>
                     <td className="py-2 pr-3 font-mono font-semibold">{t.tax_code}</td>
-                    <td className="py-2 pr-3 uppercase">{t.direction}</td>
+                    <td className="py-2 pr-3">
+                      {t.direction === "output"
+                        ? "Keluaran"
+                        : t.direction === "input"
+                          ? "Masukan"
+                          : "Potong/Setor"}
+                    </td>
                     <td className="py-2 pr-3 font-mono text-muted-foreground">
                       {t.reference_number || "—"}
                     </td>

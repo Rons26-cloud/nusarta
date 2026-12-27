@@ -266,7 +266,7 @@ export function PinLockOverlay({
     }
     const supabase = getSupabaseClient();
     if (!supabase) {
-      setError("Koneksi Supabase belum dikonfigurasi.");
+      setError("Layanan keamanan sedang tidak tersedia. Muat ulang halaman lalu coba lagi.");
       return;
     }
     setForgotLoading(true);
@@ -298,7 +298,7 @@ export function PinLockOverlay({
     }
     const supabase = getSupabaseClient();
     if (!supabase) {
-      setError("Koneksi Supabase belum dikonfigurasi.");
+      setError("Layanan keamanan sedang tidak tersedia. Muat ulang halaman lalu coba lagi.");
       return;
     }
     setForgotLoading(true);
@@ -329,7 +329,7 @@ export function PinLockOverlay({
     }
     const supabase = getSupabaseClient();
     if (!supabase) {
-      setError("Koneksi Supabase belum dikonfigurasi.");
+      setError("Layanan keamanan sedang tidak tersedia. Muat ulang halaman lalu coba lagi.");
       return;
     }
     setForgotLoading(true);

@@ -45,7 +45,7 @@ import {
   sendBrowserReminderNotification,
   shouldTriggerDailyReminder,
 } from "@/lib/reminder-engine";
-import { getSupabaseClient, getSupabaseUrl } from "@/lib/supabase";
+import { getSupabaseClient } from "@/lib/supabase";
 import { type AppTab, useWorkspace } from "./WorkspaceContext";
 import { DashboardView } from "./DashboardView";
 import { AccountsView } from "./AccountsView";
@@ -81,49 +81,48 @@ const NAV_GROUPS: Array<{
   items: Array<{ id: AppTab; label: string; icon: typeof Home }>;
 }> = [
   {
-    group: "GLOBAL",
+    group: "UTAMA",
     items: [
-      { id: "dashboard", label: "Dashboard", icon: Home },
+      { id: "dashboard", label: "Beranda", icon: Home },
       { id: "transactions", label: "Transaksi", icon: Wallet },
       { id: "accounts", label: "Rekening & Akun", icon: Landmark },
       { id: "reports", label: "Laporan Keuangan", icon: BarChart3 },
     ],
   },
   {
-    group: "PERSONAL",
+    group: "PRIBADI",
     items: [
-      { id: "budgets", label: "Budget", icon: PieChart },
+      { id: "budgets", label: "Anggaran", icon: PieChart },
       { id: "goals", label: "Tujuan Tabungan", icon: Target },
-      { id: "wealth", label: "Aset & Net Worth", icon: Gem },
+      { id: "wealth", label: "Aset & Kekayaan", icon: Gem },
       { id: "debts", label: "Hutang & Piutang", icon: CalendarClock },
       { id: "calendar", label: "Kalender Arus Kas", icon: Calendar },
     ],
   },
   {
-    group: "FAMILY & BUSINESS",
+    group: "BISNIS & KELUARGA",
     items: [
       { id: "business", label: "Bisnis & Keluarga", icon: Store },
-      { id: "calculators", label: "Kalkulator & Kurs FX", icon: Calculator },
+      { id: "calculators", label: "Kalkulator & Kurs", icon: Calculator },
       { id: "import", label: "Impor & Scan Struk", icon: FileSpreadsheet },
     ],
   },
   {
-    group: "ACCOUNTING",
-    items: [{ id: "accounting", label: "Akuntansi & Buku Besar", icon: Scale }],
+    group: "AKUNTANSI & PAJAK",
+    items: [
+      { id: "accounting", label: "Pembukuan & Neraca", icon: Scale },
+      { id: "tax", label: "Pajak (PPN & PPh)", icon: Percent },
+    ],
   },
   {
-    group: "TAX",
-    items: [{ id: "tax", label: "Pajak (PPN & PPh)", icon: Percent }],
-  },
-  {
-    group: "INTEGRATION",
+    group: "INTEGRASI",
     items: [{ id: "hub", label: "NUSARTA Connect", icon: ArrowLeftRight }],
   },
   {
-    group: "GOVERNANCE",
+    group: "PENGATURAN",
     items: [
       { id: "security", label: "Keamanan & Audit", icon: ShieldCheck },
-      { id: "settings", label: "Pengaturan & Akun", icon: Settings },
+      { id: "settings", label: "Pengaturan & Profil", icon: Settings },
     ],
   },
 ];
@@ -302,50 +301,29 @@ export function AppShell() {
   if (!configured) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-nusa-deepest via-nusa-dark to-[#05291E] p-4 text-white">
-        <div className="w-full max-w-lg rounded-3xl border border-white/15 bg-[#07261C]/90 p-7 shadow-2xl">
+        <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#07261C]/95 p-6 shadow-2xl">
           <div className="flex items-center gap-3">
-            <AlertTriangle className="h-7 w-7 shrink-0 text-nusa-goldlight" />
-            <h1 className="font-display text-xl font-bold">
-              Konfigurasi Supabase Diperlukan
+            <AlertTriangle className="h-6 w-6 shrink-0 text-nusa-goldlight" />
+            <h1 className="font-display text-lg font-bold">
+              Layanan Sedang Disiapkan
             </h1>
           </div>
           <p className="mt-3 text-sm leading-relaxed text-[#CFE0D7]">
-            Web App NUSARTA sudah siap terhubung ke proyek Supabase{" "}
-            <code className="rounded bg-black/30 px-1.5 py-0.5 text-nusa-goldlight">
-              {getSupabaseUrl()}
-            </code>
-            , namun variabel publik{" "}
-            <code className="rounded bg-black/30 px-1.5 py-0.5 text-nusa-goldlight">
-              NEXT_PUBLIC_SUPABASE_ANON_KEY
-            </code>{" "}
-            belum diisi di environment build Cloudflare Workers / lokal.
+            Koneksi ke server akun NUSARTA sedang dalam pemeliharaan sementara. Silakan muat ulang
+            halaman atau coba beberapa saat lagi.
           </p>
-          <ol className="mt-4 list-decimal space-y-2 pl-5 text-xs leading-relaxed text-[#B7CBBF]">
-            <li>
-              Buka Dashboard Supabase → <strong>Project Settings → API</strong> dan salin{" "}
-              <em>anon / publishable key</em>.
-            </li>
-            <li>
-              Tambahkan <code className="rounded bg-black/30 px-1">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>{" "}
-              (dan <code className="rounded bg-black/30 px-1">NEXT_PUBLIC_SUPABASE_URL</code>) di
-              Cloudflare Workers Build Variables lalu redeploy.
-            </li>
-            <li>
-              Tambahkan URL situs ini ke Supabase <strong>Authentication → URL Configuration</strong>.
-            </li>
-          </ol>
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-5 flex flex-wrap gap-2.5">
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center rounded-xl bg-nusa-gold px-5 py-2.5 text-sm font-semibold text-nusa-deepest hover:bg-nusa-goldlight"
+              className="inline-flex min-h-10 items-center rounded-xl bg-nusa-gold px-4 py-2 text-xs font-bold text-nusa-deepest hover:bg-nusa-goldlight"
             >
               Kembali ke Beranda
             </Link>
             <Link
               href="/download"
-              className="inline-flex min-h-11 items-center rounded-xl border border-white/20 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
+              className="inline-flex min-h-10 items-center rounded-xl border border-white/20 px-4 py-2 text-xs font-semibold text-white hover:bg-white/10"
             >
-              Download APK Android
+              Unduh Aplikasi Android
             </Link>
           </div>
         </div>
@@ -390,8 +368,8 @@ export function AppShell() {
   return (
     <AutoTranslateBoundary language={localePrefs.language} currency={localePrefs.currency}>
     <div className="nusarta-enterprise nusarta-app-shell flex w-full overflow-x-clip bg-background text-foreground">
-      {/* Desktop Enterprise Navy Sidebar — permanently fixed so it never scrolls with page content */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-navy-800/90 bg-navy-900 text-slate-100 lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex">
+      {/* Desktop Signature Emerald Sidebar — fixed so it stays anchored during page scroll */}
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-white/10 bg-[#04241B] text-[#E8F2EC] lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex">
         <div className="flex h-16 items-center gap-3 border-b border-white/10 px-5">
           <Link href="/" className="flex items-center gap-2.5">
             <div className="relative h-9 w-9 overflow-hidden rounded-xl bg-white/10 p-1">
@@ -408,7 +386,7 @@ export function AppShell() {
                 NUS<span className="text-nusa-goldlight">A</span>RT
                 <span className="text-nusa-goldlight">A</span>
               </span>
-              <p className="text-[10px] font-medium text-slate-300">Enterprise Finance</p>
+              <p className="text-[11px] font-medium text-[#B7CBBF]">Manajemen Keuangan</p>
             </div>
           </Link>
         </div>
@@ -420,7 +398,7 @@ export function AppShell() {
         <nav aria-label="Menu aplikasi" className="flex-1 space-y-4 overflow-y-auto px-3 py-3.5">
           {NAV_GROUPS.map((section) => (
             <div key={section.group}>
-              <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+              <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-[#8EB09F]">
                 {section.group}
               </p>
               <div className="space-y-0.5">
@@ -434,8 +412,8 @@ export function AppShell() {
                       onClick={() => setActiveTab(item.id)}
                       className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium transition-colors ${
                         active
-                          ? "bg-nusa-gold font-bold text-navy-950 shadow-xs"
-                          : "text-slate-300 hover:bg-white/10 hover:text-white"
+                          ? "bg-nusa-gold font-bold text-[#031D16] shadow-xs"
+                          : "text-[#CFE0D7] hover:bg-white/10 hover:text-white"
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
@@ -475,7 +453,7 @@ export function AppShell() {
           <button
             type="button"
             onClick={() => void signOut()}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 px-3 py-2 text-xs font-semibold text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 px-3 py-2 text-xs font-semibold text-[#CFE0D7] transition-colors hover:bg-white/10 hover:text-white"
           >
             <LogOut className="h-3.5 w-3.5" />
             {uiStrings.signOut}
@@ -485,7 +463,7 @@ export function AppShell() {
 
       {/* Main Content — offset by fixed desktop sidebar width */}
       <div className="flex min-w-0 max-w-full flex-1 flex-col overflow-x-clip pb-24 lg:pl-64 lg:pb-0">
-        <header className="nusarta-safe-top sticky top-0 z-30 select-none border-b border-navy-800/80 bg-gradient-to-r from-navy-950 via-navy-900 to-navy-800 px-3.5 pb-3 text-white shadow-md sm:px-6 sm:py-3 lg:px-8">
+        <header className="nusarta-safe-top sticky top-0 z-30 select-none border-b border-white/10 bg-gradient-to-r from-[#031D16] via-[#052D22] to-[#074736] px-3.5 pb-2.5 text-white shadow-sm sm:px-6 sm:py-3 lg:px-8">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 sm:gap-3">
             <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
               <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl bg-white/10 p-1 sm:h-10 sm:w-10 lg:hidden">
@@ -631,12 +609,18 @@ export function AppShell() {
           </div>
         </header>
 
-        {/* Mobile Workspace & quick tab switcher for all modules */}
-        <div className="flex items-center justify-between gap-2 border-b border-navy-800/50 bg-navy-900 px-3.5 py-2 text-white lg:hidden">
+        {/* Mobile Workspace switcher + functional Search button */}
+        <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#04241B] px-3.5 py-2 text-white lg:hidden">
           <WorkspaceSwitcher compact />
-          <span className="truncate text-[10px] font-medium text-slate-300">
-            Your Money · Business · Control
-          </span>
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Cari transaksi atau menu"
+            className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-medium text-[#E5F2EB] transition-colors active:bg-white/20"
+          >
+            <Search className="h-3.5 w-3.5 text-nusa-goldlight" />
+            <span>{uiStrings.search}</span>
+          </button>
         </div>
         <div className="no-scrollbar flex select-none gap-1.5 overflow-x-auto border-b border-border/70 bg-card/95 px-3.5 py-2 lg:hidden">
           {NAV_ITEMS.map((item) => {
@@ -646,9 +630,9 @@ export function AppShell() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                   active
-                    ? "bg-navy-900 text-white shadow-xs dark:bg-nusa-gold dark:text-navy-950"
+                    ? "bg-[#052D22] text-white shadow-xs dark:bg-nusa-gold dark:text-[#031D16]"
                     : "bg-muted text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -873,8 +857,8 @@ export function AppShell() {
                           }}
                           className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-center transition-colors ${
                             active
-                              ? "border-navy-900 bg-navy-900 text-white dark:border-nusa-gold dark:bg-nusa-gold dark:text-navy-950"
-                              : "border-border bg-background text-foreground hover:border-navy-700/50"
+                              ? "border-[#052D22] bg-[#052D22] text-white dark:border-nusa-gold dark:bg-nusa-gold dark:text-[#031D16]"
+                              : "border-border bg-background text-foreground hover:border-brand/50"
                           }`}
                         >
                           <Icon className="h-5 w-5" />

@@ -11,7 +11,7 @@ import {
   Loader2,
   Plus,
   ShieldCheck,
-  Sparkles,
+  Tag,
   Star,
   Trash2,
   Users,
@@ -265,7 +265,7 @@ export function HubTransferView() {
                   </span>
                 </div>
                 <p className="flex items-center gap-1 text-[11px] text-nusa-goldlight">
-                  <Sparkles className="h-3.5 w-3.5" />
+                  <Tag className="h-3.5 w-3.5" />
                   Kategori otomatis: {parsedNotif.suggestedCategoryName}
                 </p>
                 {parsedNotif.detectedBalance !== null && (

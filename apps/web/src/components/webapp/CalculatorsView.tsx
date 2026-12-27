@@ -11,7 +11,7 @@ import {
   PiggyBank,
   Ruler,
   ShieldCheck,
-  Sparkles,
+  Scale,
   TrendingUp,
 } from "lucide-react";
 import {
@@ -69,7 +69,7 @@ const TABS: Array<{ id: CalcTab; label: string; icon: typeof Calculator }> = [
   { id: "salary", label: "Gaji Bersih", icon: Briefcase },
   { id: "retirement", label: "Dana Pensiun", icon: PiggyBank },
   { id: "emergency", label: "Dana Darurat", icon: ShieldCheck },
-  { id: "zakat", label: "Zakat Maal", icon: Sparkles },
+  { id: "zakat", label: "Zakat Maal", icon: Scale },
   { id: "units", label: "Konversi Satuan", icon: Ruler },
 ];
 

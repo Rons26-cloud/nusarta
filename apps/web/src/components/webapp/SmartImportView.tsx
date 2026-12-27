@@ -9,7 +9,6 @@ import {
   FileSpreadsheet,
   Loader2,
   ReceiptText,
-  Sparkles,
   Upload,
 } from "lucide-react";
 import { formatMoneyInput, parseMoneyInput } from "@/lib/currency-input";
@@ -596,7 +595,7 @@ export function SmartImportView() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
             <h2 className="flex items-center gap-2 font-display text-base font-bold text-foreground sm:text-lg">
-              <Sparkles className="h-4 w-4 text-brand" />
+              <FileSpreadsheet className="h-4 w-4 text-brand" />
               Impor File CSV
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">

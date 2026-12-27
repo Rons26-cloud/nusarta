@@ -893,21 +893,20 @@ export function NusartaConnectView() {
                   NUSARTA CONNECT
                 </h2>
                 <span className="rounded-full border border-nusa-gold/40 bg-nusa-gold/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-nusa-goldlight">
-                  SNAP BI · OAuth 2.0 · Sandbox Ready
+                  Integrasi Resmi · Mode Uji Coba
                 </span>
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-slate-300">
-                Integrasi Bank &amp; E-Wallet resmi, Transfer terverifikasi, Dual Balance (Saldo
-                Penyedia vs Ledger NUSARTA), Bukti Transaksi resmi, Rekonsiliasi Mutasi, &amp;
-                Webhook HMAC-SHA256.
+              <p className="mt-1 text-xs leading-relaxed text-[#CFE0D7]">
+                Hubungkan rekening bank &amp; e-wallet, pantau saldo penyedia dan catatan pembukuan,
+                ekspor ke Google Sheets, serta lakukan rekonsiliasi mutasi CSV.
               </p>
             </div>
           </div>
-          <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-2 text-[11px] text-emerald-200">
-            <p className="font-bold">Zero Credential Harvesting</p>
-            <p className="text-[10px] text-emerald-100/80">
-              NUSARTA TIDAK pernah meminta/menyimpan PIN ATM, PIN m-Banking, PIN DANA, Password Bank,
-              atau OTP.
+          <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-2 text-[11px] text-emerald-100">
+            <p className="font-bold">Tanpa PIN &amp; OTP Bank</p>
+            <p className="text-[11px] text-emerald-100/85">
+              NUSARTA tidak pernah meminta atau menyimpan PIN ATM, PIN m-Banking, PIN e-wallet, kata
+              sandi bank, maupun OTP.
             </p>
           </div>
         </div>
@@ -916,11 +915,11 @@ export function NusartaConnectView() {
         <div className="mt-4 flex flex-wrap gap-1.5 rounded-2xl bg-white/10 p-1">
           {(
             [
-              { id: "accounts", label: "Connected Accounts", icon: Link2 },
-              { id: "transfer", label: "Transfer & Payments", icon: Send },
+              { id: "accounts", label: "Rekening Terhubung", icon: Link2 },
+              { id: "transfer", label: "Transfer & Bayar", icon: Send },
               { id: "sheets", label: "Google Sheets", icon: FileSpreadsheet },
-              { id: "reconciliation", label: "Reconciliation & CSV", icon: FileSpreadsheet },
-              { id: "webhooks", label: "Webhooks & Sync Logs", icon: Webhook },
+              { id: "reconciliation", label: "Rekonsiliasi CSV", icon: FileSpreadsheet },
+              { id: "webhooks", label: "Riwayat Sinkronisasi", icon: Webhook },
             ] as const
           ).map((tab) => {
             const Icon = tab.icon;
@@ -930,10 +929,10 @@ export function NusartaConnectView() {
                 key={tab.id}
                 type="button"
                 onClick={() => setSection(tab.id)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
                   active
-                    ? "bg-nusa-gold text-[#071426] shadow-sm"
-                    : "text-slate-200 hover:bg-white/10 hover:text-white"
+                    ? "bg-nusa-gold text-[#031D16] shadow-xs"
+                    : "text-[#DCECE4] hover:bg-white/10 hover:text-white"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -979,23 +978,23 @@ export function NusartaConnectView() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="font-display text-base font-bold text-foreground">
-                  Connected Financial Accounts ({connections.length})
+                  Rekening Bank &amp; E-Wallet Terhubung ({connections.length})
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  Menampilkan 2 jenis saldo transparan: <strong>Provider Balance</strong> (konfirmasi
-                  penyedia) &amp; <strong>NUSARTA Ledger Balance</strong> (catatan terverifikasi).
+                  Menampilkan <strong>Saldo Penyedia</strong> (dari otorisasi resmi) berdampingan
+                  dengan <strong>Saldo Tercatat</strong> di buku besar Anda.
                 </p>
               </div>
               <span className="rounded-full border border-border bg-muted px-3 py-1 text-[11px] font-semibold text-muted-foreground">
-                7 Status Resmi Didukung
+                Sinkronisasi Terverifikasi
               </span>
             </div>
 
             {connections.length === 0 ? (
               <div className="mt-4 rounded-2xl border border-dashed border-border bg-muted/30 p-6 text-center text-xs text-muted-foreground">
                 Belum ada rekening bank atau e-wallet yang terhubung. Pilih penyedia di katalog bawah
-                (misal <strong>DANA</strong> atau <strong>BCA</strong>) dan tekan{" "}
-                <strong>Connect</strong> untuk memulai alur OAuth Sandbox yang aman.
+                (misalnya <strong>DANA</strong> atau <strong>BCA</strong>) lalu tekan{" "}
+                <strong>Hubungkan</strong>.
               </div>
             ) : (
               <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -1019,7 +1018,7 @@ export function NusartaConnectView() {
                             <span className="font-display text-sm font-bold text-foreground">
                               {conn.providerName}
                             </span>
-                            <span className="rounded-md bg-navy-900/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-navy-900 dark:bg-white/10 dark:text-slate-200">
+                            <span className="rounded-md bg-nusa-primary/12 px-1.5 py-0.5 text-[10px] font-bold uppercase text-brand dark:bg-white/10 dark:text-[#DCECE4]">
                               {conn.integrationMode}
                             </span>
                           </div>
@@ -1043,22 +1042,22 @@ export function NusartaConnectView() {
                       <div className="mt-3 grid grid-cols-2 gap-2.5 rounded-xl border border-border/70 bg-card p-3">
                         <div>
                           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Provider Balance
+                            Saldo Penyedia
                           </p>
-                          <p className="mt-0.5 font-display text-base font-extrabold text-foreground">
+                          <p className="mt-0.5 font-display text-base font-extrabold tabular-nums text-foreground">
                             {formatIdr(dual.providerBalance)}
                           </p>
                           {dual.pendingReserve > 0 && (
                             <p className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">
-                              Pending Reserve: {formatIdr(dual.pendingReserve)}
+                              Dana Ditahan: {formatIdr(dual.pendingReserve)}
                             </p>
                           )}
                         </div>
                         <div>
                           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            NUSARTA Ledger Balance
+                            Saldo Tercatat
                           </p>
-                          <p className="mt-0.5 font-display text-base font-extrabold text-foreground">
+                          <p className="mt-0.5 font-display text-base font-extrabold tabular-nums text-foreground">
                             {formatIdr(dual.ledgerBalance)}
                           </p>
                           <p
@@ -1107,7 +1106,7 @@ export function NusartaConnectView() {
                               );
                               setSection("transfer");
                             }}
-                            className="inline-flex items-center gap-1 rounded-xl bg-navy-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-navy-800 dark:bg-nusa-gold dark:text-[#071426]"
+                            className="inline-flex items-center gap-1 rounded-xl bg-[#052D22] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#074434] dark:bg-nusa-gold dark:text-[#031D16]"
                           >
                             <Send className="h-3.5 w-3.5" />
                             Transfer
@@ -1186,8 +1185,8 @@ export function NusartaConnectView() {
                         {connectedCount > 0
                           ? `${connectedCount} Terhubung`
                           : provider.officialPartnerStatus === "sandbox_ready"
-                            ? "Sandbox Ready"
-                            : "Partner Onboarding"}
+                            ? "Siap Uji Coba"
+                            : "Dalam Integrasi"}
                       </span>
                       <button
                         type="button"
@@ -1195,10 +1194,10 @@ export function NusartaConnectView() {
                           setConsentProvider(provider);
                           setConnectSandboxBalance(provider.code === "DANA" ? "1000000" : "5000000");
                         }}
-                        className="inline-flex items-center gap-1 rounded-xl bg-navy-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy-800 dark:bg-nusa-gold dark:text-[#071426]"
+                        className="inline-flex items-center gap-1 rounded-xl bg-[#052D22] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#074434] dark:bg-nusa-gold dark:text-[#031D16]"
                       >
                         <Link2 className="h-3.5 w-3.5" />
-                        Connect
+                        Hubungkan
                       </button>
                     </div>
                   </div>
@@ -1366,7 +1365,7 @@ export function NusartaConnectView() {
 
             <button
               type="submit"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-navy-900 px-4 py-3 text-xs font-bold text-white hover:bg-navy-800 dark:bg-nusa-gold dark:text-[#071426]"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#052D22] px-4 py-3 text-xs font-bold text-white hover:bg-[#074434] dark:bg-nusa-gold dark:text-[#031D16]"
             >
               <ArrowLeftRight className="h-4 w-4" />
               Periksa Ringkasan &amp; Lanjut Otorisasi Penyedia
@@ -1429,7 +1428,7 @@ export function NusartaConnectView() {
                         <button
                           type="button"
                           onClick={() => setAuthorizingOrder(trf)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-navy-900 px-2.5 py-1 text-[11px] font-semibold text-white dark:bg-nusa-gold dark:text-[#071426]"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#052D22] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#074434] dark:bg-nusa-gold dark:text-[#031D16]"
                         >
                           <ExternalLink className="h-3 w-3" />
                           Buka Otorisasi Penyedia
@@ -1459,7 +1458,7 @@ export function NusartaConnectView() {
                           <button
                             type="button"
                             onClick={() => setActiveReceipt(buildOfficialTransactionReceipt(trf))}
-                            className="inline-flex items-center gap-1 rounded-lg bg-navy-900 px-2.5 py-1 text-[11px] font-semibold text-white dark:bg-nusa-gold dark:text-[#071426]"
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#052D22] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#074434] dark:bg-nusa-gold dark:text-[#031D16]"
                           >
                             Lihat Bukti Transaksi
                           </button>
@@ -1536,7 +1535,7 @@ export function NusartaConnectView() {
           <button
             type="button"
             onClick={handleRunReconciliation}
-            className="inline-flex items-center gap-2 rounded-xl bg-navy-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-navy-800 dark:bg-nusa-gold dark:text-[#071426]"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#052D22] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#074434] dark:bg-nusa-gold dark:text-[#031D16]"
           >
             <FileSpreadsheet className="h-4 w-4" />
             Jalankan Pencocokan &amp; Deteksi Duplikat
@@ -1612,7 +1611,7 @@ export function NusartaConnectView() {
                         type="button"
                         disabled={reconcilingRowIdx === idx}
                         onClick={() => handlePostUnmatchedToLedger(item, idx)}
-                        className="rounded-lg bg-navy-900 px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-50 dark:bg-nusa-gold dark:text-[#071426]"
+                        className="rounded-lg bg-[#052D22] px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-50 hover:bg-[#074434] dark:bg-nusa-gold dark:text-[#031D16]"
                       >
                         {reconcilingRowIdx === idx ? "..." : "Catat ke Ledger"}
                       </button>
@@ -1659,7 +1658,7 @@ export function NusartaConnectView() {
             <button
               type="button"
               onClick={handleTestWebhookSignature}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-navy-900 px-4 py-2 text-xs font-bold text-white dark:bg-nusa-gold dark:text-[#071426]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#052D22] px-4 py-2 text-xs font-bold text-white hover:bg-[#074434] dark:bg-nusa-gold dark:text-[#031D16]"
             >
               <KeyRound className="h-3.5 w-3.5" />
               Generate &amp; Verifikasi HMAC-SHA256
@@ -1846,7 +1845,7 @@ export function NusartaConnectView() {
               <button
                 type="submit"
                 disabled={connectingBusy}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-navy-900 px-4 py-2 text-xs font-bold text-white dark:bg-nusa-gold dark:text-[#071426]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#052D22] px-4 py-2 text-xs font-bold text-white hover:bg-[#074434] dark:bg-nusa-gold dark:text-[#031D16]"
               >
                 {connectingBusy ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1924,7 +1923,7 @@ export function NusartaConnectView() {
               <button
                 type="button"
                 onClick={handleConfirmTransferToProvider}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-navy-900 px-4 py-2 text-xs font-bold text-white dark:bg-nusa-gold dark:text-[#071426]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#052D22] px-4 py-2 text-xs font-bold text-white hover:bg-[#074434] dark:bg-nusa-gold dark:text-[#031D16]"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 Lanjut ke Otorisasi Penyedia
@@ -1947,7 +1946,7 @@ export function NusartaConnectView() {
                 <Building2 className="h-5 w-5 text-nusa-goldlight" />
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-wider text-nusa-goldlight">
-                    External Provider Redirect (Sandbox)
+                    Otorisasi Penyedia Resmi (Mode Uji Coba)
                   </p>
                   <h3 className="font-display text-base font-extrabold text-white">
                     Otorisasi di Lingkungan Resmi {authorizingOrder.sourceProviderCode}
@@ -2029,7 +2028,7 @@ export function NusartaConnectView() {
                 <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">
                   {activeReceipt.verificationMode === "provider_webhook_confirmed"
                     ? "Terkonfirmasi Resmi Penyedia"
-                    : "Sandbox Verified Receipt"}
+                    : "Bukti Transaksi Uji Coba"}
                 </span>
                 <h3 className="mt-2 font-display text-lg font-extrabold text-foreground">
                   Bukti Transaksi NUSARTA
@@ -2117,7 +2116,7 @@ export function NusartaConnectView() {
               <button
                 type="button"
                 onClick={() => handleDownloadReceipt(activeReceipt)}
-                className="inline-flex items-center justify-center gap-1 rounded-xl bg-navy-900 px-3 py-2 text-[11px] font-bold text-white dark:bg-nusa-gold dark:text-[#071426]"
+                className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#052D22] px-3 py-2 text-[11px] font-bold text-white hover:bg-[#074434] dark:bg-nusa-gold dark:text-[#031D16]"
               >
                 <Download className="h-3.5 w-3.5" />
                 Download

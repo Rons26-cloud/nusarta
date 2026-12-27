@@ -14,7 +14,6 @@ import {
   PieChart,
   PlusCircle,
   ShieldCheck,
-  Sparkles,
   Wallet,
   X,
   Zap,
@@ -32,7 +31,7 @@ interface GuidedStep {
   title: string;
   description: string;
   example: string;
-  icon: typeof Sparkles;
+  icon: typeof Wallet;
   tryLabel?: string;
   tryAction?: "addAccount" | "addTransaction" | "openPin";
 }
@@ -49,7 +48,7 @@ const GUIDED_STEPS: GuidedStep[] = [
       "Semua saldo dari dompet tunai, rekening bank, dan e-wallet langsung terjumlah otomatis di kartu ini. Tekan ikon mata di pojok kanan kartu untuk menyembunyikan nominal saat berada di tempat umum.",
     example:
       "Tunai Rp 500.000 + BCA Rp 3.000.000 + GoPay Rp 250.000 otomatis tampil sebagai Total Saldo Rp 3.750.000.",
-    icon: Sparkles,
+    icon: Wallet,
   },
   {
     id: "quick-actions",
