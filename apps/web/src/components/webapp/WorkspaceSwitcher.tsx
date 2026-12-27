@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import type { WorkspaceType } from "@/lib/enterprise-types";
+import { SearchableCurrencyPicker } from "./SearchableCurrencyPicker";
 import { useWorkspace } from "./WorkspaceContext";
 
 const WORKSPACE_TYPE_META: Record<
@@ -317,23 +318,16 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="ws-currency" className="mb-1 block text-xs font-semibold text-foreground">
-                    Mata Uang Dasar
+                    Mata Uang Dasar (Cari 160+ Mata Uang)
                   </label>
-                  <select
+                  <SearchableCurrencyPicker
                     id="ws-currency"
                     value={baseCurrency}
-                    onChange={(e) => setBaseCurrency(e.target.value)}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
-                  >
-                    <option value="IDR">IDR — Rupiah</option>
-                    <option value="USD">USD — US Dollar</option>
-                    <option value="SGD">SGD — Singapore Dollar</option>
-                    <option value="MYR">MYR — Ringgit</option>
-                    <option value="EUR">EUR — Euro</option>
-                  </select>
+                    onChange={(code) => setBaseCurrency(code)}
+                  />
                 </div>
                 {workspaceType === "business" && (
                   <div>

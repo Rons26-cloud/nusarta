@@ -114,7 +114,7 @@ export function GlobalLocaleSwitcher() {
         <div
           role="dialog"
           aria-label="Pengaturan Global Negara, Mata Uang & Bahasa"
-          className="absolute right-0 top-11 z-50 w-80 overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-2xl sm:w-96"
+          className="fixed inset-x-3 top-16 z-[70] overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-96"
         >
           <div className="border-b border-border bg-muted/50 p-3">
             <div className="flex items-center justify-between gap-2">

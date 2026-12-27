@@ -93,6 +93,25 @@
       font-size: 16px !important;
     }
   }
+  /* Crisp, non-overflowing native date & time inputs on iOS Safari & Android Chrome */
+  input[type="date"],
+  input[type="datetime-local"],
+  input[type="month"],
+  input[type="time"] {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    min-height: 44px;
+    line-height: 1.4;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input[type="date"]::-webkit-date-and-time-value,
+  input[type="datetime-local"]::-webkit-date-and-time-value {
+    text-align: left;
+  }
   :where(input, textarea)::placeholder { color: rgb(var(--muted-foreground)); opacity: 1; }
   :where(svg) { flex-shrink: 0; }
 }

@@ -263,27 +263,34 @@ export function DashboardView() {
           </select>
 
           {dashFilter.preset === "custom" && (
-            <div className="flex flex-wrap items-center gap-1.5 text-xs">
-              <CalendarRange className="h-3.5 w-3.5 text-muted-foreground" />
-              <input
-                type="date"
-                aria-label="Tanggal mulai"
-                value={dashFilter.customFrom}
-                onChange={(e) =>
-                  setDashFilter((prev) => ({ ...prev, customFrom: e.target.value }))
-                }
-                className="min-h-8 rounded-xl border border-border bg-background px-2 py-1 text-xs text-foreground"
-              />
-              <span className="text-muted-foreground">s/d</span>
-              <input
-                type="date"
-                aria-label="Tanggal akhir"
-                value={dashFilter.customTo}
-                onChange={(e) =>
-                  setDashFilter((prev) => ({ ...prev, customTo: e.target.value }))
-                }
-                className="min-h-8 rounded-xl border border-border bg-background px-2 py-1 text-xs text-foreground"
-              />
+            <div className="grid w-full grid-cols-1 gap-2 pt-1 text-xs sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-1.5 sm:pt-0">
+              <div className="flex items-center gap-1.5">
+                <CalendarRange className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <span className="shrink-0 font-semibold text-muted-foreground sm:hidden">Dari:</span>
+                <input
+                  type="date"
+                  aria-label="Tanggal mulai"
+                  value={dashFilter.customFrom}
+                  onChange={(e) =>
+                    setDashFilter((prev) => ({ ...prev, customFrom: e.target.value }))
+                  }
+                  className="min-h-10 w-full rounded-xl border border-border bg-background px-3 py-1.5 text-xs text-foreground sm:min-h-8 sm:w-auto sm:px-2 sm:py-1"
+                />
+              </div>
+              <span className="hidden text-muted-foreground sm:inline">s/d</span>
+              <div className="flex items-center gap-1.5">
+                <CalendarRange className="h-3.5 w-3.5 shrink-0 text-muted-foreground sm:hidden" />
+                <span className="shrink-0 font-semibold text-muted-foreground sm:hidden">Sampai:</span>
+                <input
+                  type="date"
+                  aria-label="Tanggal akhir"
+                  value={dashFilter.customTo}
+                  onChange={(e) =>
+                    setDashFilter((prev) => ({ ...prev, customTo: e.target.value }))
+                  }
+                  className="min-h-10 w-full rounded-xl border border-border bg-background px-3 py-1.5 text-xs text-foreground sm:min-h-8 sm:w-auto sm:px-2 sm:py-1"
+                />
+              </div>
             </div>
           )}
         </div>

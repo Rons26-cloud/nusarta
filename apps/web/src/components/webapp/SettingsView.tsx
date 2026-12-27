@@ -54,6 +54,7 @@ import {
 } from "@/lib/reminder-engine";
 import { getSupabaseClient } from "@/lib/supabase";
 import { DevicesListCard } from "./DevicesListCard";
+import { SearchableCurrencyPicker } from "./SearchableCurrencyPicker";
 import { useWorkspace } from "./WorkspaceContext";
 
 type AccountPanelId =
@@ -112,7 +113,6 @@ export function SettingsView() {
   const [language, setLanguage] = useState<AppLanguageCode>(
     (localePrefs.language || data.profile?.language_code || "id") as AppLanguageCode,
   );
-  const [currencyFilter, setCurrencyFilter] = useState("");
   const [countryFilter, setCountryFilter] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
@@ -134,17 +134,6 @@ export function SettingsView() {
 
   const allCurrencies = useMemo(() => getAllWorldCurrencies(language), [language]);
   const allCountries = useMemo(() => getAllWorldCountries(language), [language]);
-
-  const filteredCurrencies = useMemo(() => {
-    const q = currencyFilter.trim().toLowerCase();
-    if (!q) return allCurrencies;
-    return allCurrencies.filter(
-      (c) =>
-        c.code.toLowerCase().includes(q) ||
-        c.name.toLowerCase().includes(q) ||
-        c.symbol.toLowerCase().includes(q),
-    );
-  }, [allCurrencies, currencyFilter]);
 
   const filteredCountries = useMemo(() => {
     const q = countryFilter.trim().toLowerCase();
@@ -974,32 +963,17 @@ export function SettingsView() {
                       htmlFor="prof-cur"
                       className="block text-xs font-semibold text-foreground"
                     >
-                      Mata Uang Utama (160+ ISO-4217)
+                      Mata Uang Utama (Cari 160+ ISO-4217)
                     </label>
-                    <input
-                      type="text"
-                      value={currencyFilter}
-                      onChange={(e) => setCurrencyFilter(e.target.value)}
-                      placeholder="Cari mata uang (IDR, USD, EUR, JPY...)"
-                      className="h-9 w-full rounded-xl border border-border bg-background px-3 text-xs text-foreground outline-none focus:border-brand"
-                    />
-                    <select
+                    <SearchableCurrencyPicker
                       id="prof-cur"
-                      data-no-translate="true"
                       value={currency}
-                      onChange={(e) => {
-                        const nextCur = e.target.value;
+                      currencies={allCurrencies}
+                      onChange={(nextCur) => {
                         setCurrency(nextCur);
                         updateLocalePrefs({ currency: nextCur });
                       }}
-                      className={inputClass}
-                    >
-                      {filteredCurrencies.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.code} ({c.symbol}) — {c.name}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </div>
                 </div>
 

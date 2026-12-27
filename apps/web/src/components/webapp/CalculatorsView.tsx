@@ -38,6 +38,7 @@ import {
   type FxRateTable,
 } from "@/lib/fx-rates";
 import { getAllWorldCurrencies } from "@/lib/global-locale";
+import { SearchableCurrencyPicker } from "./SearchableCurrencyPicker";
 import {
   calculateEmergencyFund,
   calculateLoanInstallment,
@@ -378,19 +379,15 @@ export function CalculatorsView() {
           <label htmlFor="calc-active-currency" className="text-[11px] font-semibold text-muted-foreground">
             Mata Uang:
           </label>
-          <select
-            id="calc-active-currency"
-            data-no-translate="true"
-            value={activeCurrency}
-            onChange={(e) => handleCurrencySwitch(e.target.value)}
-            className="bg-transparent text-xs font-bold text-foreground outline-none"
-          >
-            {worldCurrencies.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.code} ({getShortCurrencyPrefix(c.code)})
-              </option>
-            ))}
-          </select>
+          <div className="min-w-[180px] sm:min-w-[230px]">
+            <SearchableCurrencyPicker
+              id="calc-active-currency"
+              value={activeCurrency}
+              currencies={worldCurrencies}
+              onChange={(code) => handleCurrencySwitch(code)}
+              compact
+            />
+          </div>
         </div>
       </div>
 

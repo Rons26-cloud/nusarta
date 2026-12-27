@@ -14,6 +14,7 @@ import { getAllWorldCurrencies } from "@/lib/global-locale";
 import { getSupabaseClient } from "@/lib/supabase";
 import { CurrencyAmountInput } from "./CurrencyAmountInput";
 import { INSTITUTION_PRESETS, InstitutionBadge } from "./InstitutionBadge";
+import { SearchableCurrencyPicker } from "./SearchableCurrencyPicker";
 import { useWorkspace } from "./WorkspaceContext";
 
 const ACCOUNT_TYPES: Array<{ value: AccountType; label: string }> = [
@@ -234,26 +235,18 @@ export function AddAccountModal() {
               htmlFor="acc-currency"
               className="mb-1.5 block text-xs font-medium text-muted-foreground"
             >
-              Mata Uang
+              Mata Uang (Cari 160+ Mata Uang Dunia)
             </label>
-            <select
+            <SearchableCurrencyPicker
               id="acc-currency"
-              data-no-translate="true"
               value={currencyCode}
-              onChange={(e) => {
-                const nextCode = e.target.value;
+              currencies={worldCurrencies}
+              onChange={(nextCode) => {
                 const curVal = parseMoneyInput(openingBalance, currencyCode);
                 setCurrencyCode(nextCode);
                 setOpeningBalance(curVal > 0 ? numberToMoneyInput(curVal, nextCode) : "");
               }}
-              className={inputClass}
-            >
-              {worldCurrencies.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.code} ({c.symbol}) — {c.name}
-                </option>
-              ))}
-            </select>
+            />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.35fr_1fr]">
