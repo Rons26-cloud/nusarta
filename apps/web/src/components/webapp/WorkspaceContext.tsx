@@ -420,6 +420,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         ch.close();
       }
       window.localStorage.setItem("nusarta.auth.signout_at", String(Date.now()));
+      window.sessionStorage.removeItem("nusarta_workspace_booted_v1");
     } catch {
       /* ignore */
     }

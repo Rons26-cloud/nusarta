@@ -186,9 +186,26 @@ export function AppShell() {
   const [pendingOfflineCount, setPendingOfflineCount] = useState(0);
   const [syncingOffline, setSyncingOffline] = useState(false);
   const [splashHold, setSplashHold] = useState(true);
+  const [splashMode, setSplashMode] = useState<"splash" | "refresh">("splash");
   useEffect(() => setMounted(true), []);
   useEffect(() => {
-    const timer = window.setTimeout(() => setSplashHold(false), 550);
+    const SESSION_BOOT_FLAG = "nusarta_workspace_booted_v1";
+    let alreadyBooted = false;
+    try {
+      alreadyBooted = window.sessionStorage.getItem(SESSION_BOOT_FLAG) === "1";
+    } catch {
+      alreadyBooted = false;
+    }
+    setSplashMode(alreadyBooted ? "refresh" : "splash");
+    const duration = alreadyBooted ? 550 : 1500;
+    const timer = window.setTimeout(() => {
+      setSplashHold(false);
+      try {
+        window.sessionStorage.setItem(SESSION_BOOT_FLAG, "1");
+      } catch {
+        /* ignore storage quota */
+      }
+    }, duration);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -337,7 +354,7 @@ export function AppShell() {
   }
 
   if (loading || !user || splashHold) {
-    return <WorkspaceSplashScreen />;
+    return <WorkspaceSplashScreen mode={splashMode} />;
   }
 
   const displayName =
