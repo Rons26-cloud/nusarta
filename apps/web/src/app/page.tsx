@@ -8,9 +8,9 @@ import { SecuritySection } from "@/components/SecuritySection";
 import { CTASection } from "@/components/CTASection";
 
 export const metadata: Metadata = {
-  title: "NUSARTA — Keuanganmu, Dalam Kendalimu",
+  title: "NUSARTA — Enterprise Financial Management & Accounting System",
   description:
-    "NUSARTA (Nusa Arta) adalah aplikasi finance dan pengelola keuangan pribadi untuk mencatat pemasukan, pengeluaran, budget, saldo, dan tujuan keuangan dengan mudah.",
+    "NUSARTA — Your Money. Your Business. Your Control. Ekosistem manajemen keuangan enterprise: Personal, Family, Business ERP, Double-Entry Accounting, Tax Center, & NUSARTA Connect.",
   alternates: canonicalMetadata("/"),
 };
 

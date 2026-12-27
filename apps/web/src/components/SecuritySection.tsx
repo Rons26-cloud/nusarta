@@ -87,16 +87,16 @@ export function SecuritySection() {
             </div>
           </div>
 
-          <aside className="flex flex-col justify-between rounded-3xl border border-nusa-gold/30 bg-gradient-to-br from-[#042A21] via-[#063E30] to-[#085742] p-6 text-white shadow-lg sm:p-8">
+          <aside className="flex flex-col justify-between rounded-3xl border border-nusa-gold/30 bg-gradient-to-br from-[#071426] via-[#0B1F3A] to-[#102A4C] p-6 text-white shadow-lg sm:p-8">
             <div>
               <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-nusa-gold/40 bg-nusa-gold/15 text-nusa-goldlight">
                 <Shield aria-hidden="true" className="h-6 w-6" />
               </span>
               <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-nusa-goldlight">
-                Pusat Privasi NUSARTA
+                Pusat Keamanan &amp; Kepatuhan Enterprise
               </p>
               <h3 className="mt-2 font-display text-2xl font-bold text-white">
-                Catatan pribadi, tetap pribadi.
+                Zero PIN/OTP Storage. Isolasi Multi-Tenant RLS.
               </h3>
               <p className="mt-3 text-sm leading-7 text-[#CFE0D7]">
                 Dari membuka aplikasi hingga mengakses transaksi, perlindungan data menjadi bagian

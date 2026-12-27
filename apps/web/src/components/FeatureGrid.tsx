@@ -1,5 +1,15 @@
 import Link from "next/link";
-import { ArrowUpRight, Coins, Globe, ShieldCheck, Smartphone } from "lucide-react";
+import {
+  ArrowUpRight,
+  BookOpenCheck,
+  Building2,
+  Coins,
+  Globe,
+  Landmark,
+  ShieldCheck,
+  Smartphone,
+  Users,
+} from "lucide-react";
 import { features } from "@/lib/data";
 import { Reveal } from "./Reveal";
 import { SectionHeading } from "./SectionHeading";
@@ -8,7 +18,38 @@ const GLOBAL_HIGHLIGHTS = [
   { icon: Globe, label: "17 Bahasa Dunia", sub: "Termasuk Arab (RTL)" },
   { icon: Coins, label: "160+ Mata Uang", sub: "Kurs live & grafik tren" },
   { icon: Smartphone, label: "Android, iPhone & Web", sub: "1 akun tersinkronisasi" },
-  { icon: ShieldCheck, label: "PIN 6 Digit & Biometrik", sub: "Privasi data penuh" },
+  { icon: ShieldCheck, label: "MFA AAL2, PIN & RLS", sub: "Keamanan kelas enterprise" },
+];
+
+const ENTERPRISE_PILLARS = [
+  {
+    icon: Users,
+    badge: "Personal & Family",
+    title: "Keuangan Pribadi & Keluarga",
+    description:
+      "Kelola kas, rekening bank, e-wallet, budget, dana darurat, dompet keluarga bersama, uang saku, hingga approval request dalam ruang kerja terpisah.",
+  },
+  {
+    icon: Building2,
+    badge: "Business ERP",
+    title: "Multi-Bisnis, AR/AP & Inventori",
+    description:
+      "Pisahkan pembukuan beberapa perusahaan & cabang dengan Invoice Piutang (AR), Tagihan Supplier (AP), Gudang & SKU Stok, Aset Tetap, dan Penyusutan.",
+  },
+  {
+    icon: BookOpenCheck,
+    badge: "Accounting & Tax",
+    title: "Double-Entry PSAK & Tax Center",
+    description:
+      "22 akun CoA PSAK, Jurnal Umum balance, Buku Besar, Trial Balance, Laba Rugi, Neraca (A = L + E), Period Lock, serta PPN 11%/12% & PPh UMKM/21/23.",
+  },
+  {
+    icon: Landmark,
+    badge: "NUSARTA Connect",
+    title: "Integrasi Bank, E-Wallet & AI CFO",
+    description:
+      "Katalog SNAP BI / OAuth 2.0 (DANA, GoPay, OVO, ShopeePay, BCA, Mandiri, BRI, BNI), Dual Balance, Bukti Transaksi resmi, CSV Reconciliation & Zero-PIN.",
+  },
 ];
 
 export function FeatureGrid() {
@@ -38,12 +79,47 @@ export function FeatureGrid() {
           })}
         </div>
 
+        {/* 4-Pillar Enterprise Ecosystem Showcase */}
+        <div className="mb-14">
+          <SectionHeading
+            eyebrow="Ekosistem NUSARTA Enterprise"
+            align="left"
+            title="Satu platform terpadu dari keuangan pribadi hingga akuntansi perusahaan."
+            description="Setiap ruang kerja Personal, Keluarga, dan Multi-Bisnis terisolasi penuh dengan standar pembukuan double-entry yang dapat diaudit."
+          />
+          <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {ENTERPRISE_PILLARS.map((pillar, idx) => {
+              const Icon = pillar.icon;
+              return (
+                <Reveal key={pillar.title} delay={idx * 0.05}>
+                  <article className="flex h-full flex-col rounded-2xl border border-border bg-card p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-nusa-gold/60 hover:shadow-md">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#0B1F3A] text-nusa-goldlight">
+                        <Icon aria-hidden="true" className="h-5 w-5" />
+                      </span>
+                      <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                        {pillar.badge}
+                      </span>
+                    </div>
+                    <h3 className="mt-4 font-display text-base font-extrabold text-foreground">
+                      {pillar.title}
+                    </h3>
+                    <p className="mt-2 flex-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                      {pillar.description}
+                    </p>
+                  </article>
+                </Reveal>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <SectionHeading
-            eyebrow="Fitur Utama NUSARTA"
+            eyebrow="Modul Inti & Operasional"
             align="left"
-            title="Keuangan sehari-hari, lebih teratur."
-            description="Dari mencatat transaksi hingga memantau tujuan keuangan — NUSARTA merapikan seluruhnya."
+            title="Keuangan sehari-hari hingga laporan siap audit."
+            description="Dari mencatat transaksi harian hingga memantau neraca, pajak, dan tujuan keuangan — NUSARTA merapikan seluruhnya."
           />
           <Link
             href="/features"

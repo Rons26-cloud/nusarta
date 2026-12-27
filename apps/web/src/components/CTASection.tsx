@@ -16,22 +16,22 @@ export function CTASection({
   return (
     <section aria-labelledby="download-heading" className="bg-background py-14 lg:py-24">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="overflow-hidden rounded-[2rem] border border-nusa-gold/25 bg-gradient-to-br from-[#042A21] via-[#063E30] to-[#085742] p-6 text-white shadow-xl sm:p-10 lg:p-14">
+        <div className="overflow-hidden rounded-[2rem] border border-nusa-gold/25 bg-gradient-to-br from-[#071426] via-[#0B1F3A] to-[#102A4C] p-6 text-white shadow-xl sm:p-10 lg:p-14">
           <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
             <div className="min-w-0 max-w-xl">
               <span className="inline-flex items-center gap-2 rounded-full border border-nusa-gold/35 bg-nusa-gold/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-nusa-goldlight">
                 <Smartphone aria-hidden="true" className="h-3.5 w-3.5" />
-                Android, iPhone &amp; Web-APK
+                Enterprise Web · Android · iOS
               </span>
               <h2
                 id="download-heading"
                 className="mt-4 font-display text-2xl font-bold leading-tight tracking-tight text-balance text-white sm:text-3xl lg:text-4xl"
               >
-                Siap Mengelola Keuanganmu?
+                Kendalikan Keuangan Pribadi &amp; Bisnis Anda Hari Ini.
               </h2>
-              <p className="mt-4 max-w-md text-sm leading-7 text-[#CFE0D7] sm:text-base">
-                Catat pemasukan, pantau pengeluaran, dan rencanakan keuanganmu dalam satu akun yang
-                tersinkronisasi di Web-APK maupun Android.
+              <p className="mt-4 max-w-md text-sm leading-7 text-slate-300 sm:text-base">
+                Satukan pencatatan transaksi, akuntansi double-entry, ERP bisnis, pajak, dan
+                integrasi pembayaran resmi dalam satu ekosistem NUSARTA Enterprise.
               </p>
 
               <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">

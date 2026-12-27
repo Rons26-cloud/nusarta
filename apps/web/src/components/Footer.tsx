@@ -33,7 +33,14 @@ export function Footer() {
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-[1.6fr_repeat(4,minmax(0,1fr))] lg:gap-8">
           <div className="col-span-2 min-w-0 lg:col-span-1">
             <Link href="/" aria-label="NUSARTA beranda" className="inline-flex min-h-11 items-center gap-2.5">
-              <Image src="/nusarta02.png" width={40} height={40} alt="" />
+              <Image
+                src="/android-chrome-192x192.png"
+                width={40}
+                height={40}
+                alt=""
+                className="rounded-xl"
+                unoptimized
+              />
               <span
                 aria-hidden="true"
                 data-no-translate="true"
@@ -44,7 +51,7 @@ export function Footer() {
               </span>
             </Link>
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">
-              Keuanganmu, Dalam Kendalimu.
+              Your Money. Your Business. Your Control.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link
