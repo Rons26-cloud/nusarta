@@ -370,25 +370,46 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     let mounted = true;
     client.auth
       .getSession()
-      .then(({ data: sessionData }) => {
+      .then(async ({ data: sessionData }) => {
         if (!mounted) return;
-        const currentUser = sessionData.session?.user ?? null;
-        setUser(currentUser);
-        if (currentUser) {
-          bindPinOwner(currentUser.id);
-          const hasPin = isPinConfigured();
-          setPinConfigured(hasPin);
-          setLocked(hasPin && shouldAutoLock());
-          void loadForUser(currentUser, true);
-        } else {
+        const localUser = sessionData.session?.user ?? null;
+        if (!localUser) {
+          setUser(null);
           setLoading(false);
-          router.replace("/login");
+          window.location.replace("/login");
+          return;
         }
+        // Verify token is still valid server-side when online; purge revoked/expired sessions cleanly.
+        let verifiedUser = localUser;
+        if (typeof navigator === "undefined" || navigator.onLine) {
+          const { data: userCheck, error: userErr } = await client.auth.getUser();
+          if (!mounted) return;
+          if (userErr && (userErr.status === 401 || userErr.status === 403)) {
+            try {
+              await client.auth.signOut({ scope: "local" });
+            } catch {
+              /* ignore */
+            }
+            setUser(null);
+            setLoading(false);
+            window.location.replace("/login");
+            return;
+          }
+          if (userCheck.user) {
+            verifiedUser = userCheck.user;
+          }
+        }
+        setUser(verifiedUser);
+        bindPinOwner(verifiedUser.id);
+        const hasPin = isPinConfigured();
+        setPinConfigured(hasPin);
+        setLocked(hasPin && shouldAutoLock());
+        void loadForUser(verifiedUser, true);
       })
       .catch(() => {
         if (!mounted) return;
         setLoading(false);
-        router.replace("/login");
+        window.location.replace("/login");
       });
 
     const { data: sub } = client.auth.onAuthStateChange((event, session) => {

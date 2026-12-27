@@ -44,15 +44,49 @@ export default function RegisterPage() {
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [resendInfo, setResendInfo] = useState<string | null>(null);
+  const [activeSessionEmail, setActiveSessionEmail] = useState<string | null>(null);
+  const [signingOutActive, setSigningOutActive] = useState(false);
   const configured = isSupabaseConfigured();
 
   useEffect(() => {
     const supabase = getSupabaseClient();
     if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) router.replace("/app");
+    let mounted = true;
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!mounted || !data.session) return;
+      const { data: userRes, error: userErr } = await supabase.auth.getUser();
+      if (!mounted) return;
+      if (userErr || !userRes.user) {
+        try {
+          await supabase.auth.signOut({ scope: "local" });
+        } catch {
+          /* ignore */
+        }
+        return;
+      }
+      setActiveSessionEmail(userRes.user.email ?? "Akun NUSARTA");
     });
-  }, [router]);
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  async function handleSignOutActiveSession() {
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    setSigningOutActive(true);
+    try {
+      await supabase.auth.signOut();
+      try {
+        window.sessionStorage.removeItem("nusarta_workspace_booted_v1");
+      } catch {
+        /* ignore */
+      }
+      setActiveSessionEmail(null);
+    } finally {
+      setSigningOutActive(false);
+    }
+  }
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -82,7 +116,7 @@ export default function RegisterPage() {
 
     const supabase = getSupabaseClient();
     if (!supabase) {
-      setError("Koneksi Supabase belum dikonfigurasi.");
+      setError("Layanan akun sedang tidak tersedia. Muat ulang halaman lalu coba lagi.");
       return;
     }
 
@@ -299,6 +333,32 @@ export default function RegisterPage() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-3.5">
+          {activeSessionEmail && (
+            <div className="rounded-2xl border border-[#A7DFC3] bg-[#ECFDF5] p-3.5 text-xs text-[#064E3B]">
+              <p className="font-semibold">
+                Kamu masih masuk sebagai{" "}
+                <span className="font-bold" data-no-translate="true">
+                  {activeSessionEmail}
+                </span>
+              </p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                <a
+                  href="/app"
+                  className="inline-flex min-h-9 flex-1 items-center justify-center rounded-xl bg-[#06523C] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#086A4D]"
+                >
+                  Lanjut ke Dashboard
+                </a>
+                <button
+                  type="button"
+                  disabled={signingOutActive}
+                  onClick={() => void handleSignOutActiveSession()}
+                  className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[#06523C]/30 bg-white px-3 py-1.5 text-xs font-semibold text-[#06523C] hover:bg-[#F3F7F5] disabled:opacity-50"
+                >
+                  {signingOutActive ? "Keluar..." : "Keluar & Daftar Baru"}
+                </button>
+              </div>
+            </div>
+          )}
           <div>
             <label htmlFor="reg-name" className="sr-only">
               Nama Lengkap
