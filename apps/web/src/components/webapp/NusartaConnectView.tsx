@@ -53,6 +53,7 @@ import {
   type WebhookLogRecord,
 } from "@/lib/nusarta-connect-engine";
 import { getSupabaseClient } from "@/lib/supabase";
+import { GoogleSheetsSyncPanel } from "./GoogleSheetsSyncPanel";
 import { useWorkspace } from "./WorkspaceContext";
 
 const CONNECT_STATE_STORAGE_SLOT = "nusarta_enterprise_connect_v1";
@@ -122,7 +123,7 @@ export function NusartaConnectView() {
   const workspaceId = activeWorkspace?.id ?? user?.id ?? "default";
 
   const [section, setSection] = useState<
-    "accounts" | "transfer" | "reconciliation" | "webhooks"
+    "accounts" | "transfer" | "sheets" | "reconciliation" | "webhooks"
   >("accounts");
   const [connections, setConnections] = useState<ConnectedAccountRecord[]>([]);
   const [transfers, setTransfers] = useState<TransferOrderRecord[]>([]);
@@ -917,6 +918,7 @@ export function NusartaConnectView() {
             [
               { id: "accounts", label: "Connected Accounts", icon: Link2 },
               { id: "transfer", label: "Transfer & Payments", icon: Send },
+              { id: "sheets", label: "Google Sheets", icon: FileSpreadsheet },
               { id: "reconciliation", label: "Reconciliation & CSV", icon: FileSpreadsheet },
               { id: "webhooks", label: "Webhooks & Sync Logs", icon: Webhook },
             ] as const
@@ -1488,6 +1490,9 @@ export function NusartaConnectView() {
           </div>
         </div>
       )}
+
+      {/* ==================== SECTION 2b: OPTIONAL GOOGLE SHEETS SYNC ==================== */}
+      {section === "sheets" && <GoogleSheetsSyncPanel />}
 
       {/* ==================== SECTION 3: RECONCILIATION & STATEMENT IMPORT ==================== */}
       {section === "reconciliation" && (

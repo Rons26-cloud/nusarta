@@ -39,7 +39,6 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
     workspaces,
     activeWorkspaceId,
     activeWorkspace,
-    workspaceSchemaReady,
     selectWorkspace,
     createNewWorkspace,
     localePrefs,
@@ -260,12 +259,6 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
               </button>
             </div>
 
-            {!workspaceSchemaReady && (
-              <p className="mt-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200">
-                Catatan: Pastikan migrasi SQL <code>20261226000001_enterprise_workspaces_rbac.sql</code> sudah dijalankan di Supabase SQL Editor agar workspace baru tersimpan permanen.
-              </p>
-            )}
-
             <form onSubmit={handleCreateWorkspace} className="mt-4 space-y-3.5">
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-foreground">
@@ -283,7 +276,7 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
                         onClick={() => setWorkspaceType(t)}
                         className={`flex flex-col items-center gap-1 rounded-xl border py-2.5 text-xs font-bold transition-colors ${
                           active
-                            ? "border-navy-900 bg-navy-900 text-white dark:border-nusa-gold dark:bg-nusa-gold dark:text-navy-950"
+                            ? "border-[#042A20] bg-[#042A20] text-white dark:border-nusa-gold dark:bg-nusa-gold dark:text-[#031D16]"
                             : "border-border bg-background text-muted-foreground hover:text-foreground"
                         }`}
                       >
@@ -382,7 +375,7 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-navy-900 px-4 py-2 text-xs font-bold text-white hover:bg-navy-800 disabled:opacity-50 dark:bg-nusa-gold dark:text-navy-950"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#042A20] px-4 py-2 text-xs font-bold text-white hover:bg-[#075C43] disabled:opacity-50 dark:bg-nusa-gold dark:text-[#031D16]"
                 >
                   {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
                   {submitting ? "Menyimpan..." : "Simpan Workspace"}

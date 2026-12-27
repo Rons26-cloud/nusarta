@@ -17,6 +17,7 @@ export function GET() {
       "/api/v1/journals",
       "/api/v1/reports",
       "/api/v1/integrations",
+      "/api/v1/integrations/google-sheets",
       "/api/v1/transfers",
       "/api/v1/webhooks",
     ],
