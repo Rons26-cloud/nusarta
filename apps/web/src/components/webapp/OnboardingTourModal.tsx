@@ -316,6 +316,13 @@ export function OnboardingTourModal() {
     else if (step.tryAction === "openPin") openPinSetup();
   }, [closeTour, step.tryAction, openAddAccount, openAddTransaction, openPinSetup]);
 
+  const [showExample, setShowExample] = useState(false);
+
+  // Reset expandable example on step change
+  useEffect(() => {
+    setShowExample(false);
+  }, [stepIndex, tourOpen]);
+
   const layout = useMemo(
     () =>
       computeCoachmarkLayout({
@@ -323,8 +330,9 @@ export function OnboardingTourModal() {
         viewportWidth: viewport.width,
         viewportHeight: viewport.height,
         preferredPlacement: step.preferredPlacement,
-        desiredCardWidth: 380,
-        estimatedCardHeight: cardHeight,
+        desiredCardWidth: viewport.width < 640 ? Math.min(340, viewport.width - 24) : 330,
+        estimatedCardHeight: Math.min(cardHeight, 210),
+        gap: 12,
       }),
     [targetRect, viewport.width, viewport.height, step.preferredPlacement, cardHeight],
   );
@@ -335,19 +343,42 @@ export function OnboardingTourModal() {
   const showTryButton =
     Boolean(step.tryAction && step.tryLabel) && !(step.tryAction === "openPin" && pinConfigured);
 
+  // On mobile or short viewports, dock compact coach-mark cleanly at the opposite safe edge
+  // so it NEVER covers the highlighted spotlight target or clips the footer buttons.
+  const isCompactViewport = viewport.width < 768 || viewport.height < 640;
+  const targetMidY = layout.spotlight
+    ? layout.spotlight.top + layout.spotlight.height / 2
+    : viewport.height / 2;
+  const dockAtTop = isCompactViewport && Boolean(layout.spotlight) && targetMidY > viewport.height * 0.52;
+  const cardPositionStyle: React.CSSProperties = isCompactViewport
+    ? {
+        left: 12,
+        right: 12,
+        maxWidth: 420,
+        marginInline: "auto",
+        ...(dockAtTop
+          ? { top: "max(12px, env(safe-area-inset-top))" }
+          : { bottom: "max(12px, env(safe-area-inset-bottom))" }),
+      }
+    : {
+        top: layout.cardTop,
+        left: layout.cardLeft,
+        width: layout.cardWidth,
+      };
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="coachmark-tour-title"
-      className="fixed inset-0 z-50"
+      className="fixed inset-0 z-[90]"
     >
       {/* Click-outside backdrop when centered (no spotlight box) */}
       {!layout.spotlight && (
         <div
           aria-hidden="true"
           onClick={closeTour}
-          className="fixed inset-0 bg-[#02140F]/75 backdrop-blur-[2px] transition-opacity"
+          className="fixed inset-0 bg-[#02140F]/70 backdrop-blur-[1.5px] transition-opacity"
         />
       )}
 
@@ -358,36 +389,32 @@ export function OnboardingTourModal() {
           <div aria-hidden="true" onClick={closeTour} className="fixed inset-0" />
           <div
             aria-hidden="true"
-            className="pointer-events-none fixed rounded-3xl border-2 border-[#F1C75B] transition-all duration-300 ease-out"
+            className="pointer-events-none fixed rounded-2xl border-2 border-[#F1C75B] transition-all duration-300 ease-out"
             style={{
               top: layout.spotlight.top,
               left: layout.spotlight.left,
               width: layout.spotlight.width,
               height: layout.spotlight.height,
               boxShadow:
-                "0 0 0 9999px rgba(2, 20, 15, 0.74), 0 0 0 6px rgba(241, 199, 91, 0.28), 0 0 32px rgba(241, 199, 91, 0.35)",
+                "0 0 0 9999px rgba(2, 20, 15, 0.68), 0 0 0 4px rgba(241, 199, 91, 0.25), 0 0 24px rgba(241, 199, 91, 0.3)",
             }}
           />
         </>
       )}
 
-      {/* Floating Coachmark Popover Card with Directional Arrow Pointer */}
+      {/* Sleek Compact Native-Style Coach-Mark Tooltip */}
       <div
         ref={cardRef}
-        className="fixed z-10 rounded-3xl border border-nusa-gold/45 bg-card text-foreground shadow-[0_24px_60px_rgba(0,0,0,0.45)] transition-all duration-300 ease-out"
-        style={{
-          top: layout.cardTop,
-          left: layout.cardLeft,
-          width: layout.cardWidth,
-        }}
+        className="fixed z-10 flex max-h-[48dvh] flex-col overflow-hidden rounded-2xl border border-nusa-gold/45 bg-card text-foreground shadow-[0_18px_48px_rgba(0,0,0,0.45)] transition-all duration-300 ease-out"
+        style={cardPositionStyle}
       >
-        {/* Directional Pointer Arrow pointing directly toward the highlighted element */}
-        {layout.arrow && (
+        {/* Directional Pointer Arrow on desktop/tablet when positioned adjacent to target */}
+        {!isCompactViewport && layout.arrow && (
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute h-4 w-4 rotate-45 border-nusa-gold/45 ${
+            className={`pointer-events-none absolute h-3.5 w-3.5 rotate-45 border-nusa-gold/45 ${
               layout.arrow.side === "top"
-                ? "-top-2 border-l border-t bg-[#063E30]"
+                ? "-top-2 border-l border-t bg-[#053529]"
                 : layout.arrow.side === "bottom"
                   ? "-bottom-2 border-b border-r bg-card"
                   : layout.arrow.side === "left"
@@ -396,100 +423,103 @@ export function OnboardingTourModal() {
             }`}
             style={
               layout.arrow.side === "top" || layout.arrow.side === "bottom"
-                ? { left: layout.arrow.offsetPx - 8 }
-                : { top: layout.arrow.offsetPx - 8 }
+                ? { left: layout.arrow.offsetPx - 7 }
+                : { top: layout.arrow.offsetPx - 7 }
             }
           />
         )}
 
-        {/* Emerald-Gold Header */}
-        <div className="relative overflow-hidden rounded-t-3xl bg-gradient-to-br from-[#042A21] via-[#063E30] to-[#0A5E46] px-5 pb-4 pt-4 text-white">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full border border-nusa-gold/40 bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-[#F6DF9A]">
-                <Compass className="h-3 w-3" />
-                Langkah {stepIndex + 1} / {GUIDED_STEPS.length}
-              </span>
-              <span className="rounded-full bg-black/25 px-2.5 py-0.5 text-[10px] font-semibold text-[#CFE0D7]">
-                {step.tabLabel}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={closeTour}
-              aria-label="Tutup panduan"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-white/90 transition-colors hover:bg-white/20"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-
-          <div className="mt-3 flex items-center gap-3">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-nusa-gold/40 bg-white/10 text-nusa-goldlight">
-              <StepIcon className="h-5 w-5" />
+        {/* Compact Single-Row Emerald Header */}
+        <div className="flex shrink-0 items-center justify-between gap-2 bg-gradient-to-r from-[#031D16] via-[#053529] to-[#075C43] px-3.5 py-2.5 text-white">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-nusa-gold/40 bg-white/10 text-nusa-goldlight">
+              <StepIcon className="h-3.5 w-3.5" />
             </span>
-            <h2
-              id="coachmark-tour-title"
-              className="font-display text-base font-extrabold leading-snug text-white"
-            >
-              {step.title}
-            </h2>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-[10px] font-bold text-[#F6DF9A]">
+                <Compass className="h-3 w-3 shrink-0" />
+                <span>
+                  {stepIndex + 1}/{GUIDED_STEPS.length} · {step.tabLabel}
+                </span>
+              </div>
+              <h2
+                id="coachmark-tour-title"
+                className="truncate font-display text-xs font-extrabold leading-tight text-white sm:text-sm"
+              >
+                {step.title}
+              </h2>
+            </div>
           </div>
 
-          {/* Clickable progress bar */}
-          <div className="mt-3 flex items-center gap-1">
-            {GUIDED_STEPS.map((s, idx) => (
-              <button
-                key={s.id}
-                type="button"
-                aria-label={`Lompat ke langkah ${idx + 1}: ${s.title}`}
-                onClick={() => setStepIndex(idx)}
-                className={`h-1.5 rounded-full transition-all ${
-                  idx === stepIndex
-                    ? "flex-[2] bg-nusa-goldlight"
-                    : idx < stepIndex
-                      ? "flex-1 bg-white/65"
-                      : "flex-1 bg-white/25 hover:bg-white/45"
-                }`}
-              />
-            ))}
-          </div>
+          <button
+            type="button"
+            onClick={closeTour}
+            aria-label="Tutup panduan"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/90 transition-colors hover:bg-white/20"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
 
-        {/* Body: Function explanation + Concrete Example */}
-        <div className="space-y-3 p-5">
-          <p className="text-xs leading-relaxed text-foreground sm:text-[13px]">
-            {step.description}
-          </p>
+        {/* Slim Progress Strip */}
+        <div className="flex shrink-0 items-center gap-0.5 bg-[#031D16] px-3.5 pb-1.5 pt-0.5">
+          {GUIDED_STEPS.map((s, idx) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-label={`Lompat ke langkah ${idx + 1}: ${s.title}`}
+              onClick={() => setStepIndex(idx)}
+              className={`h-1 rounded-full transition-all ${
+                idx === stepIndex
+                  ? "flex-[2] bg-nusa-goldlight"
+                  : idx < stepIndex
+                    ? "flex-1 bg-white/60"
+                    : "flex-1 bg-white/20 hover:bg-white/40"
+              }`}
+            />
+          ))}
+        </div>
 
-          <div className="rounded-2xl border border-nusa-gold/30 bg-nusa-gold/10 p-3 text-xs">
-            <p className="flex items-center gap-1.5 font-bold text-foreground">
-              <Lightbulb className="h-3.5 w-3.5 shrink-0 text-nusa-gold" />
-              Contoh Pemakaian
-            </p>
-            <p className="mt-1 leading-relaxed text-muted-foreground">{step.example}</p>
-          </div>
+        {/* Scrollable Compact Body */}
+        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3.5 py-2.5">
+          <p className="text-xs leading-relaxed text-foreground">{step.description}</p>
 
-          {showTryButton && (
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={handleTryAction}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-brand/35 bg-nusa-primary/10 px-3.5 py-2 text-xs font-bold text-brand transition-colors hover:bg-nusa-primary/15"
+              onClick={() => setShowExample((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-lg border border-nusa-gold/35 bg-nusa-gold/10 px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-nusa-gold/15"
             >
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              {step.tryLabel}
+              <Lightbulb className="h-3 w-3 shrink-0 text-nusa-gold" />
+              {showExample ? "Sembunyikan contoh" : "Lihat contoh"}
             </button>
+            {showTryButton && (
+              <button
+                type="button"
+                onClick={handleTryAction}
+                className="inline-flex items-center gap-1 rounded-lg border border-brand/35 bg-nusa-primary/10 px-2.5 py-1 text-[11px] font-bold text-brand hover:bg-nusa-primary/15"
+              >
+                <CheckCircle2 className="h-3 w-3" />
+                {step.tryLabel}
+              </button>
+            )}
+          </div>
+
+          {showExample && (
+            <div className="rounded-xl border border-nusa-gold/30 bg-nusa-gold/10 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+              {step.example}
+            </div>
           )}
         </div>
 
-        {/* Navigation Footer */}
-        <div className="flex items-center justify-between gap-2 rounded-b-3xl border-t border-border bg-muted/40 px-5 py-3.5">
+        {/* Guaranteed-Visible Compact Navigation Footer */}
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border bg-muted/40 px-3.5 py-2">
           <div className="flex items-center gap-1.5">
             {!isFirst ? (
               <button
                 type="button"
                 onClick={() => setStepIndex((prev) => Math.max(0, prev - 1))}
-                className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
+                className="inline-flex min-h-8 items-center gap-1 rounded-xl border border-border bg-background px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-muted"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Kembali
@@ -498,7 +528,7 @@ export function OnboardingTourModal() {
               <button
                 type="button"
                 onClick={closeTour}
-                className="inline-flex min-h-9 items-center rounded-xl px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+                className="inline-flex min-h-8 items-center rounded-xl px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
               >
                 Lewati
               </button>
@@ -512,7 +542,7 @@ export function OnboardingTourModal() {
                 onClick={() =>
                   setStepIndex((prev) => Math.min(GUIDED_STEPS.length - 1, prev + 1))
                 }
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-nusa-gold px-4 py-1.5 text-xs font-bold text-nusa-deepest hover:bg-nusa-goldlight"
+                className="inline-flex min-h-8 items-center gap-1 rounded-xl bg-nusa-gold px-3.5 py-1 text-xs font-bold text-nusa-deepest hover:bg-nusa-goldlight"
               >
                 Lanjut
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -524,10 +554,10 @@ export function OnboardingTourModal() {
                   setActiveTab("dashboard");
                   closeTour();
                 }}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-nusa-primary px-4 py-1.5 text-xs font-bold text-white hover:bg-nusa-primarydark"
+                className="inline-flex min-h-8 items-center gap-1 rounded-xl bg-nusa-primary px-3.5 py-1 text-xs font-bold text-white hover:bg-nusa-primarydark"
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                Selesai &amp; Mulai Pakai
+                Selesai
               </button>
             )}
           </div>
