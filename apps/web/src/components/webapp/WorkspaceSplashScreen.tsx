@@ -1,16 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 
 const LOADING_MESSAGES = [
   "Memuat ruang kerja NUSARTA...",
   "Menyelaraskan saldo & akun keuanganmu...",
-  "Memeriksa perlindungan keamanan sesi...",
-  "Menyiapkan ringkasan arus kas terbaru...",
-  "Hampir siap, keuanganmu dalam kendalimu...",
+  "Memeriksa keamanan sesi...",
+  "Menyiapkan ringkasan keuangan...",
 ];
 
+/**
+ * Seamless edge-to-edge loading screen with spinning gold ring around the official
+ * NUSARTA logo. Uses pure CSS full-bleed emerald background so there are NEVER
+ * top seam lines or cropped bottom edges on any mobile/web viewport.
+ */
 export function WorkspaceSplashScreen() {
   const [index, setIndex] = useState(0);
 
@@ -26,75 +29,60 @@ export function WorkspaceSplashScreen() {
       role="status"
       aria-live="polite"
       aria-label="Memuat ruang kerja NUSARTA"
-      className="fixed inset-0 z-50 flex min-h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#042A20] text-white select-none"
+      className="fixed inset-0 z-[100] flex h-[100dvh] w-screen select-none flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#031D16] via-[#042A20] to-[#021610] px-6 text-white"
     >
-      {/* Subtle ambient golden-emerald breathing glow for widescreen blending */}
+      {/* Seamless soft ambient emerald-gold glow */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse 65% 55% at 50% 42%, rgba(212, 175, 55, 0.10) 0%, rgba(7, 92, 67, 0.16) 45%, rgba(4, 42, 32, 0) 78%)",
-          animation: "nusarta-splash-breathe 3.6s ease-in-out infinite",
+            "radial-gradient(circle at 50% 46%, rgba(241, 199, 91, 0.14) 0%, rgba(7, 92, 67, 0.22) 38%, rgba(3, 29, 22, 0) 72%)",
         }}
       />
 
-      {/* Centered portrait splash frame matching official mobile splash artwork */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.985 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.45, ease: "easeOut" }}
-        className="relative flex h-[100dvh] w-full max-w-[460px] flex-col items-center justify-end overflow-hidden"
-      >
-        {/* Official NUSARTA splash composition (Indonesia map, N logo, Balinese Meru temples, tagline) */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/splash-nusarta.webp"
-          alt="NUSARTA. Keuanganmu, Dalam Kendalimu. Dari Nusantara, untuk masa depan yang lebih baik."
-          className="h-full w-full object-cover object-center"
-          fetchPriority="high"
-        />
-
-        {/* Soft left & right edge feathering so desktop viewports blend seamlessly into #042A20 */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 hidden w-12 bg-gradient-to-r from-[#042A20] to-transparent sm:block"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 hidden w-12 bg-gradient-to-l from-[#042A20] to-transparent sm:block"
-        />
-
-        {/* Animated rotating words + golden shimmer bar positioned cleanly over the calm water band */}
-        <div className="pointer-events-none absolute inset-x-6 bottom-[12.5%] z-10 flex flex-col items-center gap-2.5">
-          {/* Sleek shimmering golden loading bar */}
-          <div className="relative h-1 w-44 overflow-hidden rounded-full bg-white/15 shadow-[0_0_12px_rgba(241,199,91,0.25)]">
-            <div
-              className="absolute inset-y-0 left-0 w-2/5 rounded-full bg-gradient-to-r from-transparent via-[#F1C75B] to-transparent"
-              style={{ animation: "nusarta-splash-shimmer 1.45s ease-in-out infinite" }}
+      {/* Centered Spinning Gold Ring + Official NUSARTA Logo */}
+      <div className="relative flex flex-col items-center">
+        <div className="relative flex h-28 w-28 items-center justify-center">
+          {/* Outer subtle ring */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 rounded-full border-2 border-white/10"
+          />
+          {/* Smooth spinning golden loader ring */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 animate-spin rounded-full border-[3px] border-transparent border-r-[#D9A93B]/65 border-t-[#F1C75B]"
+            style={{ animationDuration: "0.95s" }}
+          />
+          {/* Inner glossy emerald badge holding the official NUSARTA logo */}
+          <div className="relative flex h-20 w-20 items-center justify-center rounded-full bg-[#031D16] shadow-[0_0_28px_rgba(241,199,91,0.22)] ring-1 ring-[#F1C75B]/30">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/android-chrome-192x192.png"
+              alt="NUSARTA"
+              width={56}
+              height={56}
+              className="h-14 w-14 rounded-2xl object-contain"
+              fetchPriority="high"
             />
           </div>
-
-          {/* Smooth slide-and-fade rotating status phrases */}
-          <div className="flex h-7 w-full items-center justify-center overflow-hidden rounded-full border border-[#F1C75B]/25 bg-[#032219]/75 px-4 shadow-lg backdrop-blur-md">
-            <AnimatePresence mode="wait">
-              <motion.p
-                key={LOADING_MESSAGES[index]}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.32, ease: "easeOut" }}
-                className="flex items-center gap-2 truncate text-center text-xs font-medium tracking-wide text-[#F4E7C0]"
-              >
-                <span className="inline-flex gap-1" aria-hidden="true">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#F1C75B]" />
-                </span>
-                <span>{LOADING_MESSAGES[index]}</span>
-              </motion.p>
-            </AnimatePresence>
-          </div>
         </div>
-      </motion.div>
+
+        {/* Crisp Brand Wordmark */}
+        <p
+          data-no-translate="true"
+          className="mt-5 font-display text-xl font-black tracking-[0.18em] text-white"
+        >
+          NUS<span className="text-[#F1C75B]">A</span>RT
+          <span className="text-[#F1C75B]">A</span>
+        </p>
+
+        {/* Clean status text */}
+        <p className="mt-2 text-center text-xs font-medium tracking-wide text-[#CFE0D7]">
+          {LOADING_MESSAGES[index]}
+        </p>
+      </div>
     </div>
   );
 }

@@ -188,7 +188,7 @@ export function AppShell() {
   const [splashHold, setSplashHold] = useState(true);
   useEffect(() => setMounted(true), []);
   useEffect(() => {
-    const timer = window.setTimeout(() => setSplashHold(false), 1800);
+    const timer = window.setTimeout(() => setSplashHold(false), 550);
     return () => window.clearTimeout(timer);
   }, []);
 
