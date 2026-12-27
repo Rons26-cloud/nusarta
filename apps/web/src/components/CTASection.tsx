@@ -1,8 +1,21 @@
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { Download, Globe, LogIn, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
 import { currentRelease } from "@nusarta/config";
 import type { GithubRelease } from "@/lib/github-releases";
-import { PhoneMockup } from "./PhoneMockup";
+
+const PhoneMockup = dynamic(
+  () => import("./PhoneMockup").then((m) => m.PhoneMockup),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        aria-hidden="true"
+        className="h-[460px] w-[260px] rounded-[2.5rem] border border-white/15 bg-white/5"
+      />
+    ),
+  },
+);
 
 export function CTASection({
   directDownload = false,

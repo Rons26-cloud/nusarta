@@ -1,8 +1,21 @@
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { ArrowRight } from "lucide-react";
 import { howItWorksSteps } from "@/lib/data";
-import { InteractiveTutorialPlayer } from "./InteractiveTutorialPlayer";
 import { SectionHeading } from "./SectionHeading";
+
+const InteractiveTutorialPlayer = dynamic(
+  () => import("./InteractiveTutorialPlayer").then((m) => m.InteractiveTutorialPlayer),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        aria-hidden="true"
+        className="min-h-[380px] w-full rounded-3xl border border-border bg-card/70"
+      />
+    ),
+  },
+);
 
 export function HowItWorksTeaser() {
   return (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import {
   GLOBAL_LOCALE_EVENT,
@@ -11,9 +12,16 @@ import { AutoTranslateBoundary } from "./webapp/AutoTranslateBoundary";
 import { Navbar } from "./Navbar";
 import { BackNavigation } from "./BackNavigation";
 import { Footer } from "./Footer";
-import { CookieConsentBanner } from "./CookieConsentBanner";
-import { NusartaChatBot } from "./NusartaChatBot";
 import { ViewportCompatSync } from "./ViewportCompatSync";
+
+const CookieConsentBanner = dynamic(
+  () => import("./CookieConsentBanner").then((m) => m.CookieConsentBanner),
+  { ssr: false },
+);
+const NusartaChatBot = dynamic(
+  () => import("./NusartaChatBot").then((m) => m.NusartaChatBot),
+  { ssr: false },
+);
 
 const APP_PREFIXES = ["/app", "/login", "/register", "/forgot-password", "/reset-password"];
 

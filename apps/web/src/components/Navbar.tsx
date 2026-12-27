@@ -2,7 +2,6 @@
 
 import { navItems } from "@nusarta/config";
 import { cn } from "@nusarta/utils";
-import { AnimatePresence, motion } from "framer-motion";
 import {
   Check,
   ChevronDown,
@@ -246,63 +245,57 @@ export function Navbar() {
         </div>
       </nav>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            id="mobile-navigation"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2 }}
-            className="overflow-hidden border-t border-border bg-background lg:hidden"
-          >
-            <div className="space-y-1 px-5 py-4">
-              {navItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    "flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm font-medium",
-                    pathname === item.href
-                      ? "bg-nusa-primary/10 text-accent-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {item.label}
-                </Link>
-              ))}
+      {open && (
+        <div
+          id="mobile-navigation"
+          className="overflow-hidden border-t border-border bg-background lg:hidden"
+        >
+          <div className="space-y-1 px-5 py-4">
+            {navItems.map((item) => (
               <Link
-                href="/download"
+                key={item.href}
+                href={item.href}
                 className={cn(
-                  "flex min-h-11 items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium",
-                  pathname === "/download"
+                  "flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm font-medium",
+                  pathname === item.href
                     ? "bg-nusa-primary/10 text-accent-foreground"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Download aria-hidden="true" className="h-4 w-4" />
-                Download Android / Web-APK
+                {item.label}
               </Link>
-              <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-border pt-4">
-                <Link
-                  href="/login"
-                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border px-4 py-2.5 text-center text-sm font-semibold text-foreground hover:bg-muted"
-                >
-                  <LogIn aria-hidden="true" className="h-4 w-4 text-brand" />
-                  Masuk
-                </Link>
-                <Link
-                  href="/register"
-                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-nusa-gold px-4 py-2.5 text-center text-sm font-semibold text-nusa-deepest hover:bg-nusa-goldlight"
-                >
-                  <UserPlus aria-hidden="true" className="h-4 w-4" />
-                  Daftar Gratis
-                </Link>
-              </div>
+            ))}
+            <Link
+              href="/download"
+              className={cn(
+                "flex min-h-11 items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium",
+                pathname === "/download"
+                  ? "bg-nusa-primary/10 text-accent-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Download aria-hidden="true" className="h-4 w-4" />
+              Download Android / Web-APK
+            </Link>
+            <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-border pt-4">
+              <Link
+                href="/login"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border px-4 py-2.5 text-center text-sm font-semibold text-foreground hover:bg-muted"
+              >
+                <LogIn aria-hidden="true" className="h-4 w-4 text-brand" />
+                Masuk
+              </Link>
+              <Link
+                href="/register"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-nusa-gold px-4 py-2.5 text-center text-sm font-semibold text-nusa-deepest hover:bg-nusa-goldlight"
+              >
+                <UserPlus aria-hidden="true" className="h-4 w-4" />
+                Daftar Gratis
+              </Link>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      )}
     </header>
   );
 }
