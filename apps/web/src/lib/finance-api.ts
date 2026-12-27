@@ -89,41 +89,53 @@ export async function ensureUserBootstrap(
       ? user.user_metadata.display_name.trim()
       : null;
 
-  await client.from("profiles").upsert(
-    {
-      id: user.id,
-      email: user.email ?? null,
-      ...(displayName ? { display_name: displayName } : {}),
-    },
-    { onConflict: "id", ignoreDuplicates: true },
-  );
+  try {
+    await client.from("profiles").upsert(
+      {
+        id: user.id,
+        email: user.email ?? null,
+        ...(displayName ? { display_name: displayName } : {}),
+      },
+      { onConflict: "id", ignoreDuplicates: true },
+    );
+  } catch {
+    /* best-effort profile seed */
+  }
 
-  await client
-    .from("app_settings")
-    .upsert({ user_id: user.id }, { onConflict: "user_id", ignoreDuplicates: true });
+  try {
+    await client
+      .from("app_settings")
+      .upsert({ user_id: user.id }, { onConflict: "user_id", ignoreDuplicates: true });
+  } catch {
+    /* best-effort settings seed */
+  }
 
-  const { count } = await client
-    .from("categories")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", user.id);
+  try {
+    const { count } = await client
+      .from("categories")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id);
 
-  if (count === 0) {
-    const rpcRes = await client.rpc("seed_default_categories", {
-      p_user_id: user.id,
-    });
-    if (rpcRes.error) {
-      await client.from("categories").upsert(
-        DEFAULT_CATEGORIES_SEED.map((cat) => ({
-          user_id: user.id,
-          name: cat.name,
-          kind: cat.kind,
-          icon: cat.icon,
-          color: cat.color,
-          is_default: true,
-        })),
-        { onConflict: "user_id,name", ignoreDuplicates: true },
-      );
+    if (count === 0) {
+      const rpcRes = await client.rpc("seed_default_categories", {
+        p_user_id: user.id,
+      });
+      if (rpcRes.error) {
+        await client.from("categories").upsert(
+          DEFAULT_CATEGORIES_SEED.map((cat) => ({
+            user_id: user.id,
+            name: cat.name,
+            kind: cat.kind,
+            icon: cat.icon,
+            color: cat.color,
+            is_default: true,
+          })),
+          { onConflict: "user_id,name", ignoreDuplicates: true },
+        );
+      }
     }
+  } catch {
+    /* best-effort category seed */
   }
 }
 

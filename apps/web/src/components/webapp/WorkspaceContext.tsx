@@ -162,6 +162,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [tourOpen, setTourOpen] = useState(false);
   const tourAutoCheckedRef = useRef(false);
   const bootstrappedUid = useRef<string | null>(null);
+  const localeCurrencyRef = useRef<string>(localePrefs.currency);
+  localeCurrencyRef.current = localePrefs.currency;
 
   useEffect(() => {
     try {
@@ -317,13 +319,15 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
     try {
       if (bootstrappedUid.current !== currentUser.id) {
-        await ensureUserBootstrap(client, currentUser);
-        await registerCurrentWebDevice(client, currentUser.id);
+        await Promise.allSettled([
+          ensureUserBootstrap(client, currentUser),
+          registerCurrentWebDevice(client, currentUser.id),
+        ]);
         bootstrappedUid.current = currentUser.id;
       }
       const [next, wsResult] = await Promise.all([
         fetchWorkspaceData(client, currentUser.id),
-        fetchUserWorkspaces(client, currentUser.id, localePrefs.currency),
+        fetchUserWorkspaces(client, currentUser.id, localeCurrencyRef.current),
       ]);
       setData(next);
       setWorkspaces(wsResult.workspaces);
@@ -354,7 +358,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [localePrefs.currency]);
+  }, []);
 
   useEffect(() => {
     const client = getSupabaseClient();
@@ -364,21 +368,28 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
 
     let mounted = true;
-    client.auth.getSession().then(({ data: sessionData }) => {
-      if (!mounted) return;
-      const currentUser = sessionData.session?.user ?? null;
-      setUser(currentUser);
-      if (currentUser) {
-        bindPinOwner(currentUser.id);
-        const hasPin = isPinConfigured();
-        setPinConfigured(hasPin);
-        setLocked(hasPin && shouldAutoLock());
-        void loadForUser(currentUser, true);
-      } else {
+    client.auth
+      .getSession()
+      .then(({ data: sessionData }) => {
+        if (!mounted) return;
+        const currentUser = sessionData.session?.user ?? null;
+        setUser(currentUser);
+        if (currentUser) {
+          bindPinOwner(currentUser.id);
+          const hasPin = isPinConfigured();
+          setPinConfigured(hasPin);
+          setLocked(hasPin && shouldAutoLock());
+          void loadForUser(currentUser, true);
+        } else {
+          setLoading(false);
+          router.replace("/login");
+        }
+      })
+      .catch(() => {
+        if (!mounted) return;
         setLoading(false);
         router.replace("/login");
-      }
-    });
+      });
 
     const { data: sub } = client.auth.onAuthStateChange((event, session) => {
       if (!mounted) return;
@@ -387,14 +398,17 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         return;
       }
       const nextUser = session?.user ?? null;
-      setUser(nextUser);
       if (nextUser) {
+        setUser(nextUser);
         bindPinOwner(nextUser.id);
         const hasPin = isPinConfigured();
         setPinConfigured(hasPin);
         if (!hasPin) setLocked(false);
-        void loadForUser(nextUser, false);
-      } else {
+        if (event === "SIGNED_IN" || event === "USER_UPDATED") {
+          void loadForUser(nextUser, false);
+        }
+      } else if (event === "SIGNED_OUT") {
+        setUser(null);
         setData(EMPTY_DATA);
         bootstrappedUid.current = null;
         router.replace("/login");

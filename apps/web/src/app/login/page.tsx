@@ -97,7 +97,7 @@ export default function LoginPage() {
 
     const supabase = getSupabaseClient();
     if (!supabase) {
-      setError("Koneksi Supabase belum dikonfigurasi.");
+      setError("Layanan akun sedang tidak tersedia. Muat ulang halaman lalu coba lagi.");
       return;
     }
 
@@ -137,11 +137,24 @@ export default function LoginPage() {
         return;
       }
       clearFailedLoginAttempts();
-      await ensureUserBootstrap(supabase, data.user);
-      await registerCurrentWebDevice(supabase, data.user.id, "login");
-      router.replace("/app");
-    } catch {
-      setError("Tidak dapat terhubung ke server. Periksa koneksi internet kamu.");
+      try {
+        await Promise.race([
+          Promise.allSettled([
+            ensureUserBootstrap(supabase, data.user),
+            registerCurrentWebDevice(supabase, data.user.id, "login"),
+          ]),
+          new Promise((resolve) => setTimeout(resolve, 2500)),
+        ]);
+      } catch {
+        // Non-blocking: WorkspaceContext will complete bootstrap on /app.
+      }
+      window.location.assign("/app");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? translateAuthError(err)
+          : "Tidak dapat terhubung ke server. Periksa koneksi internet kamu.",
+      );
     } finally {
       setLoading(false);
     }
@@ -200,9 +213,13 @@ export default function LoginPage() {
         return;
       }
       if (res.data.user) {
-        await ensureUserBootstrap(supabase, res.data.user);
+        try {
+          await ensureUserBootstrap(supabase, res.data.user);
+        } catch {
+          // Best-effort bootstrap
+        }
       }
-      router.replace("/app");
+      window.location.assign("/app");
     } catch {
       setError("Verifikasi kode gagal. Periksa koneksi internet kamu.");
     } finally {

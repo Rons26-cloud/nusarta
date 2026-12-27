@@ -107,9 +107,18 @@ export default function RegisterPage() {
         return;
       }
       if (data.session && data.user) {
-        await ensureUserBootstrap(supabase, data.user);
-        await registerCurrentWebDevice(supabase, data.user.id, "register");
-        router.replace("/app");
+        try {
+          await Promise.race([
+            Promise.allSettled([
+              ensureUserBootstrap(supabase, data.user),
+              registerCurrentWebDevice(supabase, data.user.id, "register"),
+            ]),
+            new Promise((resolve) => setTimeout(resolve, 2500)),
+          ]);
+        } catch {
+          // Non-blocking: WorkspaceContext completes bootstrap on /app.
+        }
+        window.location.assign("/app");
         return;
       }
 
@@ -120,17 +129,30 @@ export default function RegisterPage() {
         password,
       });
       if (loginData.session && loginData.user) {
-        await ensureUserBootstrap(supabase, loginData.user);
-        await registerCurrentWebDevice(supabase, loginData.user.id, "register");
-        router.replace("/app");
+        try {
+          await Promise.race([
+            Promise.allSettled([
+              ensureUserBootstrap(supabase, loginData.user),
+              registerCurrentWebDevice(supabase, loginData.user.id, "register"),
+            ]),
+            new Promise((resolve) => setTimeout(resolve, 2500)),
+          ]);
+        } catch {
+          // Non-blocking: WorkspaceContext completes bootstrap on /app.
+        }
+        window.location.assign("/app");
         return;
       }
 
       // Fallback only if server still enforces email confirmation
       setConfirmationSent(true);
       setCooldown(60);
-    } catch {
-      setError("Gagal mendaftar. Periksa koneksi internetmu lalu coba lagi.");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? translateAuthError(err)
+          : "Gagal mendaftar. Periksa koneksi internetmu lalu coba lagi.",
+      );
     } finally {
       setLoading(false);
     }

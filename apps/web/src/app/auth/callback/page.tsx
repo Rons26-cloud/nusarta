@@ -2,14 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Loader2, AlertCircle } from "lucide-react";
 import { AUTH_PRIMARY_BTN_CLASS, AuthShell, translateAuthError } from "@/components/auth/AuthShell";
 import { getSupabaseClient } from "@/lib/supabase";
 import { ensureUserBootstrap, registerCurrentWebDevice } from "@/lib/finance-api";
 
 export default function AuthCallbackPage() {
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -29,29 +27,53 @@ export default function AuthCallbackPage() {
           return;
         }
 
+        const { data: initialSessionData } = await supabase.auth.getSession();
+        let activeSession = initialSessionData.session ?? null;
+
         const code = params.get("code");
-        if (code) {
-          const { error: exchangeErr } = await supabase.auth.exchangeCodeForSession(code);
-          if (exchangeErr) {
-            if (active) setError(translateAuthError(exchangeErr));
+        if (!activeSession && code) {
+          const { data: exchangeData, error: exchangeErr } =
+            await supabase.auth.exchangeCodeForSession(code);
+          if (exchangeData?.session) {
+            activeSession = exchangeData.session;
+          } else if (exchangeErr) {
+            // detectSessionInUrl: true may have just finished exchanging the same PKCE code.
+            const { data: retrySessionData } = await supabase.auth.getSession();
+            if (retrySessionData.session) {
+              activeSession = retrySessionData.session;
+            } else {
+              if (active) setError(translateAuthError(exchangeErr));
+              return;
+            }
+          }
+        }
+
+        if (!activeSession) {
+          const { data: sessionData, error: sessionErr } = await supabase.auth.getSession();
+          if (sessionErr || !sessionData.session?.user) {
+            if (active) {
+              setError(
+                sessionErr
+                  ? translateAuthError(sessionErr)
+                  : "Sesi Google tidak ditemukan. Silakan coba masuk kembali.",
+              );
+            }
             return;
           }
+          activeSession = sessionData.session;
         }
 
-        const { data: sessionData, error: sessionErr } = await supabase.auth.getSession();
-        if (sessionErr || !sessionData.session?.user) {
-          if (active) {
-            setError(
-              sessionErr
-                ? translateAuthError(sessionErr)
-                : "Sesi Google tidak ditemukan. Silakan coba masuk kembali.",
-            );
-          }
-          return;
+        try {
+          await Promise.race([
+            Promise.allSettled([
+              ensureUserBootstrap(supabase, activeSession.user),
+              registerCurrentWebDevice(supabase, activeSession.user.id, "login"),
+            ]),
+            new Promise((resolve) => setTimeout(resolve, 2500)),
+          ]);
+        } catch {
+          // Non-blocking: WorkspaceContext will complete bootstrap on /app.
         }
-
-        await ensureUserBootstrap(supabase, sessionData.session.user);
-        await registerCurrentWebDevice(supabase, sessionData.session.user.id, "login");
         try {
           await supabase.rpc("log_security_event", {
             p_event_type: "google_login",
@@ -61,9 +83,17 @@ export default function AuthCallbackPage() {
           // Best-effort audit log.
         }
 
-        if (active) router.replace("/app");
-      } catch {
-        if (active) setError("Gagal menyelesaikan proses masuk Google. Coba lagi.");
+        if (active) {
+          window.location.replace("/app");
+        }
+      } catch (err) {
+        if (active) {
+          const msg =
+            err instanceof Error
+              ? translateAuthError(err)
+              : "Gagal menyelesaikan proses masuk Google. Silakan coba lagi.";
+          setError(msg);
+        }
       }
     }
 
@@ -71,7 +101,7 @@ export default function AuthCallbackPage() {
     return () => {
       active = false;
     };
-  }, [router]);
+  }, []);
 
   return (
     <AuthShell
