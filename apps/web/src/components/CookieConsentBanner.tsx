@@ -142,7 +142,7 @@ export function CookieConsentBanner() {
   }
 
   return (
-    <aside
+    <div
       role="dialog"
       aria-label="Persetujuan Cookie"
       className="fixed inset-x-3 bottom-3 z-[70] mx-auto max-w-3xl rounded-3xl border border-nusa-gold/30 bg-card/95 p-5 text-foreground shadow-2xl backdrop-blur-md sm:inset-x-6 sm:bottom-5 sm:p-6"
@@ -272,6 +272,6 @@ export function CookieConsentBanner() {
           </>
         )}
       </div>
-    </aside>
+    </div>
   );
 }
