@@ -138,6 +138,11 @@ class _NusartaAppState extends ConsumerState<NusartaApp>
       darkTheme: buildDarkTheme(),
       themeMode: themeMode,
       routerConfig: router,
+      builder: (context, child) => MediaQuery.withClampedTextScaling(
+        minScaleFactor: 0.90,
+        maxScaleFactor: 1.12,
+        child: child ?? const SizedBox.shrink(),
+      ),
       scrollBehavior:
           const MaterialScrollBehavior().copyWith(overscroll: false),
       localizationsDelegates: const [

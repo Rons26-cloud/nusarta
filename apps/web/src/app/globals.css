@@ -84,14 +84,11 @@
   }
   :where(a, button, input, select, textarea):focus-visible {
     outline: 2px solid rgb(var(--brand));
-    outline-offset: 4px;
+    outline-offset: 2px;
   }
-  :where(input, select, textarea) { min-height: 44px; }
-  /* Prevent iOS Safari auto-zoom on input focus (<16px triggers zoom in/out on iPhone) */
-  @media (max-width: 1024px) {
-    :where(input, select, textarea) {
-      font-size: 16px !important;
-    }
+  /* Eliminate 300ms double-tap zoom on all interactive controls across Android, iPhone & Web-APK */
+  :where(a, button, input, select, textarea, label, [role="button"]) {
+    touch-action: manipulation;
   }
   /* Crisp, non-overflowing native date & time inputs on iOS Safari & Android Chrome */
   input[type="date"],
@@ -103,8 +100,8 @@
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
-    min-height: 44px;
-    line-height: 1.4;
+    min-height: 40px;
+    line-height: 1.35;
     -webkit-appearance: none;
     appearance: none;
   }
