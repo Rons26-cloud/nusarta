@@ -1,7 +1,7 @@
 // NUSARTA Web-APK (PWA) Service Worker
 // Always fetches fresh app updates automatically without reinstalling.
 // Never caches authenticated Supabase API calls or sensitive auth/app HTML.
-const CACHE_NAME = "nusarta-webapk-v10";
+const CACHE_NAME = "nusarta-webapk-v11";
 const LEGACY_HOSTS = new Set([
   "nusarta.nusarta-official.workers.dev",
   "www.nusarta.com",
@@ -72,9 +72,19 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   // Never intercept cross-origin API calls (e.g. Supabase, GitHub).
   if (url.origin !== self.location.origin) return;
-  // Always hit live network for sensitive app/auth/api routes.
-  if (NO_CACHE_PATHS.has(url.pathname) || url.pathname.startsWith("/api/")) return;
+  // Always hit live network for sensitive app/auth/api/Next.js RSC & chunk routes.
+  if (
+    NO_CACHE_PATHS.has(url.pathname) ||
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/_next/") ||
+    url.searchParams.has("_rsc")
+  ) {
+    return;
+  }
   event.respondWith(
-    fetch(request).catch(() => caches.match(request)),
+    fetch(request).catch(async () => {
+      const cached = await caches.match(request);
+      return cached ?? new Response("Offline", { status: 503, statusText: "Offline" });
+    }),
   );
 });

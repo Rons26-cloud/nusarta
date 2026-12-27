@@ -48,20 +48,20 @@ export function CTASection({
               </p>
 
               <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                <Link
+                <a
                   href="/register"
                   className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-nusa-gold px-6 py-3 text-sm font-bold text-nusa-deepest shadow-md transition-colors hover:bg-nusa-goldlight sm:w-auto sm:text-base"
                 >
                   <UserPlus aria-hidden="true" className="h-4 w-4" />
                   Daftar Gratis
-                </Link>
-                <Link
+                </a>
+                <a
                   href="/login"
                   className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/20 sm:w-auto sm:text-base"
                 >
                   <LogIn aria-hidden="true" className="h-4 w-4 text-nusa-goldlight" />
                   Masuk Akun
-                </Link>
+                </a>
                 <DownloadLink
                   href={downloadUrl ?? "/download"}
                   download={downloadUrl ? currentRelease.apkFileName : undefined}

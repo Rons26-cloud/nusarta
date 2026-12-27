@@ -54,20 +54,20 @@ export function Footer() {
               Your Money. Your Business. Your Control.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link
+              <a
                 href="/register"
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-nusa-gold px-4 py-2 text-xs font-bold text-nusa-deepest shadow-xs transition-colors hover:bg-nusa-goldlight"
               >
                 <UserPlus aria-hidden="true" className="h-3.5 w-3.5" />
                 Daftar Gratis
-              </Link>
-              <Link
+              </a>
+              <a
                 href="/login"
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-nusa-primary/10"
               >
                 <LogIn aria-hidden="true" className="h-3.5 w-3.5 text-brand" />
                 Masuk
-              </Link>
+              </a>
             </div>
             {socialLinks.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-2">

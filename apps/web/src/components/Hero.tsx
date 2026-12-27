@@ -46,21 +46,21 @@ export function Hero() {
 
           {/* Large Thumb-Friendly CTA Buttons (Zero Shrink!) */}
           <div className="mt-5 flex flex-col gap-2.5">
-            <Link
+            <a
               href="/register"
               className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-nusa-gold px-5 py-3 text-sm font-extrabold text-[#031D16] shadow-lg transition-colors hover:bg-nusa-goldlight"
             >
               <UserPlus aria-hidden="true" className="h-4 w-4" />
               Daftar Gratis
-            </Link>
+            </a>
             <div className="grid grid-cols-2 gap-2.5">
-              <Link
+              <a
                 href="/login"
                 className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border border-nusa-gold/60 bg-white/10 px-4 py-3 text-sm font-bold text-white backdrop-blur-sm transition-colors hover:bg-white/20"
               >
                 <LogIn aria-hidden="true" className="h-4 w-4 text-nusa-goldlight" />
                 Masuk
-              </Link>
+              </a>
               <Link
                 href="/download"
                 className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border border-white/25 bg-black/25 px-4 py-3 text-sm font-bold text-[#E6F4EC] transition-colors hover:border-nusa-gold"
@@ -129,7 +129,7 @@ export function Hero() {
         </picture>
 
         <div className={styles.cta}>
-          <Link
+          <a
             href="/register"
             className={
               styles.button +
@@ -138,8 +138,8 @@ export function Hero() {
           >
             <UserPlus aria-hidden="true" className={styles.icon} />
             Daftar Gratis
-          </Link>
-          <Link
+          </a>
+          <a
             href="/login"
             className={
               styles.button +
@@ -150,7 +150,7 @@ export function Hero() {
           >
             <LogIn aria-hidden="true" className={styles.icon} />
             Masuk
-          </Link>
+          </a>
           <Link
             href="/download"
             className={

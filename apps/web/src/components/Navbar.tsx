@@ -215,20 +215,20 @@ export function Navbar() {
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <SiteLanguagePicker />
           <ThemeToggle />
-          <Link
+          <a
             href="/login"
             className="hidden min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border border-border px-3.5 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted lg:inline-flex"
           >
             <LogIn aria-hidden="true" className="h-4 w-4 text-brand" />
             Masuk
-          </Link>
-          <Link
+          </a>
+          <a
             href="/register"
             className="hidden min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl bg-nusa-gold px-4 py-2 text-sm font-semibold text-nusa-deepest shadow-sm transition-colors hover:bg-nusa-goldlight lg:inline-flex"
           >
             <UserPlus aria-hidden="true" className="h-4 w-4" />
             Daftar Gratis
-          </Link>
+          </a>
           <button
             aria-label={open ? "Tutup menu" : "Buka menu"}
             aria-expanded={open}
@@ -278,20 +278,20 @@ export function Navbar() {
               Download Android / Web-APK
             </Link>
             <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-border pt-4">
-              <Link
+              <a
                 href="/login"
                 className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border px-4 py-2.5 text-center text-sm font-semibold text-foreground hover:bg-muted"
               >
                 <LogIn aria-hidden="true" className="h-4 w-4 text-brand" />
                 Masuk
-              </Link>
-              <Link
+              </a>
+              <a
                 href="/register"
                 className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-nusa-gold px-4 py-2.5 text-center text-sm font-semibold text-nusa-deepest hover:bg-nusa-goldlight"
               >
                 <UserPlus aria-hidden="true" className="h-4 w-4" />
                 Daftar Gratis
-              </Link>
+              </a>
             </div>
           </div>
         </div>
