@@ -48,17 +48,33 @@ export const metadata: Metadata = {
     description: siteConfig.description,
     url: homepageUrl,
     locale: "id_ID",
-    images: [{ url: "/hero.png", alt: "NUSARTA — Enterprise Financial Management & Accounting" }],
+    images: [
+      {
+        url: "/og-square.jpg",
+        width: 1200,
+        height: 1200,
+        alt: "NUSARTA — Keuanganmu, Dalam Kendalimu",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "NUSARTA — Your Money. Your Business. Your Control.",
     description: siteConfig.description,
-    images: ["/hero.png"],
+    images: ["/og-square.jpg"],
   },
   robots: {
     index: true,
     follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  other: {
+    thumbnail: url ? `${url}/og-square.jpg` : "/og-square.jpg",
   },
   applicationName: "NUSARTA",
   manifest: "/site.webmanifest",
@@ -105,6 +121,7 @@ const softwareJsonLd = {
   operatingSystem: "Android, iOS, Web",
   description: siteConfig.description,
   slogan: "Your Money. Your Business. Your Control.",
+  image: url ? `${url}/og-square.jpg` : "/og-square.jpg",
   ...(homepageUrl ? { url: homepageUrl } : {}),
 };
 
@@ -116,6 +133,12 @@ const websiteJsonLd = {
   alternateName: ["Nusarta", "Nusa Arta"],
   ...(homepageUrl ? { url: homepageUrl } : {}),
   inLanguage: "id-ID",
+  image: {
+    "@type": "ImageObject",
+    url: url ? `${url}/og-square.jpg` : "/og-square.jpg",
+    width: 1200,
+    height: 1200,
+  },
   publisher: { "@id": url ? `${url}/#organization` : undefined },
 };
 
