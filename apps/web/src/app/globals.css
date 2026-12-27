@@ -5,68 +5,67 @@
 @layer base {
   :root {
     color-scheme: light;
-    --background: 244 247 252;
-    --foreground: 11 31 58;
+    --background: 251 250 246;
+    --foreground: 8 46 39;
     --card: 255 255 255;
-    --muted: 236 241 248;
-    --muted-foreground: 71 85 105;
-    --border: 214 224 237;
-    --brand: 11 31 58;
-    --accent-foreground: 154 107 16;
-    --on-brand: 248 250 252;
-    --positive: 14 159 110;
-    --negative: 220 38 38;
+    --muted: 240 244 240;
+    --muted-foreground: 78 99 90;
+    --border: 204 216 207;
+    --brand: 7 92 67;
+    --accent-foreground: 125 85 13;
+    --on-brand: 248 246 239;
+    --positive: 6 109 73;
+    --negative: 177 48 47;
   }
   .dark {
     color-scheme: dark;
-    --background: 7 20 38;
-    --foreground: 241 245 249;
-    --card: 15 33 59;
-    --muted: 20 43 76;
-    --muted-foreground: 148 163 184;
-    --border: 35 61 99;
-    --brand: 96 165 250;
+    --background: 3 29 22;
+    --foreground: 248 246 239;
+    --card: 13 46 36;
+    --muted: 8 37 29;
+    --muted-foreground: 183 203 191;
+    --border: 51 81 67;
+    --brand: 134 221 176;
     --accent-foreground: 241 199 91;
-    --on-brand: 7 20 38;
-    --positive: 52 211 153;
-    --negative: 248 113 113;
+    --positive: 122 223 168;
+    --negative: 255 155 148;
   }
-  /* Enterprise Workspace Design System (Navy Blue Primary + White Light / Dark Navy + NUSARTA Gold Brand Accent) */
+  /* Enterprise Workspace Design System (Signature NUSARTA Emerald Green + White Light / Deep Emerald Dark + Official Gold) */
   .nusarta-enterprise {
-    --background: 244 247 252;
-    --foreground: 11 31 58;
+    --background: 245 248 246;
+    --foreground: 8 46 39;
     --card: 255 255 255;
-    --muted: 236 241 248;
-    --muted-foreground: 100 116 139;
-    --border: 218 226 238;
-    --brand: 11 31 58;
-    --accent-foreground: 161 111 18;
-    --on-brand: 248 250 252;
+    --muted: 237 244 240;
+    --muted-foreground: 78 99 90;
+    --border: 204 218 210;
+    --brand: 7 92 67;
+    --accent-foreground: 138 96 14;
+    --on-brand: 248 250 248;
     --positive: 14 159 110;
     --negative: 220 38 38;
   }
   .dark .nusarta-enterprise {
-    --background: 7 20 38;
-    --foreground: 241 245 249;
-    --card: 15 33 59;
-    --muted: 20 43 76;
-    --muted-foreground: 148 163 184;
-    --border: 35 61 99;
-    --brand: 96 165 250;
+    --background: 3 29 22;
+    --foreground: 245 247 245;
+    --card: 11 43 33;
+    --muted: 8 36 27;
+    --muted-foreground: 176 198 187;
+    --border: 38 74 60;
+    --brand: 134 221 176;
     --accent-foreground: 241 199 91;
-    --on-brand: 7 20 38;
+    --on-brand: 3 29 22;
     --positive: 52 211 153;
     --negative: 248 113 113;
   }
-  /* Keep navigation on the Enterprise Navy Blue brand palette in both page themes. */
+  /* Keep navigation on the signature NUSARTA Deep Emerald brand palette in both page themes. */
   .site-header {
     color-scheme: dark;
-    --background: 7 20 38;
-    --foreground: 248 250 252;
-    --muted: 16 42 76;
-    --muted-foreground: 167 187 212;
-    --border: 35 61 99;
-    --brand: 124 184 255;
+    --background: 3 29 22;
+    --foreground: 248 246 239;
+    --muted: 8 37 29;
+    --muted-foreground: 183 203 191;
+    --border: 51 81 67;
+    --brand: 134 221 176;
     --accent-foreground: 241 199 91;
   }
   html {

@@ -87,7 +87,7 @@ export function SecuritySection() {
             </div>
           </div>
 
-          <aside className="flex flex-col justify-between rounded-3xl border border-nusa-gold/30 bg-gradient-to-br from-[#071426] via-[#0B1F3A] to-[#102A4C] p-6 text-white shadow-lg sm:p-8">
+          <aside className="flex flex-col justify-between rounded-3xl border border-nusa-gold/30 bg-gradient-to-br from-[#042A21] via-[#063E30] to-[#085742] p-6 text-white shadow-lg sm:p-8">
             <div>
               <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-nusa-gold/40 bg-nusa-gold/15 text-nusa-goldlight">
                 <Shield aria-hidden="true" className="h-6 w-6" />

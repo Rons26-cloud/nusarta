@@ -880,7 +880,7 @@ export function NusartaConnectView() {
   return (
     <div className="space-y-5">
       {/* Compliance & Security Guarantee Header */}
-      <div className="rounded-3xl border border-navy-800 bg-gradient-to-br from-[#071426] via-[#0B1F3A] to-[#102A4C] p-5 text-white shadow-lg">
+      <div className="rounded-3xl border border-nusa-gold/25 bg-gradient-to-br from-[#031D16] via-[#042A21] to-[#075C43] p-5 text-white shadow-lg">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-nusa-gold/20 text-nusa-goldlight">
@@ -1936,7 +1936,7 @@ export function NusartaConnectView() {
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
         >
-          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-nusa-gold/40 bg-[#071426] p-5 text-white shadow-2xl">
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-nusa-gold/40 bg-[#031D16] p-5 text-white shadow-2xl">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Building2 className="h-5 w-5 text-nusa-goldlight" />

@@ -107,7 +107,7 @@ function SiteLanguagePicker() {
         <div
           role="listbox"
           aria-label="17 Bahasa Dunia"
-          className="absolute right-0 top-12 z-[60] max-h-80 w-64 overflow-y-auto rounded-2xl border border-nusa-gold/30 bg-[#0B1F3A] p-1.5 text-white shadow-2xl"
+          className="absolute right-0 top-12 z-[60] max-h-80 w-64 overflow-y-auto rounded-2xl border border-nusa-gold/30 bg-[#04241B] p-1.5 text-white shadow-2xl"
         >
           <p className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-nusa-goldlight">
             <Globe aria-hidden="true" className="h-3 w-3" />

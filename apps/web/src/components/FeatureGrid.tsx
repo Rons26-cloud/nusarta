@@ -94,7 +94,7 @@ export function FeatureGrid() {
                 <Reveal key={pillar.title} delay={idx * 0.05}>
                   <article className="flex h-full flex-col rounded-2xl border border-border bg-card p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-nusa-gold/60 hover:shadow-md">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#0B1F3A] text-nusa-goldlight">
+                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#042A20] text-nusa-goldlight">
                         <Icon aria-hidden="true" className="h-5 w-5" />
                       </span>
                       <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">

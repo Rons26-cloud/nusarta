@@ -133,8 +133,8 @@ const organizationWithIdentity = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#071426" },
-    { media: "(prefers-color-scheme: dark)", color: "#071426" },
+    { media: "(prefers-color-scheme: light)", color: "#042A20" },
+    { media: "(prefers-color-scheme: dark)", color: "#041D16" },
   ],
   width: "device-width",
   initialScale: 1,

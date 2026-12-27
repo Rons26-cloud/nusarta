@@ -29,7 +29,7 @@ export function CTASection({
   return (
     <section aria-labelledby="download-heading" className="bg-background py-14 lg:py-24">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="overflow-hidden rounded-[2rem] border border-nusa-gold/25 bg-gradient-to-br from-[#071426] via-[#0B1F3A] to-[#102A4C] p-6 text-white shadow-xl sm:p-10 lg:p-14">
+        <div className="overflow-hidden rounded-[2rem] border border-nusa-gold/25 bg-gradient-to-br from-[#042A21] via-[#063E30] to-[#085742] p-6 text-white shadow-xl sm:p-10 lg:p-14">
           <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
             <div className="min-w-0 max-w-xl">
               <span className="inline-flex items-center gap-2 rounded-full border border-nusa-gold/35 bg-nusa-gold/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-nusa-goldlight">
