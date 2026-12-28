@@ -5,7 +5,7 @@ import { trustPoints, trustTagline } from "@/lib/data";
 
 const OFFICIAL_STATS = [
   { icon: Users, value: "5 Juta+", label: "Pengguna di Indonesia & Global" },
-  { icon: CalendarDays, value: "6 Sep 2026", label: "Resmi Berdiri di nusarta.com" },
+  { icon: CalendarDays, value: "Sejak 2024", label: "Resmi Dirilis di nusarta.com" },
   { icon: Globe, value: "160+ · 17", label: "Mata Uang & Bahasa Dunia" },
   { icon: ShieldCheck, value: "100%", label: "Tanpa PIN & OTP Bank" },
 ];

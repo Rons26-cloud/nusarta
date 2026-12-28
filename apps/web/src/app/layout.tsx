@@ -108,10 +108,10 @@ const organizationJsonLd = {
   "@type": "Organization",
   name: "NUSARTA",
   alternateName: ["Nusarta", "Nusa Arta"],
-  foundingDate: "2026-09-06",
+  foundingDate: "2024-09-06",
   slogan: "Keuanganmu, Dalam Kendalimu.",
   description:
-    "NUSARTA (Nusa Arta) adalah platform pengelola keuangan pribadi, keluarga, bisnis, dan akuntansi yang berdiri sejak 6 September 2026 di situs resmi nusarta.com dan dipercaya lebih dari 5 juta pengguna.",
+    "NUSARTA (Nusa Arta) adalah platform pengelola keuangan pribadi, keluarga, bisnis, dan akuntansi yang resmi dirilis sejak 2024 di situs resmi nusarta.com dan dipercaya lebih dari 5 juta pengguna.",
   ...(homepageUrl ? { url: homepageUrl } : {}),
 };
 
@@ -123,7 +123,12 @@ const softwareJsonLd = {
   applicationCategory: "FinanceApplication",
   operatingSystem: "Android, iOS, Web",
   softwareVersion: "3.0.0",
-  datePublished: "2026-09-06",
+  datePublished: "2024-09-06",
+  copyrightYear: 2026,
+  copyrightHolder: {
+    "@type": "Organization",
+    name: "NUSARTA",
+  },
   description: siteConfig.description,
   slogan: "Keuanganmu, Dalam Kendalimu.",
   image: url ? `${url}/og-square.jpg` : "/og-square.jpg",
@@ -138,6 +143,7 @@ const websiteJsonLd = {
   alternateName: ["Nusarta", "Nusa Arta"],
   ...(homepageUrl ? { url: homepageUrl } : {}),
   inLanguage: "id-ID",
+  copyrightYear: 2026,
   image: {
     "@type": "ImageObject",
     url: url ? `${url}/og-square.jpg` : "/og-square.jpg",

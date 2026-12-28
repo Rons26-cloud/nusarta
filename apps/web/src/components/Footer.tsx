@@ -98,7 +98,7 @@ export function Footer() {
         </div>
         <div className="mt-10 grid gap-3 border-t border-border pt-6 text-xs leading-relaxed text-muted-foreground lg:grid-cols-2 lg:items-center">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <p>© {new Date().getFullYear()} NUSARTA. Dari Nusantara, Untuk Masa Depan yang Lebih Baik.</p>
+            <p>© 2026 NUSARTA. Dari Nusantara, Untuk Masa Depan yang Lebih Baik.</p>
             <CookieSettingsTrigger />
           </div>
           <p className="inline-flex items-center gap-1.5 lg:justify-end">

@@ -174,7 +174,7 @@ export const faqs: FaqItem[] = [
   {
     question: "Apa itu NUSARTA?",
     answer:
-      "NUSARTA (Nusa Arta) adalah platform pengelola keuangan pribadi, keluarga, bisnis, dan akuntansi yang berdiri sejak 6 September 2026 di situs resmi nusarta.com.",
+      "NUSARTA (Nusa Arta) adalah platform pengelola keuangan pribadi, keluarga, bisnis, dan akuntansi yang resmi berdiri dan dirilis sejak 2024 di situs resmi nusarta.com.",
   },
   {
     question: "Apakah NUSARTA menyimpan uang saya?",
@@ -291,7 +291,7 @@ export const changelog: ChangeLogEntry[] = [
   {
     version: "1.0.0",
     build: "+1",
-    date: "2026-09-06",
+    date: "2024-09-06",
     channel: "stable",
     added: [
       "Akun manual (Kas, Bank, E-wallet, Kustom)",

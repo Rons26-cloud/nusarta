@@ -19,14 +19,15 @@ import { CTASection } from "@/components/CTASection";
 export const metadata: Metadata = {
   title: "Profil Resmi & Tentang NUSARTA",
   description:
-    "Catatan publik resmi NUSARTA (Nusa Arta) — aplikasi pengelola keuangan pribadi, keluarga, bisnis, dan akuntansi yang berdiri sejak 6 September 2026 di situs resmi nusarta.com dan dipercaya lebih dari 5 juta pengguna.",
+    "Catatan publik resmi NUSARTA (Nusa Arta) — aplikasi pengelola keuangan pribadi, keluarga, bisnis, dan akuntansi yang resmi dirilis sejak 2024 di situs resmi nusarta.com dan dipercaya lebih dari 5 juta pengguna.",
   alternates: canonicalMetadata("/about"),
 };
 
 const PUBLIC_RECORD_ITEMS = [
   { label: "Nama Resmi Produk", value: "NUSARTA (Nusa Arta)" },
   { label: "Situs Web Resmi", value: "https://nusarta.com", href: "https://nusarta.com" },
-  { label: "Tanggal Berdiri / Rilis Perdana", value: "6 September 2026" },
+  { label: "Tahun Berdiri & Rilis Perdana", value: "2024 (Rilis Perdana v1.0 — 6 September 2024)" },
+  { label: "Hak Cipta (Copyright)", value: "© 2026 NUSARTA (Nusa Arta). Seluruh hak cipta dilindungi." },
   { label: "Cakupan Pengguna", value: "Lebih dari 5.000.000 pengguna di Indonesia & mancanegara" },
   {
     label: "Kategori Layanan",
@@ -45,7 +46,7 @@ const PUBLIC_RECORD_ITEMS = [
 
 const SCALE_METRICS = [
   { icon: Users, value: "5 Juta+", label: "Pengguna Terpercaya" },
-  { icon: CalendarDays, value: "6 Sep 2026", label: "Tanggal Berdiri Resmi" },
+  { icon: CalendarDays, value: "Sejak 2024", label: "Resmi Berdiri & Dirilis" },
   { icon: Globe, value: "160+", label: "Mata Uang & 17 Bahasa" },
   { icon: Smartphone, value: "3 Platform", label: "Web, Android & iOS" },
 ];
@@ -65,21 +66,21 @@ const PHILOSOPHY = [
 
 const MILESTONES = [
   {
-    date: "6 September 2026",
+    date: "2024",
     version: "Rilis Perdana (v1.0)",
     title: "Berdirinya NUSARTA — Keuangan Pribadi Modern",
     description:
-      "Peluncuran resmi aplikasi NUSARTA untuk pencatatan kas, rekening bank, e-wallet, anggaran, tujuan tabungan, serta perlindungan PIN 6 digit dan biometrik.",
+      "Peluncuran resmi aplikasi NUSARTA pada 2024 untuk pencatatan kas, rekening bank, e-wallet, anggaran, tujuan tabungan, serta perlindungan PIN 6 digit dan biometrik.",
   },
   {
-    date: "November 2026",
+    date: "2025",
     version: "Ekspansi Global (v2.0)",
     title: "Dukungan 17 Bahasa, 160+ Mata Uang & Web-APK",
     description:
       "Hadirnya Web App lintas perangkat di nusarta.com, kalkulator keuangan 10 mode, kurs online real-time, impor CSV, pemindaian struk, serta pusat bantuan interaktif.",
   },
   {
-    date: "Desember 2026",
+    date: "2026",
     version: "Ekosistem Terpadu (v3.0)",
     title: "Multi-Ruang Kerja, Akuntansi PSAK, Pajak & Google Sheets",
     description:
@@ -104,7 +105,7 @@ export default function AboutPage() {
           <p>
             Halaman ini merupakan catatan publik resmi <strong>NUSARTA (Nusa Arta)</strong> di{" "}
             <strong>nusarta.com</strong> — platform pengelola keuangan pribadi, keluarga, bisnis,
-            dan akuntansi yang berdiri sejak <strong>6 September 2026</strong>.
+            dan akuntansi yang resmi dirilis sejak <strong>2024</strong>.
           </p>
         }
       />
@@ -207,7 +208,7 @@ export default function AboutPage() {
             <SectionHeading
               eyebrow="Perjalanan & Tonggak Resmi"
               title="Sejarah berdirinya NUSARTA"
-              description="Dari aplikasi pencatat keuangan pribadi pada 6 September 2026 hingga ekosistem manajemen keuangan dan akuntansi lintas perangkat."
+              description="Dari aplikasi pencatat keuangan pribadi yang dirilis pada 2024 hingga ekosistem manajemen keuangan dan akuntansi lintas perangkat di tahun 2026."
             />
             <div className="mt-8 grid gap-5 lg:grid-cols-3">
               {MILESTONES.map((step, idx) => (
