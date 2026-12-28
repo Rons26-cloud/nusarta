@@ -31,6 +31,17 @@ export function ViewportCompatSync() {
       if (isAppWorkspace) e.preventDefault();
     };
 
+    const viewportMeta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+    const originalViewportContent =
+      viewportMeta?.getAttribute("content") ??
+      "width=device-width, initial-scale=1, viewport-fit=cover";
+    if (viewportMeta && isAppWorkspace) {
+      viewportMeta.setAttribute(
+        "content",
+        "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content",
+      );
+    }
+
     sync();
     window.addEventListener("resize", sync, { passive: true });
     window.addEventListener("orientationchange", sync, { passive: true });
@@ -47,6 +58,9 @@ export function ViewportCompatSync() {
       if (isAppWorkspace) {
         document.removeEventListener("gesturestart", preventAppGestureZoom);
         document.removeEventListener("gesturechange", preventAppGestureZoom);
+        if (viewportMeta) {
+          viewportMeta.setAttribute("content", originalViewportContent);
+        }
       }
     };
   }, [isAppWorkspace]);
