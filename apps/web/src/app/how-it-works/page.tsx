@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
 import { canonicalMetadata } from "@/lib/site";
 import {
+  Building2,
   Calculator,
   Camera,
   Compass,
+  FileSpreadsheet,
   Fingerprint,
   Lock,
+  Percent,
   Repeat,
-  Share2,
+  Scale,
   ShieldCheck,
   Smartphone,
-  Trophy,
+  Store,
 } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { AutoNotifInstallTutorial } from "@/components/AutoNotifInstallTutorial";
@@ -22,42 +25,57 @@ import { howItWorksSteps } from "@/lib/data";
 import { OFFICIAL_TUTORIAL_GALLERY } from "@/lib/chatbot-knowledge";
 
 export const metadata: Metadata = {
-  title: "Cara Pakai & Tutorial",
+  title: "Panduan & Tutorial Resmi NUSARTA",
   description:
-    "Panduan lengkap cara memakai NUSARTA di iPhone, Android, dan Web: daftar instan, catat transaksi, scan struk, jadwal rutin, tantangan menabung, kalkulator & kurs online, hingga ekspor laporan.",
+    "Panduan resmi cara memakai NUSARTA sesuai fitur terbaru di dalam aplikasi: ruang kerja Pribadi/Keluarga/Bisnis, transaksi, scan struk, pembukuan PSAK, pajak PPN/PPh, NUSARTA Connect, Google Sheets, dan keamanan akun.",
   alternates: canonicalMetadata("/how-it-works"),
 };
 
 const SMART_FEATURE_GUIDES = [
   {
+    icon: Building2,
+    title: "Multi-Ruang Kerja (Pribadi, Keluarga & Bisnis)",
+    desc: "Klik pemilih ruang kerja di pojok kiri atas untuk berpindah atau membuat ruang kerja baru. Pembukuan Pribadi, Keluarga, dan beberapa Bisnis terpisah rapi tanpa tercampur.",
+  },
+  {
+    icon: Scale,
+    title: "Pembukuan & Laporan Keuangan (PSAK)",
+    desc: "Buka menu Pembukuan & Neraca untuk melihat Laba Rugi, Neraca (Aset = Liabilitas + Ekuitas), Neraca Saldo, Buku Besar, Bagan Akun PSAK, Jurnal Umum seimbang, hingga Kunci Periode.",
+  },
+  {
+    icon: Store,
+    title: "Bisnis, Faktur, Stok & Persetujuan Dana",
+    desc: "Di menu Bisnis & Keluarga kamu dapat menerbitkan Faktur Piutang dan Tagihan Pemasok, memantau stok SKU, mencatat Aset Tetap beserta depresiasi, serta mengelola persetujuan dana keluarga/tim.",
+  },
+  {
+    icon: Percent,
+    title: "Manajemen Pajak (PPN & PPh)",
+    desc: "Buka menu Pajak untuk mengatur tarif PPN (11%/12%) dan PPh (UMKM, PPh 21, PPh 23), mencatat faktur pajak keluaran atau masukan, serta memantau estimasi kewajiban pajak.",
+  },
+  {
+    icon: FileSpreadsheet,
+    title: "NUSARTA Connect & Google Sheets",
+    desc: "Di menu NUSARTA Connect, kelola rekening terhubung (tanpa PIN/OTP bank), lakukan rekonsiliasi mutasi CSV, serta hubungkan sinkronisasi data langsung ke Google Sheets opsional.",
+  },
+  {
     icon: Compass,
-    title: "Panduan Spotlight Interaktif di Dalam App",
-    desc: "Klik ikon (?) di bar atas aplikasi kapan saja — sorotan emas dan panah mengambang akan memandu tiap tombol beserta contoh pemakaiannya.",
+    title: "Panduan Singkat & Pusat Bantuan di Aplikasi",
+    desc: "Tekan ikon (?) di bar atas aplikasi kapan saja untuk panduan langkah demi langkah ke tiap menu, atau buka tombol Bantuan yang bisa digeser bebas untuk panduan bergambar.",
   },
   {
     icon: Repeat,
-    title: "Jadwal Transaksi Rutin 1-Ketuk",
-    desc: "Atur jadwal gaji, kos, internet, atau cicilan di menu Hutang & Tagihan. Saat jatuh tempo, muncul banner di Beranda untuk langsung dicatat 1 ketuk.",
-  },
-  {
-    icon: Trophy,
-    title: "Tantangan Menabung Interaktif",
-    desc: "Buka menu Tujuan → pilih papan ceklis 30 Hari, 12 Minggu, atau 52 Minggu. Tiap ketuk kotak langsung menambah progres dan streak menabungmu.",
+    title: "Anggaran 50/30/20, Jadwal Rutin & Tantangan",
+    desc: "Bagi anggaran bulanan otomatis di menu Anggaran, atur jadwal gaji dan tagihan rutin di Hutang & Piutang, serta jalankan papan ceklis Tantangan Menabung di menu Tujuan Tabungan.",
   },
   {
     icon: Camera,
-    title: "Scan Foto Struk & Input Suara",
-    desc: "Di menu Impor & Struk kamu bisa foto struk belanja dari kamera HP untuk langsung disimpan bersama buktinya, atau gunakan tombol Suara saat mencatat.",
+    title: "Scan Foto Struk, Impor CSV & Input Suara",
+    desc: "Buka menu Impor & Scan Struk untuk memfoto struk belanja dari kamera HP atau mengunggah mutasi CSV, maupun gunakan ikon mikrofon saat mencatat transaksi.",
   },
   {
     icon: Calculator,
-    title: "Kalkulator 10 Mode & Kurs Online Live",
-    desc: "Tersedia kalkulator standar/ilmiah, konverter kurs 166 mata uang bergaya Google + grafik tren, simulasi KPR, investasi, diskon & PPN, gaji bersih, dan zakat.",
-  },
-  {
-    icon: Share2,
-    title: "Kartu Rekap Bulanan (PNG & WhatsApp)",
-    desc: "Di menu Laporan, unduh kartu ringkasan keuangan sebagai gambar PNG atau bagikan ke WhatsApp lengkap dengan opsi sembunyikan nominal.",
+    title: "Kalkulator 10 Mode, Kurs 160+ Mata Uang & Rekap",
+    desc: "Gunakan kalkulator lengkap, konverter kurs online 160+ mata uang dengan pencarian cepat, serta unduh Kartu Rekap Bulanan (PNG/PDF) di menu Laporan Keuangan.",
   },
 ];
 
@@ -65,20 +83,19 @@ export default function HowItWorksPage() {
   return (
     <>
       <PageHero
-        eyebrow="Cara Kerja & Tutorial Lengkap"
-        title="Panduan langkah demi langkah memakai NUSARTA"
+        eyebrow="Panduan & Tutorial Resmi"
+        title="Panduan lengkap sesuai seluruh menu di dalam NUSARTA"
         description={
           <>
             <p>
-              Kelola keuangan pribadi dan usaha dari satu akun di iPhone (Web-APK),
-              Android (APK / Auto-Notif), maupun laptop — mulai dari catat cepat,
-              jadwal rutin, tantangan menabung, kalkulator &amp; kurs online, hingga
-              laporan siap bagikan.
+              Pelajari alur pemakaian NUSARTA di Web (nusarta.com/app), Android, maupun iPhone —
+              mulai dari pengaturan ruang kerja Pribadi/Keluarga/Bisnis, pencatatan transaksi,
+              anggaran, pembukuan PSAK, pajak, hingga sinkronisasi Google Sheets.
             </p>
             <p>
-              Di dalam aplikasi juga tersedia <strong>Panduan Spotlight Interaktif</strong>{" "}
-              (ikon <strong>?</strong> di pojok kanan atas) yang menunjuk langsung tiap
-              tombol beserta contoh pemakaiannya.
+              Di dalam aplikasi juga tersedia <strong>Panduan Singkat Interaktif</strong> (ikon{" "}
+              <strong>?</strong> di kanan atas) serta <strong>Pusat Bantuan</strong> yang bisa
+              dibuka kapan saja.
             </p>
           </>
         }
@@ -149,7 +166,7 @@ export default function HowItWorksPage() {
 
           <div className="mb-14 rounded-3xl border border-nusa-primary/35 bg-gradient-to-br from-nusa-deepest via-nusa-dark to-[#063426] p-5 text-white shadow-md sm:p-8">
             <p className="text-xs font-semibold uppercase tracking-widest text-nusa-goldlight">
-              Panduan Instalasi Android · Edisi Auto-Notif (v2.2.1)
+              Panduan Instalasi Android · Edisi Terbaru (v3.0.0)
             </p>
             <h2 className="mt-2 font-display text-xl font-bold text-white sm:text-2xl">
               Cara Pasang Edisi Auto-Notif (Bebas Blokir Play Protect)
@@ -186,12 +203,12 @@ export default function HowItWorksPage() {
             })}
           </div>
 
-          {/* New Smart Features Quick Guide */}
+          {/* Real System Feature Guides */}
           <div className="mt-16">
             <SectionHeading
-              eyebrow="Panduan Fitur Pintar"
-              title="Fitur unggulan di dalam aplikasi NUSARTA"
-              description="Kenali alat bantu harian yang sudah tersedia langsung di ruang kerja NUSARTA agar keuanganmu makin terarah."
+              eyebrow="Panduan Menu di Dalam Sistem"
+              title="Sesuai seluruh modul aktif di dalam aplikasi NUSARTA"
+              description="Setiap panduan di bawah ini selaras langsung dengan menu yang tersedia setelah kamu masuk ke ruang kerja NUSARTA."
             />
             <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {SMART_FEATURE_GUIDES.map((item) => {
@@ -216,12 +233,12 @@ export default function HowItWorksPage() {
             </div>
           </div>
 
-          {/* Official Visual Tutorial Cards Gallery (also attached automatically by Asisten Bot NUSARTA) */}
+          {/* Official Visual Tutorial Cards Gallery */}
           <div className="mt-16">
             <SectionHeading
               eyebrow="Galeri Panduan Bergambar"
               title="10 Kartu Panduan Visual Setiap Fungsi NUSARTA"
-              description="Pelajari langkah demi langkah tiap menu dengan ilustrasi resmi. Kamu juga bisa menanyakan fungsi apa saja langsung ke Asisten Bot NUSARTA di pojok layar untuk menampilkan panduan bergambar secara instan."
+              description="Pelajari langkah demi langkah tiap menu dengan ilustrasi resmi. Kamu juga bisa menanyakan fungsi apa saja langsung lewat Pusat Bantuan NUSARTA di pojok layar untuk menampilkan panduan bergambar secara instan."
             />
             <div className="mt-8 grid gap-6 md:grid-cols-2">
               {OFFICIAL_TUTORIAL_GALLERY.map((card, idx) => (

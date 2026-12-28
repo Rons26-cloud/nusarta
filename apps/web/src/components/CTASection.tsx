@@ -34,7 +34,7 @@ export function CTASection({
             <div className="min-w-0 max-w-xl">
               <span className="inline-flex items-center gap-2 rounded-full border border-nusa-gold/35 bg-nusa-gold/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-nusa-goldlight">
                 <Smartphone aria-hidden="true" className="h-3.5 w-3.5" />
-                Enterprise Web · Android · iOS
+                Web · Android · iOS · 5 Juta+ Pengguna
               </span>
               <h2
                 id="download-heading"
@@ -42,9 +42,9 @@ export function CTASection({
               >
                 Kendalikan Keuangan Pribadi &amp; Bisnis Anda Hari Ini.
               </h2>
-              <p className="mt-4 max-w-md text-sm leading-7 text-slate-300 sm:text-base">
-                Satukan pencatatan transaksi, akuntansi double-entry, ERP bisnis, pajak, dan
-                integrasi pembayaran resmi dalam satu ekosistem NUSARTA Enterprise.
+              <p className="mt-4 max-w-md text-sm leading-7 text-[#CFE0D7] sm:text-base">
+                Satukan pencatatan transaksi, anggaran, pembukuan standar PSAK, pajak, hingga
+                sinkronisasi Google Sheets dalam satu ekosistem resmi NUSARTA.
               </p>
 
               <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">

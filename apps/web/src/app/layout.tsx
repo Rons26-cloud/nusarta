@@ -107,9 +107,11 @@ const organizationJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "NUSARTA",
-  alternateName: "Nusarta",
-  slogan: "Your Money. Your Business. Your Control.",
-  description: siteConfig.description,
+  alternateName: ["Nusarta", "Nusa Arta"],
+  foundingDate: "2026-09-06",
+  slogan: "Keuanganmu, Dalam Kendalimu.",
+  description:
+    "NUSARTA (Nusa Arta) adalah platform pengelola keuangan pribadi, keluarga, bisnis, dan akuntansi yang berdiri sejak 6 September 2026 di situs resmi nusarta.com dan dipercaya lebih dari 5 juta pengguna.",
   ...(homepageUrl ? { url: homepageUrl } : {}),
 };
 
@@ -117,10 +119,13 @@ const softwareJsonLd = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   name: "NUSARTA",
+  alternateName: "Nusa Arta",
   applicationCategory: "FinanceApplication",
   operatingSystem: "Android, iOS, Web",
+  softwareVersion: "3.0.0",
+  datePublished: "2026-09-06",
   description: siteConfig.description,
-  slogan: "Your Money. Your Business. Your Control.",
+  slogan: "Keuanganmu, Dalam Kendalimu.",
   image: url ? `${url}/og-square.jpg` : "/og-square.jpg",
   ...(homepageUrl ? { url: homepageUrl } : {}),
 };

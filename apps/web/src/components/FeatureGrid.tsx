@@ -3,7 +3,6 @@ import {
   ArrowUpRight,
   BookOpenCheck,
   Building2,
-  Coins,
   Globe,
   Landmark,
   ShieldCheck,
@@ -15,40 +14,40 @@ import { Reveal } from "./Reveal";
 import { SectionHeading } from "./SectionHeading";
 
 const GLOBAL_HIGHLIGHTS = [
-  { icon: Globe, label: "17 Bahasa Dunia", sub: "Termasuk Arab (RTL)" },
-  { icon: Coins, label: "160+ Mata Uang", sub: "Kurs live & grafik tren" },
+  { icon: Users, label: "5 Juta+ Pengguna", sub: "Dipercaya di Indonesia & global" },
+  { icon: Globe, label: "17 Bahasa & 160+ Kurs", sub: "Format & kurs otomatis" },
   { icon: Smartphone, label: "Android, iPhone & Web", sub: "1 akun tersinkronisasi" },
-  { icon: ShieldCheck, label: "MFA AAL2, PIN & RLS", sub: "Keamanan kelas enterprise" },
+  { icon: ShieldCheck, label: "2FA, PIN & Enkripsi", sub: "Keamanan berlapis standar bank" },
 ];
 
 const ENTERPRISE_PILLARS = [
   {
     icon: Users,
-    badge: "Personal & Family",
+    badge: "Pribadi & Keluarga",
     title: "Keuangan Pribadi & Keluarga",
     description:
-      "Kelola kas, rekening bank, e-wallet, budget, dana darurat, dompet keluarga bersama, uang saku, hingga approval request dalam ruang kerja terpisah.",
+      "Kelola kas, rekening bank, e-wallet, anggaran, dana darurat, dompet keluarga bersama, uang saku, hingga persetujuan pengeluaran dalam ruang kerja terpisah.",
   },
   {
     icon: Building2,
-    badge: "Business ERP",
-    title: "Multi-Bisnis, AR/AP & Inventori",
+    badge: "Manajemen Bisnis",
+    title: "Multi-Bisnis, Faktur & Stok",
     description:
-      "Pisahkan pembukuan beberapa perusahaan & cabang dengan Invoice Piutang (AR), Tagihan Supplier (AP), Gudang & SKU Stok, Aset Tetap, dan Penyusutan.",
+      "Pisahkan pembukuan beberapa usaha dan cabang lengkap dengan Faktur Piutang, Tagihan Pemasok, Stok Produk, Aset Tetap, dan Penyusutan otomatis.",
   },
   {
     icon: BookOpenCheck,
-    badge: "Accounting & Tax",
-    title: "Double-Entry PSAK & Tax Center",
+    badge: "Akuntansi & Pajak",
+    title: "Pembukuan PSAK & Pajak",
     description:
-      "22 akun CoA PSAK, Jurnal Umum balance, Buku Besar, Trial Balance, Laba Rugi, Neraca (A = L + E), Period Lock, serta PPN 11%/12% & PPh UMKM/21/23.",
+      "Bagan akun standar PSAK, Jurnal Umum seimbang, Buku Besar, Neraca Saldo, Laba Rugi, Neraca, Kunci Periode, serta pengelolaan PPN dan PPh.",
   },
   {
     icon: Landmark,
-    badge: "NUSARTA Connect",
-    title: "Integrasi Bank, E-Wallet & AI CFO",
+    badge: "Integrasi Resmi",
+    title: "NUSARTA Connect & Google Sheets",
     description:
-      "Katalog SNAP BI / OAuth 2.0 (DANA, GoPay, OVO, ShopeePay, BCA, Mandiri, BRI, BNI), Dual Balance, Bukti Transaksi resmi, CSV Reconciliation & Zero-PIN.",
+      "Kelola koneksi bank dan e-wallet (BCA, Mandiri, BRI, BNI, DANA, GoPay, OVO, ShopeePay), sinkronisasi Google Sheets, rekonsiliasi CSV, tanpa pernah meminta PIN/OTP bank.",
   },
 ];
 
@@ -82,10 +81,10 @@ export function FeatureGrid() {
         {/* 4-Pillar Enterprise Ecosystem Showcase */}
         <div className="mb-14">
           <SectionHeading
-            eyebrow="Ekosistem NUSARTA Enterprise"
+            eyebrow="Ekosistem Keuangan Terpadu"
             align="left"
-            title="Satu platform terpadu dari keuangan pribadi hingga akuntansi perusahaan."
-            description="Setiap ruang kerja Personal, Keluarga, dan Multi-Bisnis terisolasi penuh dengan standar pembukuan double-entry yang dapat diaudit."
+            title="Satu platform untuk keuangan pribadi, keluarga, hingga pembukuan usaha."
+            description="Setiap ruang kerja Pribadi, Keluarga, dan Multi-Bisnis terpisah rapi dengan standar akuntansi yang akurat dan siap diaudit."
           />
           <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {ENTERPRISE_PILLARS.map((pillar, idx) => {

@@ -39,9 +39,10 @@ export function Hero() {
           </div>
 
           <p className="mt-4 text-sm leading-relaxed text-[#DAEBE2]">
-            NUSARTA membantu kamu mencatat, memahami, dan mengelola keuangan{" "}
-            <strong className="text-white">pribadi, keluarga, bisnis ERP, akuntansi &amp; pajak</strong>{" "}
-            dengan mudah, aman, dan modern.
+            Dipercaya lebih dari <strong className="text-white">5 juta pengguna</strong> untuk
+            mencatat, memahami, dan mengelola keuangan{" "}
+            <strong className="text-white">pribadi, keluarga, bisnis, akuntansi, dan pajak</strong>{" "}
+            dengan rapi, aman, dan modern.
           </p>
 
           {/* Large Thumb-Friendly CTA Buttons (Zero Shrink!) */}
@@ -83,7 +84,7 @@ export function Hero() {
             </div>
             <div className="flex flex-col items-center gap-1">
               <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-nusa-goldlight" />
-              <span>Siap Enterprise</span>
+              <span>5 Juta+ Pengguna</span>
             </div>
           </div>
 

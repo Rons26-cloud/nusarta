@@ -16,27 +16,27 @@ const securityFeatures = [
   {
     icon: Fingerprint,
     title: "Autentikasi Biometrik & PIN",
-    description: "PIN 6 digit dengan dukungan fingerprint/wajah untuk akses cepat dan aman",
+    description: "PIN 6 digit dengan dukungan sidik jari atau pengenalan wajah untuk akses cepat dan aman.",
   },
   {
     icon: Lock,
-    title: "Data Terenkripsi",
-    description: "Data dienkripsi dalam transit dan disimpan dengan aman di server",
+    title: "Enkripsi Menyeluruh",
+    description: "Seluruh data keuangan dienkripsi saat dikirim maupun saat disimpan di server.",
   },
   {
     icon: Database,
-    title: "Akses data pribadi",
-    description: "Setiap user hanya dapat mengakses data miliknya sendiri",
+    title: "Isolasi Data Pribadi",
+    description: "Setiap pengguna hanya dapat melihat dan mengelola data di ruang kerjanya sendiri.",
   },
   {
     icon: Eye,
-    title: "PIN terlindungi",
-    description: "PIN tidak disimpan dalam bentuk angka yang dapat dibaca",
+    title: "PIN Tidak Pernah Terbaca",
+    description: "PIN disimpan dalam bentuk sandi terenkripsi dan tidak pernah tersimpan sebagai angka polos.",
   },
   {
     icon: Key,
-    title: "Data Hanya Milik Pengguna",
-    description: "Kamu memiliki kontrol penuh atas data keuangan pribadimu",
+    title: "Kendali Penuh di Tangan Pengguna",
+    description: "Kamu memegang kontrol penuh atas data, ekspor laporan, dan penghapusan akun kapan saja.",
   },
 ];
 
@@ -93,14 +93,14 @@ export function SecuritySection() {
                 <Shield aria-hidden="true" className="h-6 w-6" />
               </span>
               <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-nusa-goldlight">
-                Pusat Keamanan &amp; Kepatuhan Enterprise
+                Pusat Keamanan &amp; Kepatuhan Data
               </p>
               <h3 className="mt-2 font-display text-2xl font-bold text-white">
-                Zero PIN/OTP Storage. Isolasi Multi-Tenant RLS.
+                Tanpa PIN/OTP Bank. Data Terisolasi Penuh.
               </h3>
               <p className="mt-3 text-sm leading-7 text-[#CFE0D7]">
-                Dari membuka aplikasi hingga mengakses transaksi, perlindungan data menjadi bagian
-                dari penggunaan NUSARTA sehari-hari.
+                Mulai dari membuka aplikasi hingga mencatat transaksi dan menyusun laporan,
+                perlindungan privasi selalu menjadi standar utama di NUSARTA.
               </p>
 
               <ul className="mt-6 space-y-3 border-t border-white/15 pt-5 text-xs leading-relaxed text-[#E3EFE9] sm:text-sm">

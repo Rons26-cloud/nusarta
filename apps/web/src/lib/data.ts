@@ -113,27 +113,27 @@ export interface Step {
 
 export const howItWorksSteps: Step[] = [
   {
-    title: "Buat akun NUSARTA",
+    title: "Daftar akun & pilih ruang kerja",
     description:
-      "Daftar dengan email dan buat PIN 6 digit untuk keamanan tambahan.",
+      "Buat akun NUSARTA dalam hitungan detik, lalu pilih ruang kerja Pribadi, Keluarga, atau Bisnis sesuai kebutuhanmu.",
     icon: BellRing,
   },
   {
-    title: "Tambahkan akun keuangan",
+    title: "Tambahkan akun & mata uang",
     description:
-      "Tambahkan kas, rekening bank, atau e-wallet sebagai akun manual.",
+      "Masukkan kas, rekening bank, atau e-wallet dengan pilihan 160+ mata uang dunia dan saldo awal masing-masing.",
     icon: Landmark,
   },
   {
-    title: "Catat pemasukan & pengeluaran",
+    title: "Catat transaksi & kelola anggaran",
     description:
-      "Catat setiap transaksi secara manual sesuai kejadian sebenarnya.",
+      "Catat pemasukan, pengeluaran, pindah saldo, impor CSV, foto struk, jadwal rutin, serta batas anggaran bulanan.",
     icon: Wallet,
   },
   {
-    title: "Pantau laporan otomatis",
+    title: "Pantau laporan, akuntansi & pajak",
     description:
-      "NUSARTA merangkum laporan, budget, dan tujuan keuanganmu.",
+      "Lihat ringkasan arus kas, laba rugi, neraca standar PSAK, rekap pajak, dan ekspor ke PDF atau Google Sheets.",
     icon: BarChart3,
   },
 ];
@@ -141,27 +141,27 @@ export const howItWorksSteps: Step[] = [
 export const securityPoints: { icon: LucideIcon; title: string; description: string }[] = [
   {
     icon: Lock,
-    title: "Autentikasi aman",
+    title: "Autentikasi berlapis & 2FA",
     description:
-      "Masuk dilakukan melalui Supabase Auth dengan sesi terenkripsi.",
+      "Masuk aman dengan sesi terenkripsi, dukungan Google Sign-In, serta autentikasi dua langkah (2FA Authenticator).",
   },
   {
     icon: Fingerprint,
-    title: "PIN & biometrik",
+    title: "PIN 6 digit & biometrik",
     description:
-      "Buka aplikasi dengan PIN 6 digit atau biometrik perangkat.",
+      "Kunci aplikasi dengan PIN 6 digit atau sidik jari/pengenalan wajah perangkat serta kunci otomatis saat tidak aktif.",
   },
   {
     icon: Database,
-    title: "Kebijakan akses data",
+    title: "Isolasi data per pengguna",
     description:
-      "Setiap pengguna hanya bisa membaca dan mengubah datanya sendiri (Row Level Security).",
+      "Setiap akun dan ruang kerja terpisah penuh sehingga hanya pemilik yang berwenang dapat membaca dan mengubah datanya.",
   },
   {
     icon: ShieldCheck,
-    title: "Penyimpanan aman",
+    title: "Penyimpanan terenkripsi",
     description:
-      "PIN tidak pernah disimpan apa adanya dan detail sensitif disimpan secara terenkripsi.",
+      "PIN tidak pernah disimpan sebagai teks polos, dan NUSARTA tidak pernah meminta atau menyimpan PIN/OTP perbankan.",
   },
 ];
 
@@ -174,57 +174,57 @@ export const faqs: FaqItem[] = [
   {
     question: "Apa itu NUSARTA?",
     answer:
-      "NUSARTA adalah aplikasi keuangan pribadi yang membantu mencatat, memahami, dan mengendalikan keuangan pribadi secara manual.",
+      "NUSARTA (Nusa Arta) adalah platform pengelola keuangan pribadi, keluarga, bisnis, dan akuntansi yang berdiri sejak 6 September 2026 di situs resmi nusarta.com.",
   },
   {
     question: "Apakah NUSARTA menyimpan uang saya?",
     answer:
-      "Tidak. NUSARTA hanya mencatat keuangan, bukan menyimpan uang, menerima setoran, atau menjadi pihak yang mengelola dana.",
+      "Tidak. NUSARTA bukan bank dan tidak menghimpun atau menyimpan dana pengguna. NUSARTA membantu mencatat, memantau, dan menyusun laporan keuangan secara aman.",
   },
   {
     question: "Apakah NUSARTA terhubung langsung ke rekening bank?",
     answer:
-      "NUSARTA V1 tidak terhubung ke rekening bank atau e-wallet. Saldo dan transaksi dicatat secara manual oleh pengguna.",
+      "Kamu dapat mencatat rekening kas, bank, dan e-wallet secara manual, mengimpor mutasi CSV, menyinkronkan ke Google Sheets, atau mengelola katalog integrasi resmi di menu NUSARTA Connect tanpa pernah memberikan PIN atau OTP bank.",
   },
   {
     question: "Apakah transaksi otomatis?",
     answer:
-      "Tidak. Di V1, seluruh transaksi dicatat secara manual. Fitur sinkronisasi bank/e-wallet direncanakan untuk pengembangan masa depan melalui integrasi resmi.",
+      "NUSARTA mendukung pencatatan cepat 1-ketuk, jadwal transaksi rutin otomatis, impor CSV, pemindaian struk belanja, serta fitur tangkap notifikasi transaksi bank di aplikasi Android.",
   },
   {
     question: "Apakah NUSARTA aman?",
     answer:
-      "NUSARTA menggunakan autentikasi aman, PIN terenkripsi, dukungan biometrik, dan kebijakan akses data per pengguna (Row Level Security) pada setiap catatan keuangan.",
+      "Ya. NUSARTA dilengkapi enkripsi data, PIN 6 digit terenkripsi, biometrik, 2FA Authenticator, riwayat audit, mode privasi saldo, dan isolasi data penuh di setiap akun serta ruang kerja.",
   },
   {
     question: "Apakah ada fingerprint?",
     answer:
-      "Ya. Pada perangkat yang mendukung, NUSARTA dapat dibuka menggunakan fingerprint atau pengenalan wajah. Jika biometrik gagal, pengguna tetap bisa membuka dengan PIN.",
+      "Ya. Pada perangkat yang mendukung, NUSARTA dapat dibuka menggunakan sidik jari atau pengenalan wajah. Jika biometrik gagal, kamu tetap bisa membuka aplikasi menggunakan PIN 6 digit.",
   },
   {
     question: "Apa yang terjadi jika lupa PIN?",
     answer:
-      "PIN bersifat lokal di perangkat dan tidak disimpan dalam bentuk asli. Jika lupa, keluarlah dari akun (logout) lalu masuk kembali — PIN lokal dihapus saat logout, sehingga kamu dapat membuat PIN baru. Informasi lebih lanjut di dokumentasi keamanan.",
+      "PIN bersifat lokal di perangkat dan terenkripsi. Jika lupa PIN, gunakan opsi Lupa PIN untuk reset aman melalui verifikasi kata sandi akun atau kode OTP email, lalu buat PIN 6 digit baru.",
   },
   {
     question: "Apakah data tersimpan di cloud?",
     answer:
-      "Ya. Catatan keuangan tersinkronisasi melalui cloud (Supabase) agar dapat diakses lintas perangkat setelah masuk dengan akun yang sama.",
+      "Ya. Seluruh catatan keuangan tersinkronisasi ke cloud secara aman sehingga dapat diakses dari Web App (nusarta.com/app), Android, maupun iPhone dengan satu akun yang sama.",
   },
   {
     question: "Apakah bisa digunakan tanpa internet?",
     answer:
-      "V1 membutuhkan koneksi internet untuk masuk dan menyinkronkan data. Fitur offline penuh dipertimbangkan untuk pengembangan masa depan.",
+      "Ya. NUSARTA mendukung pencatatan transaksi saat offline — catatan tersimpan aman di perangkat dan otomatis tersinkronisasi ke cloud begitu koneksi internet kembali tersedia.",
   },
   {
     question: "Apakah NUSARTA gratis?",
     answer:
-      "NUSARTA V1 tersedia gratis untuk penggunaan mencatat keuangan pribadi. Model ini dapat berkembang di masa depan dengan pemberitahuan terlebih dahulu.",
+      "NUSARTA dapat digunakan secara gratis untuk mengelola keuangan pribadi, keluarga, hingga pembukuan dasar. Apabila ada paket lanjutan di masa depan, kami akan selalu menyampaikannya secara transparan.",
   },
   {
     question: "Apakah nanti bisa transfer uang?",
     answer:
-      "NUSARTA V1 belum melakukan transfer uang asli. Fitur connected-finance direncanakan untuk pengembangan masa depan melalui integrasi resmi dengan penyedia yang berizin.",
+      "Saat ini NUSARTA mendukung pindah saldo internal antar akun catatan serta alur uji coba NUSARTA Connect. Transfer dana nyata lintas bank hanya akan diaktifkan melalui kerja sama resmi dengan penyedia berizin Bank Indonesia tanpa pernah meminta PIN/OTP bank di NUSARTA.",
   },
 ];
 

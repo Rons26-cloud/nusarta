@@ -11,9 +11,9 @@ import {
 } from "@/lib/data";
 
 export const metadata: Metadata = {
-  title: "Features",
+  title: "Fitur Resmi NUSARTA",
   description:
-    "Jelajahi fitur NUSARTA: dashboard keuangan, catatan transaksi, akun keuangan, budget, financial goals, laporan otomatis, kategori, dan pencarian.",
+    "Jelajahi seluruh fitur NUSARTA: multi-ruang kerja Pribadi, Keluarga & Bisnis, catatan transaksi, anggaran, tujuan tabungan, pembukuan PSAK, pajak PPN/PPh, NUSARTA Connect, dan sinkronisasi Google Sheets.",
   alternates: canonicalMetadata("/features"),
 };
 
@@ -21,17 +21,18 @@ export default function FeaturesPage() {
   return (
     <>
       <PageHero
-        eyebrow="Fitur"
-        title="Fitur yang dirancang untuk keuangan sehari-hari"
+        eyebrow="Fitur Resmi"
+        title="Fitur lengkap dari keuangan harian hingga pembukuan usaha"
         description={
           <>
             <p>
-              NUSARTA V1 berfokus pada pencatatan manual yang rapi dan dapat
-              dimengerti siapa pun.
+              NUSARTA menyatukan pengelolaan keuangan pribadi, keluarga, multi-bisnis, akuntansi
+              standar PSAK, pajak, hingga sinkronisasi Google Sheets dalam satu akun yang rapi dan
+              mudah dipahami.
             </p>
             <p>
-              Semua angka dihitung dan disimpan dengan benar sehingga laporan
-              yang kamu lihat dapat dipercaya.
+              Setiap transaksi tercatat akurat dan tersinkronisasi lintas Web, Android, dan iOS
+              sehingga laporan yang kamu lihat selalu dapat dipercaya.
             </p>
           </>
         }
